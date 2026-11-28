@@ -37,8 +37,14 @@ async function listening(): Promise<void> {
 
 type Next = (t: string, ok?: (f: ServerFrame) => boolean) => Promise<ServerFrame>;
 
+// Bun's WebSocket takes request headers; the DOM lib's constructor type doesn't know them.
+const BunWebSocket = WebSocket as unknown as new (
+  url: string,
+  opts: { headers?: Record<string, string> },
+) => WebSocket;
+
 function client(cookie?: string): Promise<{ ws: WebSocket; next: Next }> {
-  const ws = new WebSocket(
+  const ws = new BunWebSocket(
     `ws://127.0.0.1:${port}/ws`,
     cookie === undefined ? {} : { headers: { cookie } },
   );
