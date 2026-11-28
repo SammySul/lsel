@@ -147,11 +147,12 @@ fix), deploy-rs or colmena (CI would need ssh into `twelve`),
 
 ## Accounts and dailies in the kit
 
-antenna is the second app with guests, GitHub sign-in, board names, a daily
-calendar and a daily board, so they moved from yank-wars into the kit
-(`server/accounts`, `server/board`, `daily`). What only one app keeps stays
+Guests, GitHub sign-in, board names, a daily calendar and a daily board moved
+from yank-wars into the kit (`server/accounts`, `server/board`, `daily`) for a
+second daily game, antenna. antenna was dropped before it was built; the kit
+keeps them for the next app that needs them. What only one app keeps stays
 in it: yank-wars' bests and days solved, synced through its own `/api/me`.
 The board ranks one score either way (`better: "lower"` for keystrokes,
 `"higher"` for points); yank-wars' `keys` column was renamed to `score` in
 place on its first start. _Rejected:_ a shared `/api/me` with a sync per app
-(antenna keeps its progress on the server, so it has nothing to sync).
+(a game that keeps its progress on the server has nothing to sync).
