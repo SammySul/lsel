@@ -1,11 +1,10 @@
 // Vite for the site.
 
-import { lselFonts } from "@sammysul/lsel/vite";
-import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { lselFonts, lselSvelte } from "@sammysul/lsel/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   root: "src/web",
-  plugins: [svelte(), lselFonts()],
+  plugins: [lselSvelte(), lselFonts()],
   build: { outDir: "../../dist", emptyOutDir: true },
 });

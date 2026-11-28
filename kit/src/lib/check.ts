@@ -143,6 +143,14 @@ export async function check(root: string): Promise<Finding[]> {
         message: "lselFonts() preloads the fonts, or a first visit shows the fallback faces",
       });
     }
+    if (file.endsWith("vite.config.ts") && !lines.some((l) => l.includes("lselSvelte("))) {
+      out.push({
+        file,
+        line: 1,
+        message:
+          "lselSvelte() compiles the components, or a Mac's Nix build names classes differently each time",
+      });
+    }
     if (CODE.includes(ext) && !hasHeader(lines)) {
       out.push({ file, line: 1, message: "say what the file is for in a comment on line 1" });
     }

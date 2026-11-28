@@ -65,7 +65,9 @@ starts with it: `config.ts`, `api.ts`, `main.ts`, `src/shared/` and a
   `getJson()`, which turns each failure into a sentence for the `Status`; a view that shows one thing (a
   profile, a puzzle) is keyed on it, so the last answer never stands in for
   another's (grab's `ProfileView`). Saved choices live in one `prefs.ts`
-  with `persisted()` (dajaj's).
+  with `persisted()` (dajaj's). Its `vite.config.ts` takes the kit's
+  `lselSvelte()` and `lselFonts()` (lsel-check), so a build names classes the
+  same wherever it runs.
 - **Shared types** between server and page sit in `src/shared/`; the page
   never imports from `src/server/`.
 - **Tests** call the code as its users do and assert literal values; a test

@@ -1,6 +1,15 @@
-// lselFonts(): preloads the kit's fonts from the page's head, so they arrive before start() mounts the app.
+// Every app's Vite plugins: lselSvelte() compiles its components, lselFonts() preloads the kit's fonts from the page's head.
 
+import { fileURLToPath } from "node:url";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
 import type { Plugin } from "vite";
+
+const REPO = fileURLToPath(new URL("../../..", import.meta.url));
+
+/** Svelte with class names hashed from paths relative to the repo: the default hashes a kit file's absolute path, and a Mac's Nix build runs in a random directory. */
+export function lselSvelte(): Plugin[] {
+  return svelte({ compilerOptions: { rootDir: REPO } });
+}
 
 /** Every app's vite.config: without it a font starts loading only once the CSS is in, too late for a first visit. */
 export function lselFonts(): Plugin {

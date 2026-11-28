@@ -111,7 +111,7 @@ test("an app mounts through start(), and browser tests that check the look check
   expect(await check(root)).toEqual([]);
 });
 
-test("an app's vite.config preloads the kit's fonts", async () => {
+test("an app's vite.config preloads the kit's fonts and compiles with the kit's Svelte options", async () => {
   const root = project({
     ...CONFIGS,
     "vite.config.ts":
@@ -122,6 +122,12 @@ test("an app's vite.config preloads the kit's fonts", async () => {
       file: "vite.config.ts",
       line: 1,
       message: "lselFonts() preloads the fonts, or a first visit shows the fallback faces",
+    },
+    {
+      file: "vite.config.ts",
+      line: 1,
+      message:
+        "lselSvelte() compiles the components, or a Mac's Nix build names classes differently each time",
     },
   ]);
 });

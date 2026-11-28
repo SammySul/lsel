@@ -145,6 +145,13 @@ fix), deploy-rs or colmena (CI would need ssh into `twelve`),
 `system.autoUpgrade` with an updated input (an uncommitted lock that the next
 `deploy twelve` rolls back).
 
+**Builds are reproducible on Linux, and the web half on a Mac** (2026-11-28):
+`lselSvelte()` hashes class names from paths relative to the repo, since
+Svelte's default hashes a kit file's absolute path and a Mac's Nix sandbox runs
+in a random directory (Linux's is always `/build`). The Mac's `bin/<app>`
+launcher still differs per build (makeBinaryWrapper's Mach-O UUID); nothing
+built on a Mac is deployed. Check with `nix build .#<app> --rebuild`.
+
 ## Accounts and dailies in the kit
 
 Guests, GitHub sign-in, board names, a daily calendar and a daily board moved
