@@ -27,7 +27,7 @@ afterAll(() => {
 });
 
 async function server({ withGitHub = true } = {}) {
-  const routes = await api({
+  const { routes } = await api({
     accounts: new Database(":memory:", { create: true, strict: true }),
     board: openBoard(":memory:"),
     origin: ORIGIN,

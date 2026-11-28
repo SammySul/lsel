@@ -39,15 +39,17 @@ const server = Bun.serve<Conn>({
 let vite: Vite;
 beforeAll(async () => {
   vite = await startVite(undefined, { YW_ROOMS: `http://127.0.0.1:${server.port}` });
-  apiRoutes = await api({
-    accounts: new Database(":memory:", { create: true, strict: true }),
-    board,
-    origin: vite.base,
-    secret: "an e2e secret, long enough for Better Auth",
-    github: { clientId: "id", clientSecret: "secret" },
-    puzzles: PUZZLES,
-    verify: (p, log) => replayer.verify(p, log),
-  });
+  apiRoutes = (
+    await api({
+      accounts: new Database(":memory:", { create: true, strict: true }),
+      board,
+      origin: vite.base,
+      secret: "an e2e secret, long enough for Better Auth",
+      github: { clientId: "id", clientSecret: "secret" },
+      puzzles: PUZZLES,
+      verify: (p, log) => replayer.verify(p, log),
+    })
+  ).routes;
   const b = await launch("chromium");
   const p = await b.newPage();
   for (let i = 0; i < 2; i++) await p.goto(`${vite.base}/#/`, { waitUntil: "networkidle" });

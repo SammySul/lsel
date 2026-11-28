@@ -296,6 +296,13 @@ as the GitHub username and a rename shows on every run of the player's.
 _Rejected:_ syncing all prefs (more to merge, little gain); a guest per visit
 (rows for people who never play).
 
+**Finished rounds are kept, one row each** (`round` in `accounts.sqlite`):
+the puzzle, the winner, and per seat the account, name, keys and time. A room
+socket looks up its session when it opens, so a seat knows its account; a
+guest's rounds move with it on sign-in. Nothing reads them yet: they answer
+whether people rematch, which gates ratings (step 6). The name stays the one the
+browser sends, which already follows the account.
+
 **Bests are trusted, runs are not.** A best only shows the player their own
 progress, so a sync is checked for shape and bounds, not replayed; only the
 board replays.
@@ -314,10 +321,8 @@ deploy are lsel's (`STACK.md`).
 handmade puzzles. The daily puzzle with its board: done 2026-11-27 (`v1.5.0`)
 4. Rooms (step 2 parts 2 and 3): part 2 done 2026-11-26 (invite links, grace
 timer, round cap, reconnect, replay with mismatch logging); part 3: accounts
-(guests and GitHub sign-in) done 2026-11-27 (`v1.6.0`); next: rooms named by
-the account; a consistent snapshot of the SQLite files before restic copies
-them nightly (`VACUUM INTO` or a `-predump` in `squares`: neither has one yet,
-and restic copies files as they are); storing rejected lock-ins and finished
-rounds (no table yet); the upstream PRs for the core patch
+(guests and GitHub sign-in) done 2026-11-27 (`v1.6.0`); finished rounds kept
+with each seat's account 2026-11-28 (`v1.7.6`); next: the upstream PRs for the
+core patch
 5. Matchmaking queue with daily/solo fallback
 6. Only if people rematch: ratings (Glicko-2 / OpenSkill), ghosts

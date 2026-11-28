@@ -157,7 +157,7 @@ export function parseEnv<E extends v.ObjectEntries>(
 /** A WebSocket endpoint: `data` is the new socket's `ws.data`, or a Response refusing it. */
 export interface Socket<T> {
   path: string;
-  data: (req: Request) => T | Response;
+  data: (req: Request) => T | Response | Promise<T | Response>;
   handler: Bun.WebSocketHandler<T>;
 }
 
@@ -172,13 +172,13 @@ function sameOrigin(req: Request): boolean {
   }
 }
 
-export function upgrade<T>(
+export async function upgrade<T>(
   socket: Socket<T>,
   req: Request,
   server: Bun.Server<T>,
-): Response | undefined {
+): Promise<Response | undefined> {
   if (!sameOrigin(req)) return text("cross-origin socket refused", 403);
-  const data = socket.data(req);
+  const data = await socket.data(req);
   if (data instanceof Response) return data;
   // Bun types `upgrade` by whether T is undefined, which a generic T can't satisfy.
   const upgraded = (server as Bun.Server<unknown>).upgrade(req, { data });

@@ -22,6 +22,7 @@ import {
   reduceRoom,
   viewOf,
 } from "./room.ts";
+import type { FinishedRound } from "./rounds.ts";
 
 const ROOMS = {
   /** a room with nobody connected closes after this long */
@@ -45,12 +46,16 @@ export interface Deps {
   pick: Pick;
   verify: (puzzle: Puzzle, log: KeyLog) => Promise<Verdict>;
   mismatch: (m: Mismatch) => void;
+  /** each round as it reaches its results */
+  finished?: (r: FinishedRound) => void;
   now?: () => number;
   /** random bytes, for room ids and seat tokens */
   random?: (n: number) => Uint8Array;
 }
 
 export interface Conn {
+  /** the signed-in account that opened the socket */
+  account: string | null;
   room: string | null;
   seat: Seat | null;
   windowStart: number;
@@ -65,6 +70,7 @@ interface Live {
   room: Room;
   sockets: [Ws | null, Ws | null];
   tokens: [string | null, string | null];
+  accounts: [string | null, string | null];
   wake: ReturnType<typeof setTimeout> | undefined;
   idle: ReturnType<typeof setTimeout> | undefined;
   lastSent: number;
@@ -82,6 +88,7 @@ export class Rooms {
     this.#deps = {
       now: Date.now,
       random: (n) => crypto.getRandomValues(new Uint8Array(n)),
+      finished: () => {},
       ...deps,
     };
   }
@@ -90,10 +97,21 @@ export class Rooms {
     return this.#live.size;
   }
 
-  socket(path = "/ws"): Socket<Conn> {
+  /** `account` names who is signed in; a failed lookup plays without an account. */
+  socket(
+    account: (req: Request) => Promise<string | null> = async () => null,
+    path = "/ws",
+  ): Socket<Conn> {
     return {
       path,
-      data: () => ({ room: null, seat: null, windowStart: 0, frames: 0, claimDoc: "" }),
+      data: async (req) => ({
+        account: await account(req).catch(() => null),
+        room: null,
+        seat: null,
+        windowStart: 0,
+        frames: 0,
+        claimDoc: "",
+      }),
       handler: {
         message: (ws, msg) => this.#message(ws, String(msg)),
         close: (ws) => this.#close(ws),
@@ -146,6 +164,7 @@ export class Rooms {
         room: createRoom(id),
         sockets: [null, null],
         tokens: [null, null],
+        accounts: [null, null],
         wake: undefined,
         idle: undefined,
         lastSent: 0,
@@ -180,6 +199,8 @@ export class Rooms {
     const token =
       back === undefined ? this.#id(16, (b) => b.toString(16).padStart(2, "0")) : f.seat;
     live.tokens[seat] = token as string;
+    // a seat taken back by a device that isn't signed in keeps the account it had
+    if (back === undefined || ws.data.account !== null) live.accounts[seat] = ws.data.account;
     clearTimeout(live.idle);
     live.idle = undefined;
     // Joined before its socket is listed, so the welcome is the first frame it gets.
@@ -233,8 +254,14 @@ export class Rooms {
     const now = this.#deps.now();
     const { room, effects } = reduceRoom(live.room, e, now, this.#deps.pick);
     const changed = room !== live.room;
+    const finished = live.room.phase !== "results" && room.phase === "results";
     live.room = room;
-    for (const s of SEATS) if (room.players[s] === null) live.tokens[s] = null;
+    for (const s of SEATS) {
+      if (room.players[s] !== null) continue;
+      live.tokens[s] = null;
+      live.accounts[s] = null;
+    }
+    if (finished) this.#deps.finished(roundOf(live, now));
     for (const fx of effects) this.#effect(live, fx);
     this.#schedule(live);
     if (changed) this.#broadcast(live);
@@ -320,4 +347,27 @@ function eventOf(f: Exclude<ClientFrame, { t: "hello" }>, seat: Seat): RoomEvent
     case "rematch":
       return { type: "rematch", seat };
   }
+}
+
+function roundOf(live: Live, at: number): FinishedRound {
+  const { room } = live;
+  const seat = (s: Seat) => {
+    const p = room.players[s];
+    const done = p?.status === "locked" && p.lockedAt !== null && room.startedAt !== null;
+    return {
+      account: live.accounts[s],
+      name: p?.name ?? "",
+      score: done ? p.score : null,
+      ms:
+        done && p.lockedAt !== null && room.startedAt !== null ? p.lockedAt - room.startedAt : null,
+    };
+  };
+  return {
+    room: room.id,
+    round: room.round,
+    puzzle: room.puzzleId as string,
+    at,
+    winner: room.last?.winner ?? null,
+    seats: [seat(0), seat(1)],
+  };
 }

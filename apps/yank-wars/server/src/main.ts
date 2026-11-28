@@ -2,7 +2,7 @@
 
 import { Database } from "bun:sqlite";
 import { serve } from "@sammysul/lsel/server";
-import { api } from "./api.ts";
+import { type Api, api } from "./api.ts";
 import { CSP, ENV, github, PORT } from "./config.ts";
 import { openBoard } from "./daily.ts";
 import { mismatchLog } from "./mismatches.ts";
@@ -12,12 +12,17 @@ import { Rooms } from "./rooms.ts";
 
 const replayer = new Replayer();
 const verify = replayer.verify.bind(replayer);
+// Better Auth brings its tables up to date before the first request is answered; set by routes, which serve() calls first
+let ready: Promise<Api>;
 const rooms = new Rooms({
   puzzles: PUZZLES,
   pick: picker(PUZZLES),
   verify,
   // The working directory is the service's state directory on twelve.
   mismatch: mismatchLog("mismatches.jsonl"),
+  finished: (r) => {
+    ready.then((a) => a.rounds.record(r)).catch((e: unknown) => console.error("rounds:", e));
+  },
 });
 
 serve({
@@ -27,8 +32,7 @@ serve({
   csp: CSP,
   extra: ENV,
   routes: (config) => {
-    // Better Auth brings its tables up to date before the first request is answered
-    const ready = api({
+    ready = api({
       // in the service's state directory, like the mismatch log
       accounts: new Database("accounts.sqlite", { create: true, strict: true }),
       board: openBoard("daily.sqlite"),
@@ -43,7 +47,7 @@ serve({
       process.exit(1);
     });
     return async (req, url) =>
-      url.pathname.startsWith("/api/") ? (await ready)(req, url) : undefined;
+      url.pathname.startsWith("/api/") ? (await ready).routes(req, url) : undefined;
   },
-  socket: () => rooms.socket(),
+  socket: () => rooms.socket(async (req) => (await ready).account(req)),
 });

@@ -4,18 +4,22 @@ import { parseKeys, type ServerFrame } from "@yank-wars/engine";
 import { playablePuzzle } from "@yank-wars/engine/oracle/engine";
 import { Replayer } from "./replay.ts";
 import { type Conn, type Mismatch, Rooms } from "./rooms.ts";
+import type { FinishedRound } from "./rounds.ts";
 
 const probe = playablePuzzle("one two\nthree", "one\nthree", "wDx", { id: "probe" });
 
 const replayer = new Replayer(1_000);
 const mismatches: Mismatch[] = [];
+const finished: FinishedRound[] = [];
 const rooms = new Rooms({
   puzzles: new Map([["probe", probe]]),
   pick: () => "probe",
   verify: (p, log) => replayer.verify(p, log),
   mismatch: (m) => mismatches.push(m),
+  finished: (r) => finished.push(r),
 });
-const socket = rooms.socket();
+// ?as= stands in for a signed-in account
+const socket = rooms.socket(async (req) => new URL(req.url).searchParams.get("as"));
 const server = Bun.serve<Conn>({
   port: 0,
   fetch: (req, srv) => upgrade(socket, req, srv),
@@ -45,8 +49,9 @@ class Client {
     };
   }
 
-  static open(): Promise<Client> {
-    const ws = new WebSocket(`ws://${server.hostname}:${server.port}/ws`);
+  static open(as?: string): Promise<Client> {
+    const query = as === undefined ? "" : `?as=${as}`;
+    const ws = new WebSocket(`ws://${server.hostname}:${server.port}/ws${query}`);
     return new Promise((resolve) => {
       ws.onopen = () => resolve(new Client(ws));
     });
@@ -84,8 +89,8 @@ class Client {
 }
 
 /** Two clients in one room, both past the study window. */
-async function playing() {
-  const a = await Client.open();
+async function playing(asA?: string) {
+  const a = await Client.open(asA);
   a.send({ t: "hello", name: "ada" });
   const wa = await a.welcome();
   const b = await Client.open();
@@ -101,8 +106,8 @@ async function playing() {
 }
 
 describe("a room over real sockets", () => {
-  test("two players race: a verified lock-in, a forfeit, the result and the tally", async () => {
-    const { a, b, seats } = await playing();
+  test("two players race: a verified lock-in, a forfeit, the result and the tally, and the round is kept", async () => {
+    const { a, b, room, seats } = await playing("user-ada");
     expect(seats).toEqual([0, 1]);
     a.send({ t: "keys", round: 1, from: 0, entries: parseKeys("wDx") });
     a.send({ t: "claim", round: 1, length: 3, doc: "one\nthree" });
@@ -120,6 +125,18 @@ describe("a room over real sockets", () => {
       { round: 1, puzzleId: "probe", winner: 0 },
       [1, 0],
     ]);
+    const kept = finished.at(-1);
+    expect(kept).toMatchObject({
+      room,
+      round: 1,
+      puzzle: "probe",
+      winner: 0,
+      seats: [
+        { account: "user-ada", name: "ada", score: 3 },
+        { account: null, name: "bob", score: null, ms: null },
+      ],
+    });
+    expect(kept?.seats[0].ms).toBeGreaterThan(0);
     a.ws.close();
     b.ws.close();
   });

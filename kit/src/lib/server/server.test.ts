@@ -164,10 +164,11 @@ describe("environment", () => {
 });
 
 describe("sockets", () => {
-  // Echoes each message with the name the upgrade gave the socket.
+  // Echoes each message with the name the upgrade gave the socket, found after an await as a session lookup would be.
   const socket: Socket<{ name: string }> = {
     path: "/ws",
-    data: (req) => {
+    data: async (req) => {
+      await Bun.sleep(5);
       const name = new URL(req.url).searchParams.get("name");
       return name === null ? new Response("who are you", { status: 400 }) : { name };
     },

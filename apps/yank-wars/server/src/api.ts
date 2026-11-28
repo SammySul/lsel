@@ -1,4 +1,4 @@
-// Everything under /api: accounts (/api/auth, /api/me) and the daily board (/api/daily), wired as the server runs them.
+// Everything under /api: accounts (/api/auth, /api/me) and the daily board (/api/daily), wired as the server runs them, plus what the rooms need from accounts.
 
 import type { Database } from "bun:sqlite";
 import type { Routes } from "@sammysul/lsel/server";
@@ -8,6 +8,7 @@ import type { KeyLog, Puzzle } from "@yank-wars/engine";
 import { accountRoutes, Progress } from "./accounts.ts";
 import { dailyRoutes } from "./daily.ts";
 import type { Verdict } from "./replay.ts";
+import { Rounds } from "./rounds.ts";
 
 export interface ApiOptions {
   accounts: Database;
@@ -20,9 +21,17 @@ export interface ApiOptions {
   now?: (() => number) | undefined;
 }
 
-export async function api(o: ApiOptions): Promise<Routes> {
+export interface Api {
+  routes: Routes;
+  /** the signed-in account's id, for a room's seat */
+  account: (req: Request) => Promise<string | null>;
+  rounds: Rounds;
+}
+
+export async function api(o: ApiOptions): Promise<Api> {
   const names = new Names(o.accounts);
   const progress = new Progress(o.accounts, names);
+  const rounds = new Rounds(o.accounts);
   const auth = await createAuth({
     db: o.accounts,
     baseURL: o.origin,
@@ -30,6 +39,7 @@ export async function api(o: ApiOptions): Promise<Routes> {
     github: o.github,
     linked: (from, to, login) => {
       progress.move(from, to);
+      rounds.move(from, to);
       o.board.reassign(from, to, names.of(to, login) || "anonymous");
     },
   });
@@ -49,5 +59,9 @@ export async function api(o: ApiOptions): Promise<Routes> {
     solved: (id, day) => progress.merge(id, { daily: [day] }),
     now: o.now,
   });
-  return async (req, url) => (await account(req, url)) ?? daily(req, url);
+  return {
+    routes: async (req, url) => (await account(req, url)) ?? daily(req, url),
+    account: async (req) => (await playerOf(auth, names, req))?.id ?? null,
+    rounds,
+  };
 }
