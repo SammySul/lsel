@@ -58,9 +58,9 @@ the interface around it still uses these variables.
   effects. The one texture is the terminal's, exactly as Sammy's Ghostty
   shader (`squares`' `crt.glsl`) draws it, over everything (`tokens.css`:
   `body::after`, or a modal dialog's own while one is open, fixed over the
-  window, ignoring the pointer): scanlines with a period of 3 device pixels,
-  two rows of every three at ×0.82 and one untouched (1 CSS px rows, ½ on a 2×
-  screen, ⅓ on a 3×), and a vignette, ×(1 − 0.4(dx² + dy²)) from the window's
+  window, ignoring the pointer): scanlines in the shader's cosine with a
+  period of 6 device pixels, rows at ×0.78, ×0.88, ×0.98, ×0.98, ×0.88, ×0.78
+  (a 6 CSS px tile, 3 on a 2× screen, 2 on a 3×), and a vignette, ×(1 − 0.4(dx² + dy²)) from the window's
   center, ×0.8 in its corners. Text is that much dimmer; the contrast pairs
   are checked without it.
 - A page's content sits in `main`, which `tokens.css` frames with a border and

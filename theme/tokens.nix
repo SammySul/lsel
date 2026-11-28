@@ -103,13 +103,16 @@ in
     line-height: var(--leading);
   }
 
-  /* Ghostty's scanlines and vignette (squares' crt.glsl) over everything: rows of a 3-device-pixel period at x0.82, x1, x0.82, then x(1 - 0.4(dx² + dy²)) */
+  /* Ghostty's scanlines and vignette (squares' crt.glsl) over everything: a cosine of a 6-device-pixel period, rows at x0.78, x0.88, x0.98, x0.98, x0.88, x0.78, then x(1 - 0.4(dx² + dy²)) */
   body::after,
   dialog:modal::after {
+    --lsel-tile: 6px;
     --lsel-lines: linear-gradient(
-      rgb(0 0 0 / 0.18) 0 1px,
-      transparent 1px 2px,
-      rgb(0 0 0 / 0.18) 2px 3px
+      rgb(0 0 0 / 0.224) 0 1px,
+      rgb(0 0 0 / 0.12) 1px 2px,
+      rgb(0 0 0 / 0.016) 2px 4px,
+      rgb(0 0 0 / 0.12) 4px 5px,
+      rgb(0 0 0 / 0.224) 5px 6px
     );
     content: "";
     position: fixed;
@@ -132,33 +135,33 @@ in
         rgb(0 0 0 / 0.256) 160%
       );
     background-size:
-      100% 3px,
+      100% var(--lsel-tile),
       100%;
   }
-  /* the shader counts device pixels; a 3px tile, as WebKit drifts a row every 57px on a repeating gradient's 1.5px period */
+  /* the shader counts device pixels; whole-pixel tiles, as WebKit drifts a row every 57px on a repeating gradient's 1.5px period */
   @media (min-resolution: 2dppx) {
     body::after,
     dialog:modal::after {
+      --lsel-tile: 3px;
       --lsel-lines: linear-gradient(
-        rgb(0 0 0 / 0.18) 0 0.5px,
-        transparent 0.5px 1px,
-        rgb(0 0 0 / 0.18) 1px 2px,
-        transparent 2px 2.5px,
-        rgb(0 0 0 / 0.18) 2.5px 3px
+        rgb(0 0 0 / 0.224) 0 0.5px,
+        rgb(0 0 0 / 0.12) 0.5px 1px,
+        rgb(0 0 0 / 0.016) 1px 2px,
+        rgb(0 0 0 / 0.12) 2px 2.5px,
+        rgb(0 0 0 / 0.224) 2.5px 3px
       );
     }
   }
   @media (min-resolution: 3dppx) {
     body::after,
     dialog:modal::after {
+      --lsel-tile: 2px;
       --lsel-lines: linear-gradient(
-        rgb(0 0 0 / 0.18) 0 calc(1px / 3),
-        transparent calc(1px / 3) calc(2px / 3),
-        rgb(0 0 0 / 0.18) calc(2px / 3) calc(4px / 3),
-        transparent calc(4px / 3) calc(5px / 3),
-        rgb(0 0 0 / 0.18) calc(5px / 3) calc(7px / 3),
-        transparent calc(7px / 3) calc(8px / 3),
-        rgb(0 0 0 / 0.18) calc(8px / 3) 3px
+        rgb(0 0 0 / 0.224) 0 calc(1px / 3),
+        rgb(0 0 0 / 0.12) calc(1px / 3) calc(2px / 3),
+        rgb(0 0 0 / 0.016) calc(2px / 3) calc(4px / 3),
+        rgb(0 0 0 / 0.12) calc(4px / 3) calc(5px / 3),
+        rgb(0 0 0 / 0.224) calc(5px / 3) 2px
       );
     }
   }

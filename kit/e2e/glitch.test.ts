@@ -51,15 +51,12 @@ async function columns(browser: Browser, png: Buffer, xs: ("left" | "mid" | "rig
 }
 
 /** A row is light (L) where it is brighter than a darker neighbor by more than the vignette's step, dark (D) otherwise. */
-const rows = (column: number[], from: number, to: number) =>
-  column
-    .slice(from, to)
-    .map((v, i) => {
-      const y = from + i;
-      const near = Math.min(column[y - 1] ?? 255, column[y + 1] ?? 255);
-      return v * 0.95 > near ? "L" : "D";
-    })
-    .join("");
+// each row against the brightest of its six, to a tenth, so the vignette drops out
+const rows = (column: number[], from: number, to: number) => {
+  const run = column.slice(from, to);
+  const top = Math.max(...run);
+  return run.map((v) => Math.round((v / top) * 10) / 10);
+};
 
 eachBrowser((browser) => {
   afterEach(async () => {
@@ -120,7 +117,7 @@ eachBrowser((browser) => {
   });
 
   for (const scale of [1, 2]) {
-    test(`at ${scale}x the lines cover the window in rows of 3 device pixels, dimmed 9% twice in three and vignetted, and clicks pass through`, async () => {
+    test(`at ${scale}x the lines cover the window in rows of 6 device pixels in the shader's cosine, down to x0.78, and vignetted, and clicks pass through`, async () => {
       const page = await browser().newPage({
         viewport: { width: 1280, height: 800 },
         deviceScaleFactor: scale,
@@ -151,16 +148,16 @@ eachBrowser((browser) => {
         "right",
       ]);
       const h = 800 * scale;
-      const bottom = scale === 1 ? "DDLDDL" : "LDDLDD";
+      const bottom = scale === 1 ? [1, 1, 0.9, 0.8, 0.8, 0.9] : [0.9, 0.8, 0.8, 0.9, 1, 1];
       expect({
         top: [rows(left, 0, 6), rows(mid, 0, 6), rows(right, 0, 6)],
         bottom: [rows(left, h - 6, h), rows(mid, h - 6, h), rows(right, h - 6, h)],
         center: mid.slice(h / 2 - 1, h / 2 + 2).map((v) => Math.round((v / 255) * 100) / 100),
-        corner: Math.round((Math.max(...right.slice(h - 3)) / 255) * 100) / 100,
+        corner: Math.round((Math.max(...right.slice(h - 6)) / 255) * 10) / 10,
       }).toEqual({
-        top: ["DLDDLD", "DLDDLD", "DLDDLD"],
+        top: Array(3).fill([0.8, 0.9, 1, 1, 0.9, 0.8]),
         bottom: [bottom, bottom, bottom],
-        center: scale === 1 ? [0.82, 1, 0.82] : [1, 0.82, 0.82],
+        center: scale === 1 ? [0.98, 0.88, 0.78] : [0.88, 0.98, 0.98],
         corner: 0.8,
       });
       expect(await watch.take()).toEqual([]);
