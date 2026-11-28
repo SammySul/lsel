@@ -1,5 +1,6 @@
-// Plays one room round, then signs in as a guest and posts one daily run, against a built server: bun server/smoke.ts <out path>
+// Signs in as a guest, plays one room round as it and checks the round was kept, then posts one daily run, against a built server: bun server/smoke.ts <out path>
 // Proves what only the compiled binary can: the embedded replay worker, puzzles, SQLite and Better Auth's migrations.
+import { Database } from "bun:sqlite";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,8 +37,11 @@ async function listening(): Promise<void> {
 
 type Next = (t: string, ok?: (f: ServerFrame) => boolean) => Promise<ServerFrame>;
 
-function client(): Promise<{ ws: WebSocket; next: Next }> {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+function client(cookie?: string): Promise<{ ws: WebSocket; next: Next }> {
+  const ws = new WebSocket(
+    `ws://127.0.0.1:${port}/ws`,
+    cookie === undefined ? {} : { headers: { cookie } },
+  );
   const frames: ServerFrame[] = [];
   let wake = () => {};
   ws.onmessage = (e) => {
@@ -73,7 +77,26 @@ try {
     listening(),
     Bun.sleep(10_000).then(() => Promise.reject(new Error("no listening line"))),
   ]);
-  const a = await client();
+  const origin = `http://127.0.0.1:${port}`;
+  const guest = await fetch(`${origin}/api/auth/sign-in/anonymous`, {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: "{}",
+  });
+  const cookie = guest.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  if (guest.status !== 200 || cookie === "") throw new Error(`guest sign-in ${guest.status}`);
+  const as = { origin, cookie, "content-type": "application/json" };
+  const named = await fetch(`${origin}/api/me`, {
+    method: "PUT",
+    headers: as,
+    body: JSON.stringify({ name: "smoke" }),
+  });
+  if (named.status !== 200) throw new Error(`rename ${named.status} ${await named.text()}`);
+
+  const a = await client(cookie);
   send(a.ws, { t: "hello", name: "smoke" });
   const welcome = (await a.next("welcome")) as Extract<ServerFrame, { t: "welcome" }>;
   const b = await client();
@@ -95,25 +118,17 @@ try {
     throw new Error(`verdict ${JSON.stringify(verdict)}, expected ${JSON.stringify(want)}`);
   }
   console.log(`smoke: ${id} verified in the built server (${keys.length} keys)`);
+  send(b.ws, { t: "forfeit", round: 1 });
+  await a.next("state", (f) => f.t === "state" && f.state.phase === "results");
+  const kept = new Database(join(state, "accounts.sqlite"), { readonly: true })
+    .query("SELECT puzzle, winner, user0 IS NOT NULL AS signedIn, score0, user1 FROM round")
+    .all();
+  const round = [{ puzzle: id, winner: 0, signedIn: 1, score0: keys.length, user1: null }];
+  if (JSON.stringify(kept) !== JSON.stringify(round)) {
+    throw new Error(`rounds ${JSON.stringify(kept)}, expected ${JSON.stringify(round)}`);
+  }
+  console.log("smoke: the round kept with the guest's account");
 
-  const origin = `http://127.0.0.1:${port}`;
-  const guest = await fetch(`${origin}/api/auth/sign-in/anonymous`, {
-    method: "POST",
-    headers: { origin, "content-type": "application/json" },
-    body: "{}",
-  });
-  const cookie = guest.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-  if (guest.status !== 200 || cookie === "") throw new Error(`guest sign-in ${guest.status}`);
-  const as = { origin, cookie, "content-type": "application/json" };
-  const named = await fetch(`${origin}/api/me`, {
-    method: "PUT",
-    headers: as,
-    body: JSON.stringify({ name: "smoke" }),
-  });
-  if (named.status !== 200) throw new Error(`rename ${named.status} ${await named.text()}`);
   const today = (await (await fetch(`${origin}/api/daily`)).json()) as DayBoard;
   const run = solutionOf(today.puzzle);
   const posted = await fetch(`${origin}/api/daily`, {
