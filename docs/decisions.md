@@ -122,7 +122,7 @@ switches. The kit copies its numbers exactly. The lines and vignette lie over
 everything, as the shader's post-process does: a fixed pseudo-element over the
 window (a modal dialog draws its own, as the top layer sits above it), its
 rows counted in device pixels like the shader's `fragCoord`. Text is very
-slightly dimmer for it (×0.91 on two rows in three, ×0.8 in the corners);
+slightly dimmer for it (×0.82 on two rows in three, ×0.8 in the corners);
 Sammy's call, for the terminal's look. The glitch is an SVG filter on `main`,
 redrawn each frame from JavaScript with the shader's hash, bands, tear and
 split, so it re-randomizes as the shader does; a filter moves nothing in the

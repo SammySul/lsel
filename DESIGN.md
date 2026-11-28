@@ -59,7 +59,7 @@ the interface around it still uses these variables.
   shader (`squares`' `crt.glsl`) draws it, over everything (`tokens.css`:
   `body::after`, or a modal dialog's own while one is open, fixed over the
   window, ignoring the pointer): scanlines with a period of 3 device pixels,
-  two rows of every three at ×0.91 and one untouched (1 CSS px rows, ½ on a 2×
+  two rows of every three at ×0.82 and one untouched (1 CSS px rows, ½ on a 2×
   screen, ⅓ on a 3×), and a vignette, ×(1 − 0.4(dx² + dy²)) from the window's
   center, ×0.8 in its corners. Text is that much dimmer; the contrast pairs
   are checked without it.

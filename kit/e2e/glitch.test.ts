@@ -160,7 +160,7 @@ eachBrowser((browser) => {
       }).toEqual({
         top: ["DLDDLD", "DLDDLD", "DLDDLD"],
         bottom: [bottom, bottom, bottom],
-        center: scale === 1 ? [0.91, 1, 0.91] : [1, 0.91, 0.91],
+        center: scale === 1 ? [0.82, 1, 0.82] : [1, 0.82, 0.82],
         corner: 0.8,
       });
       expect(await watch.take()).toEqual([]);

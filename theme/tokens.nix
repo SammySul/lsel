@@ -103,13 +103,13 @@ in
     line-height: var(--leading);
   }
 
-  /* Ghostty's scanlines and vignette (squares' crt.glsl) over everything: rows of a 3-device-pixel period at x0.91, x1, x0.91, then x(1 - 0.4(dx² + dy²)) */
+  /* Ghostty's scanlines and vignette (squares' crt.glsl) over everything: rows of a 3-device-pixel period at x0.82, x1, x0.82, then x(1 - 0.4(dx² + dy²)) */
   body::after,
   dialog:modal::after {
     --lsel-lines: linear-gradient(
-      rgb(0 0 0 / 0.09) 0 1px,
+      rgb(0 0 0 / 0.18) 0 1px,
       transparent 1px 2px,
-      rgb(0 0 0 / 0.09) 2px 3px
+      rgb(0 0 0 / 0.18) 2px 3px
     );
     content: "";
     position: fixed;
@@ -140,11 +140,11 @@ in
     body::after,
     dialog:modal::after {
       --lsel-lines: linear-gradient(
-        rgb(0 0 0 / 0.09) 0 0.5px,
+        rgb(0 0 0 / 0.18) 0 0.5px,
         transparent 0.5px 1px,
-        rgb(0 0 0 / 0.09) 1px 2px,
+        rgb(0 0 0 / 0.18) 1px 2px,
         transparent 2px 2.5px,
-        rgb(0 0 0 / 0.09) 2.5px 3px
+        rgb(0 0 0 / 0.18) 2.5px 3px
       );
     }
   }
@@ -152,13 +152,13 @@ in
     body::after,
     dialog:modal::after {
       --lsel-lines: linear-gradient(
-        rgb(0 0 0 / 0.09) 0 calc(1px / 3),
+        rgb(0 0 0 / 0.18) 0 calc(1px / 3),
         transparent calc(1px / 3) calc(2px / 3),
-        rgb(0 0 0 / 0.09) calc(2px / 3) calc(4px / 3),
+        rgb(0 0 0 / 0.18) calc(2px / 3) calc(4px / 3),
         transparent calc(4px / 3) calc(5px / 3),
-        rgb(0 0 0 / 0.09) calc(5px / 3) calc(7px / 3),
+        rgb(0 0 0 / 0.18) calc(5px / 3) calc(7px / 3),
         transparent calc(7px / 3) calc(8px / 3),
-        rgb(0 0 0 / 0.09) calc(8px / 3) 3px
+        rgb(0 0 0 / 0.18) calc(8px / 3) 3px
       );
     }
   }
