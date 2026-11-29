@@ -5,7 +5,7 @@ import type { NewPost } from "./posts.ts";
 import { chunks, type Fetch, getJson } from "./upstream.ts";
 
 const API = "https://en.wikipedia.org/w/api.php";
-const SOURCE = "Wikipedia";
+export const SOURCE = "Wikipedia";
 
 const Links = v.object({
   parse: v.object({ links: v.array(v.object({ ns: v.number(), title: v.string() })) }),
@@ -41,7 +41,7 @@ const Files = v.object({
   }),
 });
 
-const query = (params: Record<string, string>) =>
+export const query = (params: Record<string, string>) =>
   `${API}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`;
 
 // Commons' free licenses as it names them; GFDL-only and anything else is left out.

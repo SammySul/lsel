@@ -5,17 +5,24 @@ import { serve } from "@sammysul/lsel/server";
 import { name } from "../../package.json";
 import { api } from "./api.ts";
 import { PORT } from "./config.ts";
-import { DAY, refresh } from "./fetcher.ts";
+import { didYouKnow } from "./dyk.ts";
+import { DAY, type Pull, refresh } from "./fetcher.ts";
 import { Media } from "./media.ts";
 import { Posts } from "./posts.ts";
+import { polite } from "./upstream.ts";
 import { featured } from "./wikipedia.ts";
 
 // The working directory is the service's state directory on twelve.
 const db = new Database("qwerty.sqlite", { create: true, strict: true });
 const posts = new Posts(db);
-const media = new Media(db, "media", fetch);
+// one queue for all of Wikimedia: about 170 requests a minute, under its 200
+const wikimedia = polite(fetch, 350);
+const media = new Media(db, "media", wikimedia);
 
-const pulls = { wikipedia: (has: (url: string) => boolean) => featured(fetch, has) };
+const pulls: Record<string, Pull> = {
+  featured: (kept) => featured(wikimedia, (url) => kept.has(url)),
+  didYouKnow: (kept) => didYouKnow(wikimedia, kept, new Date()),
+};
 const daily = () =>
   refresh(posts, pulls, Date.now).then((added) => console.log("fetched", JSON.stringify(added)));
 daily();

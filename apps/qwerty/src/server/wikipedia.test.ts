@@ -57,14 +57,16 @@ test("a source that fails is logged, and the others still fetch", async () => {
           async () => new Response("down", { status: 503 }),
           () => false,
         ),
-      wikipedia: (has) => featured(fetch, has),
+      wikipedia: (kept) => featured(fetch, (u) => kept.has(u)),
     },
     () => 1000,
     (l) => lines.push(l),
   );
   expect(added).toEqual({ broken: 0, wikipedia: 2 });
   expect(lines).toEqual(["broken: Wikipedia did not answer: HTTP 503"]);
-  expect(await refresh(posts, { wikipedia: (has) => featured(fetch, has) }, () => 2000)).toEqual({
+  expect(
+    await refresh(posts, { wikipedia: (kept) => featured(fetch, (u) => kept.has(u)) }, () => 2000),
+  ).toEqual({
     wikipedia: 0,
   });
 });

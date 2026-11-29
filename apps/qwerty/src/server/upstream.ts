@@ -32,6 +32,29 @@ export async function getJson<S extends v.GenericSchema>(
   return r.output;
 }
 
+/** Wikimedia's etiquette: one request at a time, `gap` ms apart; on 429 or 503, wait as Retry-After says (5 s, doubling, without it). */
+export function polite(
+  fetch: Fetch,
+  gap: number,
+  sleep: (ms: number) => Promise<void> = Bun.sleep,
+  tries = 4,
+): Fetch {
+  let queue: Promise<unknown> = Promise.resolve();
+  const once: Fetch = async (input, init) => {
+    for (let i = 0; ; i++) {
+      const res = await fetch(input, init);
+      if ((res.status !== 429 && res.status !== 503) || i === tries - 1) return res;
+      const after = Number(res.headers.get("Retry-After"));
+      await sleep(after > 0 ? Math.min(after, 120) * 1000 : 5000 * 2 ** i);
+    }
+  };
+  return (input, init) => {
+    const turn = queue.then(() => once(input, init));
+    queue = turn.catch(() => undefined).then(() => sleep(gap));
+    return turn;
+  };
+}
+
 /** `xs` in runs of `size`. */
 export const chunks = <T>(xs: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(xs.length / size) }, (_, i) => xs.slice(i * size, (i + 1) * size));

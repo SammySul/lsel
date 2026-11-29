@@ -38,6 +38,17 @@ export const FILES: Record<string, FakeFile> = {
   "Treaty scan.jpg": { repository: "shared", artist: "Someone", license: "GFDL" },
 };
 
+export const REDIRECTS: Record<string, string> = { "Hokusai sketch": "Hokusai" };
+
+// rendered as Wikipedia renders the archive pages: hooks as <li>, the article bold, templates resolved
+export const ARCHIVES: Record<string, string> = {
+  "Wikipedia:Did_you_know_archive": `<div class="mw-parser-output"><ul><li><a href="#29_November">29 November</a></li></ul>
+<ul><li>... that the <b><a href="/wiki/Octopus" title="Octopus">octopus</a></b> <i>(pictured)</i> has three hearts &amp; blue blood?</li>
+<li>... that <a href="/wiki/Edo" title="Edo">Edo</a> artist <i><b><a href="/wiki/Hokusai_sketch" title="Hokusai sketch">Hokusai</a></b></i><span class="nowrap">'s</span> wave was printed &#8220;over 5,000 times&#8221;?</li></ul></div>`,
+  "Wikipedia:Did_you_know_archive/2026/October": `<ul><li>... that <b><a href="/wiki/No_picture" title="No picture">this article</a></b> has no picture?</li>
+<li>... that <b><a href="/wiki/Some_band" title="Some band">some band</a></b> has a non-free logo?</li></ul>`,
+};
+
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
 
@@ -58,6 +69,15 @@ export function fakeWikipedia(): { fetch: Fetch; asked: string[] } {
       });
     }
     const q = url.searchParams;
+    if (q.get("action") === "parse" && q.get("prop") === "text") {
+      const html = ARCHIVES[q.get("page") ?? ""];
+      if (html === undefined) {
+        return json({
+          error: { code: "missingtitle", info: "The page you specified doesn't exist." },
+        });
+      }
+      return json({ parse: { title: q.get("page"), pageid: 2, text: html } });
+    }
     if (q.get("action") === "parse") {
       const links = [
         ...Object.keys(ARTICLES).map((title) => ({ ns: 0, title, exists: true })),
@@ -69,6 +89,24 @@ export function fakeWikipedia(): { fetch: Fetch; asked: string[] } {
     if (q.get("prop") === "extracts|pageimages") {
       const pages = titles.map((title, i) => ({ pageid: i + 1, ns: 0, title, ...ARTICLES[title] }));
       return json({ batchcomplete: true, query: { pages } });
+    }
+    if (q.get("prop") === "pageimages") {
+      const redirects = titles
+        .filter((t) => REDIRECTS[t])
+        .map((from) => ({ from, to: REDIRECTS[from] }));
+      const pages = titles.map((t, i) => {
+        const title = REDIRECTS[t] ?? t;
+        const a = ARTICLES[title];
+        return a === undefined
+          ? { ns: 0, title, missing: true }
+          : {
+              pageid: i + 1,
+              ns: 0,
+              title,
+              ...(a.pageimage === undefined ? {} : { pageimage: a.pageimage }),
+            };
+      });
+      return json({ batchcomplete: true, query: { redirects, pages } });
     }
     if (q.get("prop") === "imageinfo") {
       const pages = titles.map((t) => {

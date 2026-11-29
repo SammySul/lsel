@@ -18,6 +18,15 @@ export class Posts {
       id INTEGER PRIMARY KEY, source TEXT NOT NULL, url TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL, text TEXT NOT NULL, image TEXT NOT NULL,
       credit TEXT NOT NULL, license TEXT NOT NULL, added INTEGER NOT NULL)`);
+    db.run("CREATE TABLE IF NOT EXISTS done (key TEXT PRIMARY KEY)");
+  }
+
+  done(key: string): boolean {
+    return this.#db.query("SELECT 1 FROM done WHERE key = ?").get(key) !== null;
+  }
+
+  markDone(key: string): void {
+    this.#db.query("INSERT OR IGNORE INTO done VALUES (?)").run(key);
   }
 
   /** False when a post with that url is already kept. */
