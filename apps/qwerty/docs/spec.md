@@ -21,16 +21,17 @@ Status: decisions agreed 2026-11-29; nothing built yet.
 4. **Always another one.** Endless, instant, and a rabbit hole when something
    grabs you.
 
-| Area     | Decision                                               |
-| -------- | ------------------------------------------------------ |
-| Name     | qwerty (Elliot's fish), `qwerty.sammysul.com` (Locked) |
-| Layout   | One post per screen; the page never scrolls (Locked)   |
-| Session  | Endless (Locked)                                       |
-| Ranking  | None: a balanced shuffle, no taste learning (Locked)   |
-| Accounts | None; no likes, saves or source toggles (Locked)       |
-| Sharing  | Copy the source's link (Locked)                        |
-| Language | English only (Default)                                 |
-| Media    | Images only, no video (Default)                        |
+| Area     | Decision                                                         |
+| -------- | ---------------------------------------------------------------- |
+| Name     | qwerty (Elliot's fish), `qwerty.sammysul.com` (Locked)           |
+| Platform | Web app on lsel's stack, installable to the home screen (Locked) |
+| Layout   | One post per screen; the page never scrolls (Locked)             |
+| Session  | Endless (Locked)                                                 |
+| Ranking  | None: a balanced shuffle, no taste learning (Locked)             |
+| Accounts | None; no likes, saves or source toggles (Locked)                 |
+| Sharing  | Copy the source's link (Locked)                                  |
+| Language | English only (Default)                                           |
+| Media    | Images only, no video (Default)                                  |
 
 ## 2. Sources
 

@@ -42,6 +42,7 @@
           # its tests read the zips back with unzip
           checkInputs = [ pkgs.unzip ];
         };
+        qwerty.dir = "apps/qwerty";
         yank-wars = {
           dir = "apps/yank-wars";
           prefix = "YW";
