@@ -1,6 +1,8 @@
 // Run `bun run build` first.
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   eachBrowser,
@@ -13,9 +15,13 @@ import {
 } from "@sammysul/lsel/testing";
 import { name as project } from "../package.json";
 import { api } from "../src/server/api.ts";
+import { fakeWikipedia } from "../src/server/fakeWikipedia.ts";
+import { Media } from "../src/server/media.ts";
 import { Posts } from "../src/server/posts.ts";
 
-const posts = new Posts(new Database(":memory:", { strict: true }));
+const db = new Database(":memory:", { strict: true });
+const posts = new Posts(db);
+const media = new Media(db, mkdtempSync(join(tmpdir(), "qwerty-")), fakeWikipedia().fetch);
 posts.add(
   {
     source: "nasa",
@@ -28,7 +34,7 @@ posts.add(
   },
   1000,
 );
-const url = serveBuilt(join(import.meta.dir, "../dist"), api(posts));
+const url = serveBuilt(join(import.meta.dir, "../dist"), api(posts, media));
 
 eachBrowser((browser) => {
   test("the page renders in lsel's look under the strict CSP, with a quiet console", async () => {

@@ -1,7 +1,12 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Feed, Source } from "../shared/types.ts";
 import { api } from "./api.ts";
+import { fakeWikipedia } from "./fakeWikipedia.ts";
+import { Media } from "./media.ts";
 import { type NewPost, Posts } from "./posts.ts";
 
 const post = (n: number, source: Source = "wikipedia"): NewPost => ({
@@ -15,9 +20,11 @@ const post = (n: number, source: Source = "wikipedia"): NewPost => ({
 });
 
 function setup(n: number) {
-  const posts = new Posts(new Database(":memory:", { strict: true }));
+  const db = new Database(":memory:", { strict: true });
+  const posts = new Posts(db);
+  const media = new Media(db, mkdtempSync(join(tmpdir(), "qwerty-")), fakeWikipedia().fetch);
   for (let i = 1; i <= n; i++) posts.add(post(i), i * 1000);
-  const routes = api(posts);
+  const routes = api(posts, media);
   const get = async (query: string) => {
     const url = new URL(`http://qwerty.test/api/feed?${query}`);
     const res = await routes(new Request(url), url);

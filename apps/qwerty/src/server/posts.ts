@@ -28,6 +28,10 @@ export class Posts {
     return r.changes === 1;
   }
 
+  has(url: string): boolean {
+    return this.#db.query("SELECT 1 FROM post WHERE url = ?").get(url) !== null;
+  }
+
   /** `count` posts of `seed`'s shuffle from `shown` on; with `since` (ms), the posts added after it too. */
   feed(seed: string, shown: number, count: number, since?: number): Feed {
     const all = this.#db.query("SELECT id, source FROM post").all() as {

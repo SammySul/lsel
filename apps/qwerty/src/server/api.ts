@@ -3,6 +3,7 @@
 import { json, type Routes } from "@sammysul/lsel/server";
 import * as v from "valibot";
 import type { Feed } from "../shared/types.ts";
+import type { Media } from "./media.ts";
 import type { Posts } from "./posts.ts";
 
 export const PAGE = 10;
@@ -16,9 +17,10 @@ const FeedQuery = v.object({
   since: v.optional(count(Number.MAX_SAFE_INTEGER)),
 });
 
-export function api(posts: Posts): Routes {
+export function api(posts: Posts, media: Media, now: () => number = Date.now): Routes {
   return (_req, url) => {
     if (!url.pathname.startsWith("/api/")) return undefined;
+    if (url.pathname === "/api/media") return media.get(url.searchParams.get("url") ?? "", now());
     if (url.pathname === "/api/feed") {
       const q = v.safeParse(FeedQuery, Object.fromEntries(url.searchParams));
       if (!q.success) return json({ error: "a feed needs seed, shown and maybe since" }, 400);
