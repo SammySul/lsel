@@ -13,40 +13,148 @@ import {
   serveBuilt,
   watchPage,
 } from "@sammysul/lsel/testing";
+import type { Page } from "playwright-core";
 import { name as project } from "../package.json";
 import { api } from "../src/server/api.ts";
-import { fakeWikipedia } from "../src/server/fakeWikipedia.ts";
 import { Media } from "../src/server/media.ts";
 import { Posts } from "../src/server/posts.ts";
 
+// a 1×1 PNG, so every post's image really draws
+const PIXEL = Uint8Array.fromBase64(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+);
+const TITLES = ["Octopus", "Ink", "Woodblock printing", "Hokusai"];
+const LAST = "Its last sentence is here.";
+const TEXT = `${"This sentence is one of many that make the text too long for three lines. ".repeat(12)}${LAST}`;
+
 const db = new Database(":memory:", { strict: true });
 const posts = new Posts(db);
-const media = new Media(db, mkdtempSync(join(tmpdir(), "qwerty-")), fakeWikipedia().fetch);
-posts.add(
-  {
-    source: "nasa",
-    url: "https://apod.nasa.gov/apod/ap261128.html",
-    title: "Dark molecular cloud",
-    text: "Where did all the stars go?",
-    image: "https://apod.nasa.gov/apod/image/2611/cloud.jpg",
-    credit: "NASA",
-    license: "Public domain",
-  },
-  1000,
+const media = new Media(
+  db,
+  mkdtempSync(join(tmpdir(), "qwerty-")),
+  async () => new Response(PIXEL, { headers: { "Content-Type": "image/png" } }),
 );
+for (const [i, title] of TITLES.entries()) {
+  posts.add(
+    {
+      source: "wikipedia",
+      url: `https://en.wikipedia.org/wiki/${title.replaceAll(" ", "_")}`,
+      title,
+      text: TEXT,
+      image: `https://upload.wikimedia.org/${i}.png`,
+      credit: "Someone",
+      license: "CC BY-SA 4.0",
+    },
+    1000,
+  );
+}
 const url = serveBuilt(join(import.meta.dir, "../dist"), api(posts, media));
 
+const title = (page: Page) => page.getByRole("heading", { level: 2 }).textContent();
+
 eachBrowser((browser) => {
-  test("the page renders in lsel's look under the strict CSP, with a quiet console", async () => {
+  test("the first post renders in lsel's look under the strict CSP, fits and holds still", async () => {
     const ctx = await browser().newContext({ timezoneId: "UTC" });
     const page = await ctx.newPage();
     const watch = watchPage(page);
     await page.goto(url());
     expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe(project);
-    await page.getByText("Dark molecular cloud").waitFor();
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    await page.locator("img").evaluate((img: HTMLImageElement) => img.decode());
+    expect(await page.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
     expect(await lselLook(page)).toEqual(LSEL_LOOK);
     expect(await lselLayout(page)).toEqual(LSEL_LAYOUT);
     expect(await watch.take()).toEqual([]);
+    await ctx.close();
+  });
+
+  test("j goes through every post once to the end, k back; a reload opens on the furthest reached", async () => {
+    const ctx = await browser().newContext();
+    const page = await ctx.newPage();
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    const seen = [await title(page)];
+    for (let i = 1; i < TITLES.length; i++) {
+      await page.keyboard.press("j");
+      seen.push(await title(page));
+    }
+    expect(seen.toSorted()).toEqual(TITLES.toSorted());
+    await page.keyboard.press("j");
+    await page.getByText("That's every post. New ones arrive each day.").waitFor();
+    await page.keyboard.press("k");
+    expect(await title(page)).toBe(seen[3] ?? "");
+    await page.keyboard.press("k");
+    await page.keyboard.press("k");
+    expect(await title(page)).toBe(seen[1] ?? "");
+    await page.reload();
+    await page.getByText("That's every post. New ones arrive each day.").waitFor();
+    await page.keyboard.press("s");
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    await ctx.close();
+  });
+
+  test("a reload mid-way opens on the post the reader got to", async () => {
+    const ctx = await browser().newContext();
+    const page = await ctx.newPage();
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    await page.keyboard.press("j");
+    await page.keyboard.press("j");
+    const third = await title(page);
+    await page.reload();
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    expect(await title(page)).toBe(third);
+    await ctx.close();
+  });
+
+  test("the text is cut at a sentence end; Enter shows the rest, Esc the start again", async () => {
+    const ctx = await browser().newContext();
+    const page = await ctx.newPage();
+    await page.goto(url());
+    const text = page.locator(".text");
+    await text.waitFor();
+    expect(await text.textContent()).toMatch(/^This sentence .*three lines\.$/);
+    expect(await text.textContent()).not.toContain(LAST);
+    await page.keyboard.press("Enter");
+    expect(await text.textContent()).toBe(TEXT);
+    await page.keyboard.press("Escape");
+    expect(await text.textContent()).not.toContain(LAST);
+    await ctx.close();
+  });
+
+  test("a swipe up on the image shows the next post, a swipe down the one before", async () => {
+    const ctx = await browser().newContext();
+    const page = await ctx.newPage();
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    const first = await title(page);
+    const box = await page.locator(".image").boundingBox();
+    if (box === null) throw new Error("no image");
+    const swipe = async (dy: number) => {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + dy, { steps: 5 });
+      await page.mouse.up();
+    };
+    await swipe(-120);
+    expect(await title(page)).not.toBe(first);
+    await swipe(120);
+    expect(await title(page)).toBe(first);
+    await ctx.close();
+  });
+
+  test("c copies the post's link and says so in place", async () => {
+    const ctx = await browser().newContext();
+    await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const page = await ctx.newPage();
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    const shown = await title(page);
+    await page.keyboard.press("c");
+    await page.getByRole("button", { name: "Copied" }).waitFor();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      `https://en.wikipedia.org/wiki/${(shown ?? "").replaceAll(" ", "_")}`,
+    );
     await ctx.close();
   });
 });

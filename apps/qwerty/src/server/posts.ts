@@ -42,7 +42,7 @@ export class Posts {
   }
 
   /** `count` posts of `seed`'s shuffle from `shown` on; with `since` (ms), the posts added after it too. */
-  feed(seed: string, shown: number, count: number, since?: number): Feed {
+  feed(seed: string, shown: number, count: number, since?: number): Omit<Feed, "now"> {
     const all = this.#db.query("SELECT id, source FROM post").all() as {
       id: number;
       source: Source;

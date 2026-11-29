@@ -24,14 +24,18 @@ function setup(n: number) {
   const posts = new Posts(db);
   const media = new Media(db, mkdtempSync(join(tmpdir(), "qwerty-")), fakeWikipedia().fetch);
   for (let i = 1; i <= n; i++) posts.add(post(i), i * 1000);
-  const routes = api(posts, media);
-  const get = async (query: string) => {
-    const url = new URL(`http://qwerty.test/api/feed?${query}`);
+  const routes = api(posts, media, () => 42_000);
+  const ask = async (path: string) => {
+    const url = new URL(`http://qwerty.test${path}`);
     const res = await routes(new Request(url), url);
     if (res === undefined) throw new Error("no answer");
+    return res;
+  };
+  const get = async (query: string) => {
+    const res = await ask(`/api/feed?${query}`);
     return { status: res.status, body: (await res.json()) as Feed };
   };
-  return { posts, get };
+  return { posts, get, ask };
 }
 
 test("pages of a shuffle go on where the last stopped, and never repeat", async () => {
@@ -53,6 +57,23 @@ test("since brings the posts added after it, newest first, besides the shuffle",
   expect(body.fresh.map((p) => p.title)).toEqual(["Thing 5", "Thing 4"]);
   expect(body.posts.length).toBe(5);
   expect((await get("seed=abcdefgh&shown=0")).body.fresh).toEqual([]);
+});
+
+test("the feed carries the server's clock, for the page's next since", async () => {
+  const { get } = setup(1);
+  expect((await get("seed=abcdefgh&shown=0")).body.now).toBe(42_000);
+});
+
+test("the manifest installs qwerty in the palette's base color", async () => {
+  const { ask } = setup(0);
+  const res = await ask("/manifest.webmanifest");
+  expect(res.headers.get("Content-Type")).toBe("application/manifest+json");
+  expect(await res.json()).toMatchObject({
+    name: "qwerty",
+    display: "standalone",
+    background_color: "#0b0d0d",
+    icons: [{ src: "/favicon.svg", sizes: "any", type: "image/svg+xml" }],
+  });
 });
 
 test("a post comes back as it was kept", async () => {

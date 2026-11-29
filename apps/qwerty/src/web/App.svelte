@@ -1,21 +1,16 @@
-<!-- The feed's page; until the post screen exists, the first post's title. -->
+<!-- The page: the reader's shuffle, started over with a new seed when they ask. -->
 <script lang="ts">
-import { Page, resource, Status } from "@sammysul/lsel";
+import { Page } from "@sammysul/lsel";
 import { name, version } from "../../package.json";
-import { fetchFeed } from "./lib/api.ts";
+import Feed from "./Feed.svelte";
+import { newSeed, place } from "./lib/prefs.ts";
 
-const feed = resource((signal) => fetchFeed(signal, "preview0", 0));
+function reshuffle(): void {
+  place.value.shown = 0;
+  place.value.seed = newSeed();
+}
 </script>
 
-<Page {name} {version}>
-  <Status of={feed} waiting="Dealing posts…" />
-  <!-- its line is there from the start, so the answer arriving moves nothing -->
-  <p class="first">{feed.value?.posts[0]?.title ?? ""}</p>
+<Page {name} {version} fill>
+  {#key place.value.seed}<Feed onreshuffle={reshuffle} />{/key}
 </Page>
-
-<style>
-  .first {
-    min-height: 1lh;
-    margin: 0;
-  }
-</style>

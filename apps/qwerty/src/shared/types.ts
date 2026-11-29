@@ -1,7 +1,20 @@
 // What the server sends the page: posts, and the feed that deals them.
 
+/** Posts of the shuffle per answer; a shorter answer means the shuffle is done. */
+export const PAGE = 10;
+
 export const SOURCES = ["wikipedia", "commons", "met", "aic", "nasa", "inaturalist"] as const;
 export type Source = (typeof SOURCES)[number];
+
+/** Each source as the credit line names it, and the license of its words where they aren't public domain. */
+export const SOURCE_NAMES: Readonly<Record<Source, { name: string; text?: string }>> = {
+  wikipedia: { name: "Wikipedia", text: "CC BY-SA 4.0" },
+  commons: { name: "Wikimedia Commons" },
+  met: { name: "The Met" },
+  aic: { name: "Art Institute of Chicago" },
+  nasa: { name: "NASA" },
+  inaturalist: { name: "iNaturalist" },
+};
 
 export interface Post {
   readonly id: number;
@@ -22,4 +35,6 @@ export interface Feed {
   readonly fresh: readonly Post[];
   /** The next posts of the reader's shuffle, from `shown` on. */
   readonly posts: readonly Post[];
+  /** The server's clock, which the page sends back as `since` on its next visit. */
+  readonly now: number;
 }

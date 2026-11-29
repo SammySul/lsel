@@ -3,5 +3,11 @@
 import { getJson } from "@sammysul/lsel";
 import type { Feed } from "../../shared/types.ts";
 
-export const fetchFeed = (signal: AbortSignal, seed: string, shown: number) =>
-  getJson<Feed>(`/api/feed?seed=${seed}&shown=${shown}`, signal, "qwerty");
+export function fetchFeed(signal: AbortSignal, seed: string, shown: number, since?: number) {
+  const q = new URLSearchParams({ seed, shown: String(shown) });
+  if (since !== undefined) q.set("since", String(since));
+  return getJson<Feed>(`/api/feed?${q}`, signal, "qwerty");
+}
+
+/** A source's image through our own server, the only origin the CSP allows. */
+export const media = (url: string) => `/api/media?${new URLSearchParams({ url })}`;
