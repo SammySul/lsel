@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fakeWikipedia } from "./fakeWikipedia.ts";
 import { Media } from "./media.ts";
+import { type Fetch, USER_AGENT, withHeaders } from "./upstream.ts";
 
 const IMAGE =
   "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Octopus2.jpg/1280px-Octopus2.jpg";
@@ -12,7 +13,11 @@ const IMAGE =
 function setup() {
   const fake = fakeWikipedia();
   const dir = join(mkdtempSync(join(tmpdir(), "qwerty-media-")), "media");
-  return { ...fake, media: new Media(new Database(":memory:", { strict: true }), dir, fake.fetch) };
+  const hosts = new Map([
+    ["upload.wikimedia.org", fake.fetch],
+    ["thumb.wikimedia.org", fake.fetch],
+  ]);
+  return { ...fake, media: new Media(new Database(":memory:", { strict: true }), dir, hosts) };
 }
 
 test("an image is fetched once, then served from disk", async () => {
@@ -40,4 +45,23 @@ test("an upstream that sends no image is a 502 naming the host", async () => {
   const res = await media.get("https://upload.wikimedia.org/missing.jpg", 1);
   expect(res.status).toBe(502);
   expect(await res.text()).toBe("upload.wikimedia.org did not send the image");
+});
+
+test("each host is asked through its own fetch, with the headers it needs", async () => {
+  const sent: Record<string, string>[] = [];
+  const museum: Fetch = async (_input, init) => {
+    sent.push(Object.fromEntries(new Headers(init?.headers)));
+    return new Response(new Uint8Array([1]), { headers: { "Content-Type": "image/jpeg" } });
+  };
+  const hosts = new Map([["www.artic.edu", withHeaders(museum, { "AIC-User-Agent": USER_AGENT })]]);
+  const dir = join(mkdtempSync(join(tmpdir(), "qwerty-media-")), "media");
+  const media = new Media(new Database(":memory:", { strict: true }), dir, hosts);
+  const res = await media.get("https://www.artic.edu/iiif/2/abc/full/843,/0/default.jpg", 1);
+  expect(res.status).toBe(200);
+  expect(sent).toEqual([
+    {
+      "user-agent": "qwerty/0.1 (https://qwerty.sammysul.com)",
+      "aic-user-agent": "qwerty/0.1 (https://qwerty.sammysul.com)",
+    },
+  ]);
 });

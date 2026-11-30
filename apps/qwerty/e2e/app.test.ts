@@ -32,7 +32,12 @@ const posts = new Posts(db);
 const media = new Media(
   db,
   mkdtempSync(join(tmpdir(), "qwerty-")),
-  async () => new Response(PIXEL, { headers: { "Content-Type": "image/png" } }),
+  new Map([
+    [
+      "upload.wikimedia.org",
+      async () => new Response(PIXEL, { headers: { "Content-Type": "image/png" } }),
+    ],
+  ]),
 );
 for (const [i, title] of TITLES.entries()) {
   posts.add(

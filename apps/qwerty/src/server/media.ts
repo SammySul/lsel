@@ -6,11 +6,6 @@ import { join } from "node:path";
 import { respond, text } from "@sammysul/lsel/server";
 import { type Fetch, USER_AGENT } from "./upstream.ts";
 
-// only the sources' image hosts: anything wider makes an open proxy
-export const MEDIA_HOSTS: ReadonlySet<string> = new Set([
-  "upload.wikimedia.org",
-  "thumb.wikimedia.org",
-]);
 const MAX_BYTES = 20 * 1024 * 1024;
 
 interface Kept {
@@ -21,13 +16,14 @@ interface Kept {
 export class Media {
   readonly #db: Database;
   readonly #dir: string;
-  readonly #fetch: Fetch;
+  readonly #hosts: ReadonlyMap<string, Fetch>;
   readonly #loading = new Map<string, Promise<Kept | Response>>();
 
-  constructor(db: Database, dir: string, fetch: Fetch) {
+  /** `hosts`: the sources' image hosts, each with the fetch that asks it; anything wider makes an open proxy. */
+  constructor(db: Database, dir: string, hosts: ReadonlyMap<string, Fetch>) {
     this.#db = db;
     this.#dir = dir;
-    this.#fetch = fetch;
+    this.#hosts = hosts;
     mkdirSync(dir, { recursive: true });
     db.run(`CREATE TABLE IF NOT EXISTS media (
       url TEXT PRIMARY KEY, file TEXT NOT NULL, type TEXT NOT NULL,
@@ -41,7 +37,8 @@ export class Media {
     } catch {
       return text("not an image url", 400);
     }
-    if (url.protocol !== "https:" || !MEDIA_HOSTS.has(url.hostname)) {
+    const fetch = this.#hosts.get(url.hostname);
+    if (url.protocol !== "https:" || fetch === undefined) {
       return text("not an image host qwerty uses", 400);
     }
     const kept = this.#db
@@ -55,7 +52,7 @@ export class Media {
       // readers swiping onto the same new post share one download
       let loading = this.#loading.get(url.href);
       if (loading === undefined) {
-        loading = this.#download(url, now).finally(() => this.#loading.delete(url.href));
+        loading = this.#download(fetch, url, now).finally(() => this.#loading.delete(url.href));
         this.#loading.set(url.href, loading);
       }
       got = await loading;
@@ -67,8 +64,8 @@ export class Media {
     });
   }
 
-  async #download(url: URL, now: number): Promise<Kept | Response> {
-    const res = await this.#fetch(url, { headers: { "User-Agent": USER_AGENT } }).catch(() => null);
+  async #download(fetch: Fetch, url: URL, now: number): Promise<Kept | Response> {
+    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } }).catch(() => null);
     if (res === null || !res.ok) return text(`${url.hostname} did not send the image`, 502);
     const type = res.headers.get("Content-Type") ?? "";
     if (!type.startsWith("image/")) return text(`${url.hostname} sent no image`, 502);

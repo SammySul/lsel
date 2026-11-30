@@ -11,7 +11,7 @@ export const SOURCE_NAMES: Readonly<Record<Source, { name: string; text?: string
   wikipedia: { name: "Wikipedia", text: "CC BY-SA 4.0" },
   commons: { name: "Wikimedia Commons", text: "CC BY-SA 4.0" },
   met: { name: "The Met" },
-  aic: { name: "Art Institute of Chicago" },
+  aic: { name: "Art Institute of Chicago", text: "CC BY 4.0" },
   nasa: { name: "NASA" },
   inaturalist: { name: "iNaturalist" },
 };

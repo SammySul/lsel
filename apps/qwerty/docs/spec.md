@@ -52,10 +52,13 @@ YouTube, RSS, Reddit, the museums' full collections.
 
 Traps found while checking:
 
-- The Met's `v1/search` was retired 2026-10-01; use `v1.1/search` (paged).
+- The Met's `v1/search` was retired 2026-10-01; use `v1.1/search`, paged by
+  `offset` and `limit` (500 at most); objects are still `v1/objects/{id}`.
   Objects have no description: the text is title, artist, date and medium.
 - The Art Institute answers scripts with a Cloudflare challenge unless the
-  request sends `AIC-User-Agent`.
+  request sends `AIC-User-Agent`, its image server too (a 403). Its
+  `description` is CC BY 4.0, the rest CC0; 229 boosted works are public
+  domain.
 - Wikipedia's REST `page/summary` gives a lead extract and lead image per
   article: the shape of most Wikipedia and iNaturalist (taxon) posts.
 - "Did you know" has no API: hooks come from the "Recent additions" archive

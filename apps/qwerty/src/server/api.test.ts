@@ -22,7 +22,11 @@ const post = (n: number, source: Source = "wikipedia"): NewPost => ({
 function setup(n: number) {
   const db = new Database(":memory:", { strict: true });
   const posts = new Posts(db);
-  const media = new Media(db, mkdtempSync(join(tmpdir(), "qwerty-")), fakeWikipedia().fetch);
+  const media = new Media(
+    db,
+    mkdtempSync(join(tmpdir(), "qwerty-")),
+    new Map([["upload.wikimedia.org", fakeWikipedia().fetch]]),
+  );
   for (let i = 1; i <= n; i++) posts.add(post(i), i * 1000);
   const routes = api(posts, media, () => 42_000);
   const ask = async (path: string) => {

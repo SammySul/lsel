@@ -23,9 +23,22 @@ export async function getJson<S extends v.GenericSchema>(
   url: string | URL,
   schema: S,
 ): Promise<v.InferOutput<S>> {
+  const found = await getJsonIfFound(fetch, source, url, schema);
+  if (found === undefined) throw new UpstreamError(source, "unavailable", "HTTP 404");
+  return found;
+}
+
+/** As getJson, but a 404 is nothing rather than a failure: one object gone from a list. */
+export async function getJsonIfFound<S extends v.GenericSchema>(
+  fetch: Fetch,
+  source: string,
+  url: string | URL,
+  schema: S,
+): Promise<v.InferOutput<S> | undefined> {
   const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } }).catch((e: unknown) => {
     throw new UpstreamError(source, "unavailable", String(e));
   });
+  if (res.status === 404) return undefined;
   if (!res.ok) throw new UpstreamError(source, "unavailable", `HTTP ${res.status}`);
   const r = v.safeParse(schema, await res.json());
   if (!r.success) throw new UpstreamError(source, "changed", v.summarize(r.issues));
@@ -54,6 +67,15 @@ export function polite(
     return turn;
   };
 }
+
+/** `fetch` sending `headers` too on every request. */
+export const withHeaders =
+  (fetch: Fetch, headers: Record<string, string>): Fetch =>
+  (input, init) =>
+    fetch(input, {
+      ...init,
+      headers: { ...Object.fromEntries(new Headers(init?.headers)), ...headers },
+    });
 
 /** `xs` in runs of `size`. */
 export const chunks = <T>(xs: readonly T[], size: number): T[][] =>
