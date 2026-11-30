@@ -1,6 +1,7 @@
 // Wikipedia's featured articles as posts: each article's intro, under its lead image when that image is free on Commons.
 
 import * as v from "valibot";
+import { plain } from "./html.ts";
 import type { NewPost } from "./posts.ts";
 import { chunks, type Fetch, getJson } from "./upstream.ts";
 
@@ -50,12 +51,6 @@ export const isFree = (license: string) => FREE.test(license);
 
 export const pageUrl = (title: string) =>
   `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;
-
-const plain = (html: string) =>
-  html
-    .replace(/<[^>]*>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
 
 /** A free image's resized url, its maker and license, or nothing. */
 export async function freeImages(fetch: Fetch, files: readonly string[]) {

@@ -60,6 +60,10 @@ Traps found while checking:
   article: the shape of most Wikipedia and iNaturalist (taxon) posts.
 - "Did you know" has no API: hooks come from the "Recent additions" archive
   pages; a hook's bold link is its article.
+- Commons' featured category dates a file by when it last joined, which a
+  re-add resets (most say 2025 or later): it can't tell new from old, so a
+  daily run reads the last 30 days and skips what is kept. About 1 in 20
+  pictures has no English description and is left out.
 
 ## 3. A post
 

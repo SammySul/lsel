@@ -9,7 +9,7 @@ export type Source = (typeof SOURCES)[number];
 /** Each source as the credit line names it, and the license of its words where they aren't public domain. */
 export const SOURCE_NAMES: Readonly<Record<Source, { name: string; text?: string }>> = {
   wikipedia: { name: "Wikipedia", text: "CC BY-SA 4.0" },
-  commons: { name: "Wikimedia Commons" },
+  commons: { name: "Wikimedia Commons", text: "CC BY-SA 4.0" },
   met: { name: "The Met" },
   aic: { name: "Art Institute of Chicago" },
   nasa: { name: "NASA" },

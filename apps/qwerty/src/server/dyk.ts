@@ -2,6 +2,7 @@
 
 import * as v from "valibot";
 import type { Kept } from "./fetcher.ts";
+import { decode } from "./html.ts";
 import type { NewPost } from "./posts.ts";
 import { chunks, type Fetch, getJson } from "./upstream.ts";
 import { freeImages, pageUrl, query, SOURCE } from "./wikipedia.ts";
@@ -38,21 +39,6 @@ const Images = v.object({
     pages: v.array(v.object({ title: v.string(), pageimage: v.optional(v.string()) })),
   }),
 });
-
-const ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  nbsp: " ",
-};
-const decode = (s: string) =>
-  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, e: string) => {
-    if (e.startsWith("#x") || e.startsWith("#X"))
-      return String.fromCodePoint(parseInt(e.slice(2), 16));
-    if (e.startsWith("#")) return String.fromCodePoint(Number(e.slice(1)));
-    return ENTITIES[e] ?? whole;
-  });
 
 export interface Hook {
   /** The article its first bold link names. */

@@ -4,6 +4,7 @@ import { Database } from "bun:sqlite";
 import { serve } from "@sammysul/lsel/server";
 import { name } from "../../package.json";
 import { api } from "./api.ts";
+import { featuredPictures } from "./commons.ts";
 import { PORT } from "./config.ts";
 import { didYouKnow } from "./dyk.ts";
 import { DAY, type Pull, refresh } from "./fetcher.ts";
@@ -22,6 +23,7 @@ const media = new Media(db, "media", wikimedia);
 const pulls: Record<string, Pull> = {
   featured: (kept) => featured(wikimedia, (url) => kept.has(url)),
   didYouKnow: (kept) => didYouKnow(wikimedia, kept, new Date()),
+  commons: (kept) => featuredPictures(wikimedia, kept, new Date()),
 };
 const daily = () =>
   refresh(posts, pulls, Date.now).then((added) => console.log("fetched", JSON.stringify(added)));
