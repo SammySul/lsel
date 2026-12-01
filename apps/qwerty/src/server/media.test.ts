@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fakeWikipedia } from "./fakeWikipedia.ts";
@@ -64,4 +64,20 @@ test("each host is asked through its own fetch, with the headers it needs", asyn
       "aic-user-agent": "qwerty/0.1 (https://qwerty.sammysul.com)",
     },
   ]);
+});
+
+test("over the cap, the least recently viewed images go, from disk too", async () => {
+  // four images of 3 bytes under a cap of 10: the fourth takes it to 12, and 2, viewed longest ago, goes
+  const fake = fakeWikipedia();
+  const dir = join(mkdtempSync(join(tmpdir(), "qwerty-media-")), "media");
+  const hosts = new Map([["thumb.wikimedia.org", fake.fetch]]);
+  const media = new Media(new Database(":memory:", { strict: true }), dir, hosts, 10);
+  const image = (n: number) => `https://thumb.wikimedia.org/${n}.jpg`;
+  for (const n of [1, 2, 3]) await media.get(image(n), n);
+  await media.get(image(1), 4);
+  await media.get(image(4), 5);
+  expect(readdirSync(dir).length).toBe(3);
+  fake.asked.length = 0;
+  for (const n of [1, 3, 4, 2]) await media.get(image(n), 6);
+  expect(fake.asked).toEqual([image(2)]);
 });

@@ -1,12 +1,16 @@
 // Images through our own server (the CSP allows only 'self'), each fetched once and kept on disk.
 
 import type { Database } from "bun:sqlite";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { respond, text } from "@sammysul/lsel/server";
 import { type Fetch, USER_AGENT } from "./upstream.ts";
 
 const MAX_BYTES = 20 * 1024 * 1024;
+/** What the kept images may take on disk; over it, the least recently viewed go. */
+export const CAP_BYTES = 5 * 1024 ** 3;
+// eviction goes this far under the cap, so the next few downloads don't each evict again
+const EVICT_TO = 0.9;
 
 interface Kept {
   file: string;
@@ -17,13 +21,15 @@ export class Media {
   readonly #db: Database;
   readonly #dir: string;
   readonly #hosts: ReadonlyMap<string, Fetch>;
+  readonly #cap: number;
   readonly #loading = new Map<string, Promise<Kept | Response>>();
 
   /** `hosts`: the sources' image hosts, each with the fetch that asks it; anything wider makes an open proxy. */
-  constructor(db: Database, dir: string, hosts: ReadonlyMap<string, Fetch>) {
+  constructor(db: Database, dir: string, hosts: ReadonlyMap<string, Fetch>, cap = CAP_BYTES) {
     this.#db = db;
     this.#dir = dir;
     this.#hosts = hosts;
+    this.#cap = cap;
     mkdirSync(dir, { recursive: true });
     db.run(`CREATE TABLE IF NOT EXISTS media (
       url TEXT PRIMARY KEY, file TEXT NOT NULL, type TEXT NOT NULL,
@@ -76,6 +82,24 @@ export class Media {
     this.#db
       .query("INSERT OR REPLACE INTO media VALUES (?, ?, ?, ?, ?)")
       .run(url.href, file, type, body.byteLength, now);
+    this.#evict(url.href);
     return { file, type };
+  }
+
+  /** Over the cap, the least recently viewed images go, never `keep`. */
+  #evict(keep: string): void {
+    let total = (
+      this.#db.query("SELECT coalesce(sum(bytes), 0) AS n FROM media").get() as { n: number }
+    ).n;
+    if (total <= this.#cap) return;
+    const oldest = this.#db
+      .query("SELECT url, file, bytes FROM media WHERE url != ? ORDER BY used")
+      .all(keep) as { url: string; file: string; bytes: number }[];
+    for (const { url, file, bytes } of oldest) {
+      if (total <= this.#cap * EVICT_TO) break;
+      rmSync(join(this.#dir, file), { force: true });
+      this.#db.query("DELETE FROM media WHERE url = ?").run(url);
+      total -= bytes;
+    }
   }
 }

@@ -4,7 +4,7 @@ import * as v from "valibot";
 import { plain } from "./html.ts";
 import { facts } from "./met.ts";
 import type { NewPost } from "./posts.ts";
-import { type Fetch, getJson, USER_AGENT, withHeaders } from "./upstream.ts";
+import { chunks, type Fetch, getJson, USER_AGENT, withHeaders } from "./upstream.ts";
 
 const API = "https://api.artic.edu/api/v1/artworks/search";
 const IIIF = "https://www.artic.edu/iiif/2";
@@ -97,4 +97,21 @@ export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
     const p = post(w);
     if (p !== undefined && p.url !== url) yield p;
   }
+}
+
+const Works = v.object({ data: Search.entries.data });
+
+/** Of `posts`, the works still there, public domain with an image. */
+export async function stillThere(fetch: Fetch, posts: readonly Pick<NewPost, "url">[]) {
+  const still = new Set<string>();
+  for (const run of chunks(posts, PAGE)) {
+    const ids = run.map(({ url }) => url.split("/").at(-1)).join(",");
+    const q = new URLSearchParams({ ids, fields: FIELDS, limit: `${PAGE}` });
+    const r = await getJson(fetch, SOURCE, `${API.replace(/\/search$/, "")}?${q}`, Works);
+    for (const w of r.data) {
+      const p = post(w);
+      if (p !== undefined) still.add(p.url);
+    }
+  }
+  return still;
 }

@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { fakeWikipedia } from "./fakeWikipedia.ts";
 import { refresh } from "./fetcher.ts";
 import { Posts } from "./posts.ts";
-import { featured, related } from "./wikipedia.ts";
+import { featured, related, stillThere } from "./wikipedia.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
   const out: T[] = [];
@@ -81,5 +81,14 @@ test("more for an article is what its lead's prose links to, in order, redirects
   // Some band's logo isn't free, Edo isn't there, No picture has none
   expect(posts.map((p) => [p.title, p.url])).toEqual([
     ["Hokusai", "https://en.wikipedia.org/wiki/Hokusai"],
+  ]);
+});
+
+test("an article is still there under its own title with a free lead image; a moved one isn't", async () => {
+  const urls = ["Octopus", "Hokusai_sketch", "Some_band", "Gone"].map((t) => ({
+    url: `https://en.wikipedia.org/wiki/${t}`,
+  }));
+  expect([...(await stillThere(fakeWikipedia().fetch, urls))]).toEqual([
+    "https://en.wikipedia.org/wiki/Octopus",
   ]);
 });

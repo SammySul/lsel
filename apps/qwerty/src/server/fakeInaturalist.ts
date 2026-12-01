@@ -138,10 +138,8 @@ export function fakeInaturalist(): { fetch: Fetch; asked: URL[] } {
     if (url.pathname === "/v2/observations") {
       const id = q.get("id");
       if (id !== null) {
-        const results = OBSERVATIONS.filter((o) => `${o.id}` === id).map(({ uuid, taxon }) => ({
-          uuid,
-          taxon: { id: taxon.id },
-        }));
+        const ids = id.split(",");
+        const results = [...OBSERVATIONS, ...FAMILY_ONLY].filter((o) => ids.includes(`${o.id}`));
         return json({ total_results: results.length, page: 1, per_page: 30, results });
       }
       const family = q.get("taxon_id");

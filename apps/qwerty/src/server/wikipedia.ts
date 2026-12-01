@@ -160,3 +160,11 @@ export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
   );
   yield* articles(fetch, leadLinks(lead.parse.text).slice(0, LEAD_LINKS));
 }
+
+/** Of `posts`, those whose article is still there under the same title, with a free lead image. */
+export async function stillThere(fetch: Fetch, posts: readonly Pick<NewPost, "url">[]) {
+  const titles = posts.map(({ url }) => decodeURIComponent(url.replace(/^.*\/wiki\//, "")));
+  const still = new Set<string>();
+  for await (const p of articles(fetch, titles)) still.add(p.url);
+  return still;
+}

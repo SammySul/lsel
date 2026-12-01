@@ -4,7 +4,7 @@ import * as v from "valibot";
 import type { Kept } from "./fetcher.ts";
 import { decode, plain } from "./html.ts";
 import type { NewPost } from "./posts.ts";
-import { type Fetch, getJson } from "./upstream.ts";
+import { chunks, type Fetch, getJson } from "./upstream.ts";
 
 // APOD's own API answers every date with a placeholder since the archive moved to NASA Science's WordPress
 const API = "https://science.nasa.gov/wp-json/wp/v2/image-article";
@@ -122,4 +122,23 @@ export async function* related(fetch: Fetch, { url, title }: Pick<NewPost, "url"
       if (p !== undefined && p.url !== url) yield p;
     }
   }
+}
+
+/** Of `posts`, the pictures still there, still images credited to NASA. */
+export async function stillThere(fetch: Fetch, posts: readonly Pick<NewPost, "url">[]) {
+  const still = new Set<string>();
+  for (const run of chunks(posts, PAGE)) {
+    const slug = run.map(({ url }) => url.replace(/\/$/, "").split("/").at(-1)).join(",");
+    const q = new URLSearchParams({
+      categories: CATEGORY,
+      slug,
+      per_page: `${PAGE}`,
+      _fields: "link,title,content",
+    });
+    for (const a of await getJson(fetch, SOURCE, `${API}?${q}`, Found)) {
+      const p = post(a);
+      if (p !== undefined) still.add(p.url);
+    }
+  }
+  return still;
 }

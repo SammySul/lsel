@@ -155,6 +155,18 @@ export function fakeMuseums(): { fetch: Fetch; asked: URL[] } {
       if (!new Headers(init?.headers).has("AIC-User-Agent")) {
         return new Response("<html>Just a moment...</html>", { status: 403 });
       }
+      if (url.pathname.endsWith("/artworks") && q.has("ids")) {
+        const ids = (q.get("ids") ?? "").split(",");
+        const data = [...AIC, ...AIC_MORE].filter((a) => ids.includes(`${a.id}`));
+        const pagination = {
+          total: data.length,
+          limit: 12,
+          offset: 0,
+          total_pages: 1,
+          current_page: 1,
+        };
+        return json({ pagination, data, info: {} });
+      }
       const work = url.pathname.match(/\/artworks\/(\d+)$/)?.[1];
       if (work !== undefined) {
         const w = [...AIC, ...AIC_MORE].find((a) => `${a.id}` === work);

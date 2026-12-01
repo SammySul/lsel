@@ -45,12 +45,13 @@ const Taxa = v.object({
 const OBSERVATION_FIELDS =
   "(id:!t,uri:!t,user:(login:!t,name:!t),taxon:(id:!t,name:!t,preferred_common_name:!t),photos:(url:!t,license_code:!t))";
 
+// about 1 in 10 is a GIF, a few of them animations of up to 17 MB; telling which means downloading each
+const openPhoto = (o: Observation) =>
+  o.photos.find((p) => OPEN[p.license_code ?? ""] !== undefined && !p.url.endsWith(".gif"));
+
 /** An observation under its species' summary, or nothing: no openly licensed still photo, or no summary. */
 export function post(o: Observation, summary: string): NewPost | undefined {
-  // about 1 in 10 is a GIF, a few of them animations of up to 17 MB; telling which means downloading each
-  const photo = o.photos.find(
-    (p) => OPEN[p.license_code ?? ""] !== undefined && !p.url.endsWith(".gif"),
-  );
+  const photo = openPhoto(o);
   const text = plain(summary);
   if (photo === undefined || text === "") return undefined;
   return {
@@ -140,4 +141,16 @@ export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
     const p = post(o, summaries.get(o.taxon.id) ?? "");
     if (p !== undefined) yield p;
   }
+}
+
+/** Of `posts`, the observations still there with an openly licensed still photo. */
+export async function stillThere(fetch: Fetch, posts: readonly Pick<NewPost, "url">[]) {
+  const still = new Set<string>();
+  for (const run of chunks(posts, PAGE)) {
+    const id = run.map(({ url }) => url.split("/").at(-1)).join(",");
+    const q = new URLSearchParams({ id, per_page: `${PAGE}`, fields: OBSERVATION_FIELDS });
+    const r = await getJson(fetch, SOURCE, `${API}/observations?${q}`, Observations);
+    for (const o of r.results) if (openPhoto(o) !== undefined) still.add(o.uri);
+  }
+  return still;
 }

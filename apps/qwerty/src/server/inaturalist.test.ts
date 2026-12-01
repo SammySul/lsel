@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { fakeInaturalist } from "./fakeInaturalist.ts";
-import { mostFaved, related } from "./inaturalist.ts";
+import { mostFaved, related, stillThere } from "./inaturalist.ts";
 import { Posts } from "./posts.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
@@ -70,5 +70,14 @@ test("more for an observation is its family's most faved, one per species, not i
       "https://www.inaturalist.org/observations/46807752",
       "Hyalarcta huebneri is a moth of the family Psychidae.",
     ],
+  ]);
+});
+
+test("an observation is still there while it has an openly licensed still photo", async () => {
+  const urls = [202565126, 5, 99].map((id) => ({
+    url: `https://www.inaturalist.org/observations/${id}`,
+  }));
+  expect([...(await stillThere(fakeInaturalist().fetch, urls))]).toEqual([
+    "https://www.inaturalist.org/observations/202565126",
   ]);
 });

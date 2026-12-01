@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { BACKFILLED, featuredPictures, related } from "./commons.ts";
+import { BACKFILLED, featuredPictures, related, stillThere } from "./commons.ts";
 import { fakeCommons } from "./fakeCommons.ts";
 import { Posts } from "./posts.ts";
 
@@ -74,5 +74,14 @@ test("more for a picture is the others in its featured categories, subjects befo
   expect(asked.slice(1).map((u) => u.searchParams.get("gcmtitle"))).toEqual([
     "Category:Featured pictures of birds",
     "Category:Featured pictures by User:Hossein",
+  ]);
+});
+
+test("a picture is still there while its file is, free and described in English", async () => {
+  const urls = ["Alaska_peaks.jpg", "Logo.svg", "Deleted.jpg"].map((f) => ({
+    url: `https://commons.wikimedia.org/wiki/File:${f}`,
+  }));
+  expect([...(await stillThere(fakeCommons().fetch, urls))]).toEqual([
+    "https://commons.wikimedia.org/wiki/File:Alaska_peaks.jpg",
   ]);
 });

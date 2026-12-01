@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { aicFetch, related as aicRelated, boosted } from "./aic.ts";
+import { aicFetch, related as aicRelated, stillThere as aicStill, boosted } from "./aic.ts";
 import { fakeMuseums } from "./fakeMuseums.ts";
-import { highlights, related as metRelated } from "./met.ts";
+import { highlights, related as metRelated, stillThere as metStill } from "./met.ts";
 import { Posts } from "./posts.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
@@ -112,4 +112,24 @@ test("more for an Art Institute work is the artist's other public-domain works, 
   expect(posts.map((p) => [p.title, p.url])).toEqual([
     ["Self-Portrait", "https://www.artic.edu/artworks/80607"],
   ]);
+});
+
+test("a Met object is still there while it is public domain with an image", async () => {
+  const urls = [10065, 10127, 999999999].map((id) => ({
+    url: `https://www.metmuseum.org/art/collection/search/${id}`,
+  }));
+  expect([...(await metStill(fakeMuseums().fetch, urls))]).toEqual([
+    "https://www.metmuseum.org/art/collection/search/10065",
+  ]);
+});
+
+test("Art Institute works are asked about together; one gone, private or without an image isn't there", async () => {
+  const { fetch, asked } = fakeMuseums();
+  const urls = [28560, 80608, 5, 404].map((id) => ({
+    url: `https://www.artic.edu/artworks/${id}`,
+  }));
+  expect([...(await aicStill(aicFetch(fetch), urls))]).toEqual([
+    "https://www.artic.edu/artworks/28560",
+  ]);
+  expect(asked.map((u) => u.searchParams.get("ids"))).toEqual(["28560,80608,5,404"]);
 });

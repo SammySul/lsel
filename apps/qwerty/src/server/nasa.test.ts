@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { fakeNasa } from "./fakeNasa.ts";
-import { BACKFILLED, pictures, related, titleWords } from "./nasa.ts";
+import { BACKFILLED, pictures, related, stillThere, titleWords } from "./nasa.ts";
 import { Posts } from "./posts.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
@@ -91,5 +91,16 @@ test("more for a picture is APOD's search for its title, then for each of its wo
     "Enceladus in Silhouette",
     "Silhouette",
     "Enceladus",
+  ]);
+});
+
+test("a picture is still there while its page is, a still image credited to NASA", async () => {
+  const urls = [
+    "apod-1999-july-25-the-cygnus-loop",
+    "apod-1999-july-26-noctilucent-clouds",
+    "apod-2099-january-1-gone",
+  ].map((slug) => ({ url: `https://science.nasa.gov/image-article/${slug}/` }));
+  expect([...(await stillThere(fakeNasa().fetch, urls))]).toEqual([
+    "https://science.nasa.gov/image-article/apod-1999-july-25-the-cygnus-loop/",
   ]);
 });

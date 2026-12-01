@@ -17,7 +17,9 @@ export class Posts {
     db.run(`CREATE TABLE IF NOT EXISTS post (
       id INTEGER PRIMARY KEY, source TEXT NOT NULL, url TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL, text TEXT NOT NULL, image TEXT NOT NULL,
-      credit TEXT NOT NULL, license TEXT NOT NULL, added INTEGER NOT NULL)`);
+      credit TEXT NOT NULL, license TEXT NOT NULL, added INTEGER NOT NULL,
+      checked INTEGER NOT NULL)`);
+    db.run("CREATE INDEX IF NOT EXISTS post_checked ON post (source, checked)");
     db.run("CREATE TABLE IF NOT EXISTS done (key TEXT PRIMARY KEY)");
   }
 
@@ -32,8 +34,8 @@ export class Posts {
   /** False when a post with that url is already kept. */
   add(p: NewPost, added: number): boolean {
     const r = this.#db
-      .query("INSERT OR IGNORE INTO post VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(p.source, p.url, p.title, p.text, p.image, p.credit, p.license, added);
+      .query("INSERT OR IGNORE INTO post VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(p.source, p.url, p.title, p.text, p.image, p.credit, p.license, added, added);
     return r.changes === 1;
   }
 
@@ -46,6 +48,30 @@ export class Posts {
       (this.#db.query(`SELECT ${COLUMNS} FROM post WHERE url = ?`).get(url) as Post | null) ??
       undefined
     );
+  }
+
+  /** How many of `source`'s posts are kept. */
+  count(source: Source): number {
+    return (
+      this.#db.query("SELECT count(*) AS n FROM post WHERE source = ?").get(source) as {
+        n: number;
+      }
+    ).n;
+  }
+
+  /** Up to `limit` of `source`'s posts, the longest unchecked first. */
+  due(source: Source, limit: number): Post[] {
+    return this.#db
+      .query(`SELECT ${COLUMNS} FROM post WHERE source = ? ORDER BY checked, id LIMIT ?`)
+      .all(source, limit) as Post[];
+  }
+
+  /** Marks posts as checked at `now`, and removes those `gone`. */
+  checked(ids: readonly number[], gone: readonly number[], now: number): void {
+    this.#db.transaction(() => {
+      for (const id of ids) this.#db.query("UPDATE post SET checked = ? WHERE id = ?").run(now, id);
+      for (const id of gone) this.#db.query("DELETE FROM post WHERE id = ?").run(id);
+    })();
   }
 
   has(url: string): boolean {

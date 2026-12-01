@@ -1,22 +1,36 @@
-// Starts the server: the built page, the API over the kept posts, and the daily fetch.
+// Starts the server: the built page, the API over the kept posts, and the daily fetch and recheck.
 
 import { Database } from "bun:sqlite";
 import { serve } from "@sammysul/lsel/server";
 import { name } from "../../package.json";
-import { aicFetch, related as aicRelated, boosted } from "./aic.ts";
+import type { Source } from "../shared/types.ts";
+import { aicFetch, related as aicRelated, stillThere as aicStill, boosted } from "./aic.ts";
 import { api } from "./api.ts";
-import { related as commonsRelated, featuredPictures } from "./commons.ts";
+import {
+  related as commonsRelated,
+  stillThere as commonsStill,
+  featuredPictures,
+} from "./commons.ts";
 import { PORT } from "./config.ts";
 import { didYouKnow } from "./dyk.ts";
 import { DAY, type Pull, refresh } from "./fetcher.ts";
-import { related as inaturalistRelated, mostFaved } from "./inaturalist.ts";
+import {
+  related as inaturalistRelated,
+  stillThere as inaturalistStill,
+  mostFaved,
+} from "./inaturalist.ts";
 import { Media } from "./media.ts";
-import { highlights, related as metRelated } from "./met.ts";
+import { highlights, related as metRelated, stillThere as metStill } from "./met.ts";
 import { More } from "./more.ts";
-import { related as nasaRelated, pictures } from "./nasa.ts";
+import { related as nasaRelated, stillThere as nasaStill, pictures } from "./nasa.ts";
 import { Posts } from "./posts.ts";
+import { type Check, recheck } from "./recheck.ts";
 import { polite } from "./upstream.ts";
-import { featured, related as wikipediaRelated } from "./wikipedia.ts";
+import {
+  featured,
+  related as wikipediaRelated,
+  stillThere as wikipediaStill,
+} from "./wikipedia.ts";
 
 // The working directory is the service's state directory on twelve.
 const db = new Database("qwerty.sqlite", { create: true, strict: true });
@@ -53,8 +67,18 @@ const pulls: Record<string, Pull> = {
   nasa: (kept) => pictures(nasa, kept),
   inaturalist: (kept) => mostFaved(inaturalist, kept),
 };
-const daily = () =>
-  refresh(posts, pulls, Date.now).then((added) => console.log("fetched", JSON.stringify(added)));
+const checks: Record<Source, Check> = {
+  wikipedia: (p) => wikipediaStill(wikimedia, p),
+  commons: (p) => commonsStill(wikimedia, p),
+  met: (p) => metStill(met, p),
+  aic: (p) => aicStill(aic, p),
+  nasa: (p) => nasaStill(nasa, p),
+  inaturalist: (p) => inaturalistStill(inaturalist, p),
+};
+async function daily() {
+  console.log("fetched", JSON.stringify(await refresh(posts, pulls, Date.now)));
+  console.log("rechecked", JSON.stringify(await recheck(posts, checks, Date.now)));
+}
 daily();
 setInterval(daily, DAY);
 

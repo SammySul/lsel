@@ -110,3 +110,15 @@ export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
   const q = { departmentId: `${department.departmentId}`, isHighlight: "true", q: "*" };
   yield* ask(await search(q), () => true);
 }
+
+/** Of `posts`, the objects still there, public domain with an image; one request each. */
+export async function stillThere(fetch: Fetch, posts: readonly Pick<NewPost, "url">[]) {
+  const still = new Set<string>();
+  for (const { url } of posts) {
+    const id = url.split("/").at(-1);
+    const t = await getJsonIfFound(fetch, SOURCE, `${API}/v1/objects/${id}`, Thing);
+    const p = t === undefined ? undefined : post(t);
+    if (p !== undefined) still.add(p.url);
+  }
+  return still;
+}

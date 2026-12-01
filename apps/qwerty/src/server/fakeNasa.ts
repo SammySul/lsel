@@ -116,6 +116,13 @@ export function fakeNasa(): { fetch: Fetch; asked: URL[] } {
     const url = new URL(input);
     asked.push(url);
     const q = url.searchParams;
+    const slugs = q.get("slug")?.split(",");
+    if (slugs !== undefined) {
+      const found = APOD.filter((a) => slugs.some((s) => a.link.endsWith(`/${s}/`)));
+      return new Response(JSON.stringify(found), {
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     const search = q.get("search");
     if (search !== null) {
       // WordPress finds posts with every word in their title or content

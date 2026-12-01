@@ -4,7 +4,7 @@ import * as v from "valibot";
 import type { Kept } from "./fetcher.ts";
 import { plain } from "./html.ts";
 import type { NewPost } from "./posts.ts";
-import { type Fetch, getJson } from "./upstream.ts";
+import { chunks, type Fetch, getJson } from "./upstream.ts";
 import { isFree } from "./wikipedia.ts";
 
 const API = "https://commons.wikimedia.org/w/api.php";
@@ -72,20 +72,24 @@ export function post(page: Page): NewPost | undefined {
   };
 }
 
-// what a post needs of each file a categorymembers query lists
-const PICTURE_PARAMS = {
+// what a post needs of a file
+const IMAGE_PARAMS = {
   action: "query",
   format: "json",
   formatversion: "2",
-  generator: "categorymembers",
-  gcmtype: "file",
-  gcmsort: "timestamp",
-  gcmdir: "desc",
   prop: "imageinfo",
   iiprop: "url|extmetadata|mediatype",
   iiurlwidth: "1280",
   iiextmetadatafilter: "ObjectName|ImageDescription|Artist|LicenseShortName",
   iiextmetadatamultilang: "1",
+};
+// ...of each file a category lists
+const PICTURE_PARAMS = {
+  ...IMAGE_PARAMS,
+  generator: "categorymembers",
+  gcmtype: "file",
+  gcmsort: "timestamp",
+  gcmdir: "desc",
 };
 
 /** Newest first: every featured picture until the first full read is done, then those of the last RECENT_DAYS. */
@@ -145,4 +149,19 @@ export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
       if (p !== undefined && p.url !== url) yield p;
     }
   }
+}
+
+/** Of `posts`, those whose file is still there, a still image, free and described in English. */
+export async function stillThere(fetch: Fetch, posts: readonly Pick<NewPost, "url">[]) {
+  const files = posts.map(({ url }) => decodeURIComponent(url.replace(/^.*\/wiki\//, "")));
+  const still = new Set<string>();
+  for (const run of chunks(files, 50)) {
+    const params = { ...IMAGE_PARAMS, titles: run.join("|") };
+    const r = await getJson(fetch, SOURCE, `${API}?${new URLSearchParams(params)}`, Batch);
+    for (const page of r.query?.pages ?? []) {
+      const p = post(page);
+      if (p !== undefined) still.add(p.url);
+    }
+  }
+  return still;
 }

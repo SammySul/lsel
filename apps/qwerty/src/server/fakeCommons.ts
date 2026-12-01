@@ -117,6 +117,14 @@ export function fakeCommons(): { fetch: Fetch; asked: URL[] } {
       const categories = cats.map((c) => ({ ns: 14, title: `Category:${c}`, hidden: true }));
       return json({ batchcomplete: true, query: { pages: [{ ns: 6, title, categories }] } });
     }
+    if (q.get("titles") !== null && q.get("generator") === null) {
+      const pages = (q.get("titles") ?? "").split("|").map((t) => {
+        const title = t.replaceAll("_", " ");
+        const p = PICTURES[title];
+        return p === undefined ? { ns: 6, title, missing: true } : page(title, p);
+      });
+      return json({ batchcomplete: true, query: { pages } });
+    }
     const category = (q.get("gcmtitle") ?? "").replace(/^Category:/, "").replaceAll("_", " ");
     const end = q.get("gcmend");
     const all = Object.entries(PICTURES).filter(
