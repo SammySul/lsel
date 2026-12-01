@@ -1,6 +1,7 @@
 <!-- A resource's state in one line: waiting, failed with retry, or how old the answer is. -->
 <script lang="ts">
 import { clock, when } from "./format.ts";
+import { tear } from "./glitch.ts";
 import { keys } from "./keys.svelte.ts";
 import type { Resource } from "./resource.svelte.ts";
 import { scramble } from "./scramble.ts";
@@ -39,7 +40,7 @@ keys(() =>
 >
   <p role="status">{#if of.error === null && of.loading}<span class="lsel-appear"><span class="lsel-sr">{waiting}</span><span aria-hidden="true" {@attach scramble(waiting)}></span></span>{/if}</p>
   {#if of.error !== null}
-    <p class="error lsel-appear" role="alert">{failure}{#if retry}{" "}<kbd>r</kbd> retries.{/if}</p>
+    <p class="error" role="alert" {@attach tear(of.error)}>{failure}{#if retry}{" "}<kbd>r</kbd> retries.{/if}</p>
   {/if}
 </div>
 

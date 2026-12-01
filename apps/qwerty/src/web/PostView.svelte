@@ -1,6 +1,6 @@
 <!-- One post: its image over the start of its words, the credit its license asks for, and its link to share; swiped, tapped or keyed. -->
 <script lang="ts">
-import { Action, Picture } from "@sammysul/lsel";
+import { Action, Picture, tear } from "@sammysul/lsel";
 import { type Post, SOURCE_NAMES } from "../shared/types.ts";
 import { media } from "./lib/api.ts";
 import { fit } from "./lib/text.ts";
@@ -91,7 +91,14 @@ $effect(() => {
   onpointerup={up}
   onpointercancel={() => (from = undefined)}
 >
-  <div class="image" class:zoomed bind:this={box} role="presentation" tabindex="-1">
+  <div
+    class="image"
+    class:zoomed
+    bind:this={box}
+    role="presentation"
+    tabindex="-1"
+    {@attach zoomed && tear()}
+  >
     <Picture
       src={media(post.image)}
       alt={post.title}
@@ -108,7 +115,7 @@ $effect(() => {
     {#key post.text}<p class="text" {@attach fit(post.text)}></p>{/key}
   {/if}
   <div class="credit">
-    <p title={credit}>
+    <p class="lsel-meta" title={credit}>
       <a href={post.url} target="_blank" rel="noopener">{source.name}</a>{source.text
         ? `, ${source.text}`
         : ""} · Image: {post.credit}, {post.license}
@@ -211,8 +218,6 @@ $effect(() => {
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    color: var(--subtle);
-    font-size: var(--text-xs);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

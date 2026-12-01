@@ -20,6 +20,7 @@ test("the package root loads in bun test and exports exactly its API", () => {
     "count",
     "day",
     "duration",
+    "flick",
     "getJson",
     "go",
     "keys",
@@ -35,6 +36,7 @@ test("the package root loads in bun test and exports exactly its API", () => {
     "signInWithGitHub",
     "signOut",
     "start",
+    "tear",
     "when",
   ]);
 });

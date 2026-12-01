@@ -59,12 +59,13 @@ eachBrowser((browser) => {
     await page.goto(url());
     const rows = page.locator('ul[aria-label="Projects"] li');
     await rows.first().waitFor();
-    // a name and a description, 21 each, with the row's padding and border: 59, fillers too
+    // a name and a description, 21 each, with the row's padding and border: 59, fillers too;
+    // 8 of them, under a header whose Keys button sits on its own row beside the prompt's room
     expect(
       await rows.evaluateAll((all) =>
         all.map((li) => Math.round(li.getBoundingClientRect().height)),
       ),
-    ).toEqual(Array(9).fill(59));
+    ).toEqual(Array(8).fill(59));
     expect(await page.locator(".what").first().getAttribute("title")).toBe(
       "An endless feed of interesting things from open sources, no algorithm",
     );

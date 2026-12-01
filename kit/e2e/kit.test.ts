@@ -212,7 +212,8 @@ eachBrowser((browser, name) => {
 
   test("a paged list moves a page with l and h, crosses pages with j and k, and keeps its height", async () => {
     const { page, problems } = await open();
-    await page.setViewportSize({ width: 1280, height: 800 });
+    // 800 px, and the 21 the header holds for its prompt's line under the playground's name
+    await page.setViewportSize({ width: 1280, height: 821 });
     await page.keyboard.press("4");
     expect(await fit(page)).toEqual({ rows: 8, fits: true });
     const list = page.getByRole("list", { name: "Items" });
@@ -255,7 +256,8 @@ eachBrowser((browser, name) => {
 
   test("a paged list's buttons hold still as its page count grows", async () => {
     const { page, problems } = await open();
-    await page.setViewportSize({ width: 1280, height: 800 });
+    // 800 px, and the 21 the header holds for its prompt's line under the playground's name
+    await page.setViewportSize({ width: 1280, height: 821 });
     await page.keyboard.press("4");
     expect(await fit(page)).toEqual({ rows: 8, fits: true });
     const pager = page.locator(".pager");
@@ -382,9 +384,10 @@ eachBrowser((browser, name) => {
         };
       });
     };
-    const short = await fill({ width: 1280, height: 500 });
+    // the playground's header holds its prompt's line under the name (its tabs leave no room beside it): 21 px
+    const short = await fill({ width: 1280, height: 521 });
     // short enough that the rows would reach into the footer
-    const shorter = await fill({ width: 1280, height: 400 });
+    const shorter = await fill({ width: 1280, height: 421 });
     expect([short.rows, short.under, shorter.rows, shorter.under]).toEqual([3, true, 3, true]);
     // a few pixels, as many as the font metrics leave the rows short: 2 or 3 by browser and system
     expect(short.scrolls).toBeGreaterThan(0);
@@ -392,7 +395,7 @@ eachBrowser((browser, name) => {
     // 100 px less window, 100 px more to scroll, give or take a rounded pixel
     expect(Math.abs(shorter.scrolls - short.scrolls - 100)).toBeLessThanOrEqual(1);
     // grown back past the minimum, the page holds the window again
-    expect(await fill({ width: 1280, height: 600 })).toEqual({ rows: 5, scrolls: 0, under: true });
+    expect(await fill({ width: 1280, height: 621 })).toEqual({ rows: 5, scrolls: 0, under: true });
     expect(await problems()).toEqual([]);
   });
 
@@ -668,6 +671,8 @@ eachBrowser((browser, name) => {
     const page = await browser().newPage();
     const watch = watchPage(page);
     await page.addInitScript(() => {
+      // greeted already: this test watches the waiting, not the hello
+      sessionStorage.setItem("lsel:greeted", "1");
       new MutationObserver(() => {
         if (document.querySelector(".lsel-prompt")?.textContent?.trim()) {
           (window as unknown as { prompted: boolean }).prompted = true;
@@ -689,7 +694,7 @@ eachBrowser((browser, name) => {
     await page.waitForFunction(
       () => document.querySelector(".lsel-prompt")?.textContent === "$ working",
     );
-    expect(await prompt.locator(".cursor").count()).toBe(1);
+    expect(await prompt.locator(".lsel-cursor").count()).toBe(1);
     expect(await header()).toBe(idle);
     await page.locator(".answer", { hasText: "answer 2" }).waitFor();
     expect(await prompt.textContent()).toMatch(/^\$ done 1\.\ds$/);
@@ -700,6 +705,7 @@ eachBrowser((browser, name) => {
   test("with reduced motion the prompt's line is there whole at once, not typed", async () => {
     const page = await browser().newPage();
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => sessionStorage.setItem("lsel:greeted", "1"));
     await page.goto(url());
     await mounted(page);
     await page.keyboard.press("2");
@@ -786,5 +792,141 @@ eachBrowser((browser, name) => {
     await field.blur();
     expect(await field.getAttribute("aria-invalid")).toBeNull();
     expect(await problems()).toEqual([]);
+  });
+
+  /** Every animation that starts from here on, as `name on tag.class`, read back with `played()`. */
+  async function recordAnimations(page: Page): Promise<() => Promise<string[]>> {
+    await page.evaluate(() => {
+      const log: string[] = [];
+      (window as unknown as { played: string[] }).played = log;
+      document.addEventListener("animationstart", (e) => {
+        const el = e.target as Element;
+        // what the element is, not the animation's own class or Svelte's scoping
+        const cls = [...el.classList].filter(
+          (c) => !c.startsWith("svelte-") && c !== "lsel-tear" && c !== "lsel-flick",
+        );
+        log.push(
+          `${e.animationName} on ${el.tagName.toLowerCase()}${cls.length ? `.${cls.join(".")}` : ""}`,
+        );
+      });
+    });
+    return () =>
+      page.evaluate(() => [...new Set((window as unknown as { played: string[] }).played)]);
+  }
+  /** Waits until `what` has started: an animation starts a frame after its cause. */
+  const started = (page: Page, what: string) =>
+    page.waitForFunction(
+      (w) => (window as unknown as { played: string[] }).played.includes(w),
+      what,
+    );
+
+  test("the glitch marks what happens: the keys opening, an error landing, an action's outcome, a refused field; never a step through a list", async () => {
+    const { page, problems } = await open();
+    const played = await recordAnimations(page);
+    const glitches = async () => (await played()).filter((a) => /^lsel-(tear|flick)/.test(a));
+    await page.keyboard.press("j");
+    await page.keyboard.press("k");
+    expect(await glitches()).toEqual([]);
+
+    await page.keyboard.press("?");
+    await started(page, "lsel-tear on dialog.lsel-keys");
+    await page.keyboard.press("Escape");
+
+    await page.keyboard.press("2");
+    await page.getByRole("button", { name: "fail" }).click();
+    await started(page, "lsel-tear on p.error");
+
+    await page.keyboard.press("3");
+    await page.keyboard.press("c");
+    await started(page, "lsel-flick on button.lsel-action");
+    await page.keyboard.press("s");
+    await started(page, "lsel-tear on button.lsel-action.failed");
+    const field = page.getByLabel("Name");
+    await field.focus();
+    await field.blur();
+    await page.getByText("A name is needed.").waitFor();
+    await started(page, "lsel-tear on p.error");
+
+    expect(await glitches()).toEqual([
+      "lsel-tear on dialog.lsel-keys",
+      "lsel-tear on p.error",
+      "lsel-flick on button.lsel-action",
+      "lsel-tear on button.lsel-action.failed",
+    ]);
+    expect(await problems()).toEqual([]);
+  });
+
+  test("with reduced motion nothing tears or flickers: it is there at once", async () => {
+    const page = await browser().newPage();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(url());
+    await mounted(page);
+    await page.keyboard.press("?");
+    const dialog = page.getByRole("dialog", { name: "Keys" });
+    await dialog.waitFor();
+    expect(await dialog.evaluate((d) => getComputedStyle(d).animationDuration)).toBe("0s");
+  });
+
+  test("? sets the keys as the app's man page: its name and section at the head, the version at the foot", async () => {
+    const { page, problems } = await open();
+    await page.keyboard.press("?");
+    const dialog = page.getByRole("dialog", { name: "Keys" });
+    expect(await dialog.locator(".head span").allTextContents()).toEqual([
+      "LSEL KIT(1)",
+      "lsel apps",
+    ]);
+    expect(await dialog.locator("h2").textContent()).toBe("KEYS");
+    expect(await dialog.locator(".foot").textContent()).toBe(`lsel kit v${version}`);
+    expect(await dialog.locator("dt").last().textContent()).toBe("?, Esc");
+    expect(await problems()).toEqual([]);
+  });
+
+  test("the prompt says hello, friend once a visit, and not again on a reload", async () => {
+    const page = await browser().newPage();
+    await page.goto(url());
+    await mounted(page);
+    await page.waitForFunction(
+      () => document.querySelector(".lsel-prompt")?.textContent === "$ hello, friend.",
+    );
+    await page.waitForFunction(
+      () => document.querySelector(".lsel-prompt")?.textContent === "",
+      undefined,
+      {
+        timeout: 5000,
+      },
+    );
+    await page.reload();
+    await mounted(page);
+    await page.waitForTimeout(1200);
+    expect(await page.locator(".lsel-prompt").textContent()).toBe("");
+  });
+
+  test("text fields have the terminal's red caret, and selected text the accent's dark red", async () => {
+    const { page } = await open();
+    await page.keyboard.press("3");
+    const field = page.getByLabel("Name");
+    expect(await field.evaluate((el) => getComputedStyle(el).caretColor)).toBe(rgb(palette.accent));
+    expect(
+      await page.evaluate(() => getComputedStyle(document.body, "::selection").backgroundColor),
+    ).toBe(rgb(palette.highlight));
+  });
+
+  test("a page that isn't there answers 404 and says so as a shell would, with the way back", async () => {
+    const page = await browser().newPage();
+    const watch = watchPage(page);
+    const res = await page.goto(`${url()}reports/2026`);
+    expect(res?.status()).toBe(404);
+    const missing = page.getByRole("alert");
+    expect(await missing.locator("p").allTextContents()).toEqual([
+      "$ cd /reports/2026",
+      "bash: cd: /reports/2026: No such file or directory",
+      "$ ",
+      "Go to the start",
+    ]);
+    await page.getByRole("link", { name: "Go to the start" }).click();
+    await page.waitForURL(url());
+    expect(await page.getByRole("alert").count()).toBe(0);
+    // the 404 itself is the response, not a fault of the page
+    expect((await watch.take()).filter((p) => !p.includes("404"))).toEqual([]);
   });
 });

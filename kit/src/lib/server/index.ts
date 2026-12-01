@@ -1,6 +1,6 @@
 // serve(): the Bun server every app runs, with lsel's security headers, health check and WebSockets.
 
-import { isAbsolute, resolve, sep } from "node:path";
+import { isAbsolute, join, resolve, sep } from "node:path";
 import * as v from "valibot";
 
 // blob: images are the page's own: Picture shows a download it streamed itself
@@ -89,7 +89,16 @@ export function handler(
     }
     const path = resolveStatic(staticDir, url.pathname === "/" ? "/index.html" : url.pathname);
     const file = path === null ? null : Bun.file(path);
-    if (file === null || !(await file.exists())) return text("not found", 404);
+    if (file === null || !(await file.exists())) {
+      // a page a browser asked for gets the app, which says it isn't there (Page); a missing asset, plain text
+      const index = Bun.file(join(staticDir, "index.html"));
+      const page = req.headers.get("Accept")?.includes("text/html") && (await index.exists());
+      if (!page) return text("not found", 404);
+      return respond(req.method === "HEAD" ? null : index, 404, {
+        "Content-Type": index.type,
+        "Cache-Control": "no-cache",
+      });
+    }
     return respond(req.method === "HEAD" ? null : file, 200, {
       "Content-Type": file.type,
       "Cache-Control": url.pathname.startsWith("/assets/")

@@ -8,6 +8,7 @@ export { default as Field } from "./Field.svelte";
 export * from "./format.ts";
 export { default as Grid } from "./Grid.svelte";
 export { getJson } from "./getJson.ts";
+export { flick, tear } from "./glitch.ts";
 export { type Binding, keys } from "./keys.svelte.ts";
 export { default as List } from "./List.svelte";
 export { reducedMotion } from "./motion.svelte.ts";

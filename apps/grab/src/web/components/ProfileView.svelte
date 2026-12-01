@@ -94,7 +94,7 @@ const compact = new Intl.NumberFormat("en-US", {
         <span class="avatar"><Picture src={mediaUrl(shown.picture.thumb)} alt="" fit="cover" /></span>
         <div class="names">
           <h2>{shown.fullName || shown.username}</h2>
-          <p class="line">
+          <p class="line lsel-meta">
             {shown.username}{#if shown.verified}{" "}· verified{/if} · {compact.format(shown.followers)} {shown.followers === 1 ? "follower" : "followers"} · {plural(shown.postCount, "post", "posts")}
           </p>
         </div>
@@ -221,7 +221,6 @@ const compact = new Intl.NumberFormat("en-US", {
   }
   .line {
     margin: 0;
-    color: var(--subtle);
   }
   .bar {
     display: flex;

@@ -1,6 +1,6 @@
 <!-- Compare fonts, from files or installed ones, on a sample text you type. -->
 <script lang="ts">
-import { Action, keys, List, Page } from "@sammysul/lsel";
+import { Action, keys, List, Page, tear } from "@sammysul/lsel";
 import { untrack } from "svelte";
 import { version } from "../../package.json";
 import InstalledFonts from "./components/InstalledFonts.svelte";
@@ -149,7 +149,7 @@ keys(() => [
       </div>
 
       {#if problems.length > 0}
-        <ul class="problems lsel-appear" role="alert">
+        <ul class="problems" role="alert" {@attach tear(problems.join())}>
           {#each problems as p (p)}<li>{p}</li>{/each}
         </ul>
       {/if}

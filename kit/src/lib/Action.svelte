@@ -2,6 +2,7 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
 import { begin } from "./activity.svelte.ts";
+import { flick, tear } from "./glitch.ts";
 import { keyName, keys } from "./keys.svelte.ts";
 import Swap from "./Swap.svelte";
 
@@ -72,6 +73,7 @@ keys(() => (key === undefined || disabled ? [] : [{ key, label, hint, run: () =>
   aria-disabled={state.kind === "busy"}
   aria-busy={state.kind === "busy"}
   onclick={start}
+  {@attach state.kind === "failed" ? tear(state) : state.kind !== "idle" && flick(state.kind)}
 >
   <Swap {text} {options} />{#if key !== undefined}{" "}<kbd>{keyName(key)}</kbd>{/if}
 </button>

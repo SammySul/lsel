@@ -1,7 +1,7 @@
 <!-- The game screen: scene, departments, map, save and help panels. -->
 <!-- lsel-allow: not split yet; split it the next time lsel-station is worked on -->
 <script lang="ts">
-import { clock, count, go, keys, Page, percent, route, Swap, when } from "@sammysul/lsel";
+import { clock, count, go, keys, Page, percent, route, Swap, tear, when } from "@sammysul/lsel";
 import { onDestroy, untrack } from "svelte";
 import { version } from "../../package.json";
 import { ACTION_IDS, ACTIONS } from "../content/actions.ts";
@@ -273,7 +273,7 @@ keys(() => [
         </aside>
       {/if}
       {#if game.summary !== null}
-        <aside class="panel lsel-appear" aria-label="While you were away">
+        <aside class="panel" aria-label="While you were away" {@attach tear()}>
           <h2>While you were away</h2>
           <p class="dim">{span(game.summary.awayMs)}</p>
           <ul>
@@ -288,7 +288,7 @@ keys(() => [
       {/if}
       {#if sync.status.kind === "conflict"}
         {@const { mine, theirs } = sync.status}
-        <aside class="panel lsel-appear" aria-label="Choose a save">
+        <aside class="panel" aria-label="Choose a save" {@attach tear()}>
           <h2>Two saves</h2>
           <p>This device and the synced save have both moved on. Which one continues?</p>
           <dl>
@@ -314,7 +314,7 @@ keys(() => [
         />
       {/if}
       {#if guideOpen}
-        <section class="guide lsel-appear" aria-label="Guide">
+        <section class="guide" aria-label="Guide" {@attach tear()}>
           <h2>How it works</h2>
           <dl class="terms">
             {#each GUIDE as [term, text] (term)}

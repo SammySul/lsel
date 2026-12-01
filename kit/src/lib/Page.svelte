@@ -41,6 +41,12 @@ let {
 
 const toggleHints = () => (hintsShown.value = !hintsShown.value);
 
+// every app routes by #/…: any other path reached the page only as the server's 404 (serve() answers one with the app)
+const missing =
+  typeof location !== "undefined" && !["/", "/index.html"].includes(location.pathname)
+    ? decodeURI(location.pathname)
+    : undefined;
+
 keys(() => [
   { key: "?", label: "List the keys", hint: true, run: () => (keyHelp.open = true) },
   { key: "K", label: hintsShown.value ? "Hide these keys" : "Show the keys", run: toggleHints },
@@ -228,10 +234,18 @@ const hints = $derived(
     {/if}
   </div>
 
-  {#if fill}<div class="body">{@render children()}</div>{:else}{@render children()}{/if}
+  {#if missing !== undefined}
+    <!-- a page that isn't there, said the way a shell says a folder isn't -->
+    <div class="missing lsel-tear" role="alert">
+      <p>$ cd {missing}</p>
+      <p class="error">bash: cd: {missing}: No such file or directory</p>
+      <p>$ <span class="lsel-cursor"></span></p>
+      <p class="home"><a href="/">Go to the start</a></p>
+    </div>
+  {:else if fill}<div class="body">{@render children()}</div>{:else}{@render children()}{/if}
 
   <footer>
-    <p class="meta">
+    <p class="meta lsel-meta">
       {name} <span class="version">v{version}</span>
       {#if source}· <a href={source}>source</a>{/if}
       · MIT
@@ -247,7 +261,7 @@ const hints = $derived(
     color-interpolation-filters="sRGB"
   ></filter>
 </svg>
-<KeyHelp />
+<KeyHelp {name} {version} />
 
 <style>
   .lsel-page {
@@ -323,19 +337,23 @@ const hints = $derived(
     width: 0;
     height: 0;
   }
-  /* the name, and beside it the prompt typing what runs; the prompt gives way, never the name */
+  /* the name, and beside it the prompt typing what runs, or under it where the two don't fit: which, the width
+     alone decides, as the prompt is always there, empty or not, so nothing moves when it speaks */
   .title {
     flex: 1;
     min-width: 0;
   }
+  /* centered, not on the baseline: an empty prompt has none, and would drop the moment it speaks */
   .name {
     display: flex;
-    gap: var(--space-3);
-    align-items: baseline;
-    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    align-items: center;
   }
+  /* one line: a name that could wrap would let the header think it narrower than it ever is */
   h1 {
     flex: none;
+    white-space: nowrap;
   }
   .sub {
     margin: var(--space-1) 0 0;
@@ -357,5 +375,21 @@ const hints = $derived(
   }
   footer p {
     margin: 0;
+  }
+  .missing {
+    display: grid;
+    gap: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .missing p {
+    margin: 0;
+  }
+  .missing .error {
+    color: var(--error);
+  }
+  .missing .home {
+    margin-top: var(--space-4);
+    font-family: var(--font);
   }
 </style>

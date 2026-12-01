@@ -239,6 +239,19 @@ in
   [aria-busy="true"]:disabled {
     cursor: progress;
   }
+  /* the terminal's cursor in every text field: a red block where the browser draws one, a red line elsewhere */
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: var(--accent);
+    caret-shape: block;
+  }
+  /* selected text in the accent's dark red, as in the terminal */
+  ::selection {
+    color: var(--text);
+    background: var(--highlight);
+  }
+
   input[aria-invalid="true"],
   select[aria-invalid="true"],
   select[aria-invalid="true"]:hover,
@@ -323,6 +336,89 @@ in
   /* Content that appears or swaps; re-key the element in Svelte to replay it. */
   .lsel-appear {
     animation: lsel-appear var(--motion) var(--ease-out) both;
+  }
+
+  /* Something happening to the screen tears it, as Page's glitch does: bands torn sideways, split red and blue (tear()). */
+  @keyframes lsel-tear {
+    0% {
+      clip-path: inset(0 0 58% 0);
+      filter: drop-shadow(3px 0 var(--term-1)) drop-shadow(-3px 0 var(--term-4));
+      transform: translateX(-10px);
+    }
+    25% {
+      clip-path: inset(40% 0 12% 0);
+      transform: translateX(12px);
+    }
+    50% {
+      clip-path: inset(8% 0 46% 0);
+      filter: drop-shadow(2px 0 var(--term-1)) drop-shadow(-2px 0 var(--term-4));
+      transform: translateX(-5px);
+    }
+    75% {
+      clip-path: inset(0);
+      filter: drop-shadow(1px 0 var(--term-1)) drop-shadow(-1px 0 var(--term-4));
+      transform: translateX(2px);
+    }
+    100% {
+      clip-path: none;
+      filter: none;
+      transform: none;
+    }
+  }
+  .lsel-tear {
+    animation: lsel-tear var(--motion) steps(1, end) both;
+  }
+
+  /* A word that changes in place redraws like a terminal line (flick()). */
+  @keyframes lsel-flick {
+    0% {
+      opacity: 0.2;
+      filter: drop-shadow(2px 0 var(--term-1)) drop-shadow(-2px 0 var(--term-4));
+    }
+    30% {
+      opacity: 1;
+      transform: translateX(2px);
+    }
+    55% {
+      opacity: 0.5;
+      transform: translateX(-1px);
+    }
+    100% {
+      opacity: 1;
+      filter: none;
+      transform: none;
+    }
+  }
+  .lsel-flick {
+    animation: lsel-flick var(--motion) steps(1, end) both;
+  }
+
+  /* The terminal's block cursor, blinking once a second: after a prompt, a log line, a shell's last line;
+     .lsel-at puts it at the end of a line being typed, so it rides the text without being an element that moves. */
+  @keyframes lsel-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  .lsel-cursor,
+  .lsel-at::after {
+    display: inline-block;
+    width: 0.6em;
+    height: 1lh;
+    vertical-align: bottom;
+    background: var(--accent);
+    animation: lsel-blink 1s steps(1) infinite;
+  }
+  .lsel-at::after {
+    margin-left: 0.3em;
+    content: "";
+  }
+
+  /* File-like facts (a credit, an id, a size, a version, a date) read as data: the mono face, small and quiet. */
+  .lsel-meta {
+    color: var(--subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
   }
 
   /* Said to screen readers, not shown: the real words beside text that decrypts (scramble). */

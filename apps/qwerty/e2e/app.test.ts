@@ -255,6 +255,10 @@ eachBrowser((browser) => {
     await page.locator(".text").tap();
     expect(await page.locator(".text").textContent()).toBe(TEXT);
     await page.locator(".image").tap();
+    // it tears in as it opens; measured once settled
+    await page
+      .locator(".image.zoomed")
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const zoomed = await page.locator(".image.zoomed").boundingBox();
     expect(zoomed).toEqual({ x: 0, y: 0, width: 390, height: 844 });
     await page.getByRole("button", { name: "Close" }).tap();

@@ -42,7 +42,10 @@ the interface around it still uses these variables.
   self-hosted and subset to the Latin, punctuation and symbol blocks
   (`tokens.css` loads the `.woff2` files beside it; their licenses ship with
   them). Mono covers
-  `pre`, `code`, `kbd` and an app's code-editing surface.
+  `pre`, `code`, `kbd`, an app's code-editing surface, and the machine's voice:
+  the header's prompt, a picture's transfer log, the `?` man page, and
+  file-like facts (a credit, an id, a size, a version, a date) in `.lsel-meta`,
+  small and in `--subtle`, so data reads as data and prose stays prose.
 - **MrRobot for the app's name only** (`--font-display`, the show's title
   face, capitals only, Regular): the `Page` header's name and the favicon, in
   `--accent`. No other family, except a pixel display face for a game's title.
@@ -113,6 +116,13 @@ button).
 
 ## Interaction
 
+- **The machine says hello**: once a visit the header's prompt types `hello,
+  friend.` as the app opens (by hand's pace), then clears; a wait that shows
+  takes the line from it. `?` lists the keys as the app's man page: `NAME(1)`
+  at the head, `KEYS`, each key in the accent, the version at the foot.
+- **Text fields have the terminal's cursor**: a red block caret where the
+  browser draws one (`caret-shape`), a red line elsewhere; selected text is
+  `--highlight`, as the terminal (`squares`) draws both.
 - **Keyboard first**: every action has a key, and the key is shown next to it
   (`<kbd>`). `j`/`k` move (`h`/`l` too in a `Grid`), `Enter` opens, `Esc`
   backs out, `/` searches, `?` lists the keys. A page's main keys sit under its title (`Page` draws them);
@@ -144,8 +154,14 @@ button).
   whose hash of band and 60th of a second passes 0.8 (about one in five) tear
   sideways by up to ±30·k device pixels, and red and blue each shift 4·k device
   pixels from green, opposite ways. A filter moves nothing in the layout. Never
-  within a second of a keystroke into a field, and only `Page` glitches: an
-  app adds none of its own. `prefers-reduced-motion` stops all
+  within a second of a keystroke into a field. Between those, one element tears
+  in the same way (`tear()`, `.lsel-tear`, 180 ms) when something happens to
+  it: a panel opening (the `?` keys, a sheet, a zoomed picture, a preview), an
+  error landing (`Status`, `Field`, a failed `Action`), a view switched in
+  place (dajaj's tabs); and a word changing in place flickers like a redrawn
+  terminal line (`flick()`, an `Action`'s busy and done). Never while
+  scrolling, typing or hovering, on a timer, or on each `j`/`k` step through a
+  list or feed: those fade in (`.lsel-appear`). `prefers-reduced-motion` stops all
   of it: the CSS through `tokens.css`, anything driven from JavaScript
   (Chart.js, the Web Animations API, a canvas, the glitch) by checking the
   media query itself.
@@ -168,9 +184,15 @@ the user is `role="alert"`.
 - **Pictures**: `Picture`, never a bare `<img>` (lsel-check): it holds its
   box and, once the wait shows, prints the transfer there as a shell would
   (`$ fetch host/path`, the status line, a block bar of the real bytes); a
-  thumbnail shows the bar alone, an avatar nothing. It scans in when it arrived
-  late, and a failure prints the server's own reason in `--error`, with Try
-  again.
+  thumbnail shows the bar alone, an avatar nothing. The lines type out (`typing`,
+  the prompt's pace), the cursor riding the line being written (`.lsel-at`);
+  the bar fills a block at a time toward the bytes received, and the picture
+  scans in once it is full. A failure types the server's own reason in
+  `--error`, with Try again.
+- **Not found**: the server answers a page that isn't there with the app and a
+  404, and `Page` says it as a shell: `$ cd /path`, `bash: cd: /path: No such
+  file or directory`, a blinking cursor, and a link to the start. Every app
+  routes by `#/…`, so any other path is one.
 - **Empty**: why it's empty and how to fill it, with the key ("No puzzles
   match. `0` shows every difficulty."). Never a blank area or a bare table
   header.

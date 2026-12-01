@@ -1,6 +1,6 @@
 <!-- The fonts installed on this computer, searchable by name; it stands in for Your fonts while open. -->
 <script lang="ts">
-import { count, keys, List, resource, Status } from "@sammysul/lsel";
+import { count, keys, List, resource, Status, tear } from "@sammysul/lsel";
 import { onMount } from "svelte";
 import { localFamilies } from "../lib/fonts.ts";
 
@@ -34,7 +34,7 @@ keys(() => [
 ]);
 </script>
 
-<div class="installed lsel-appear">
+<div class="installed" {@attach tear()}>
   <input
     bind:this={search}
     bind:value={query}

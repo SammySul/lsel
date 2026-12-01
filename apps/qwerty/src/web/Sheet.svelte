@@ -1,6 +1,6 @@
 <!-- The related posts of the post on screen, as a strip of picks over the foot of the post; one picked opens over the feed. -->
 <script lang="ts">
-import { Picture, type Resource, Status } from "@sammysul/lsel";
+import { Picture, type Resource, Status, tear } from "@sammysul/lsel";
 import { SOURCE_NAMES } from "../shared/types.ts";
 import { media } from "./lib/api.ts";
 import type { Related } from "./lib/related.svelte.ts";
@@ -40,7 +40,7 @@ $effect(() => {
 });
 </script>
 
-<section class="sheet lsel-appear" aria-label="Related to {related.of.title}">
+<section class="sheet" aria-label="Related to {related.of.title}" {@attach tear()}>
   <div class="head">
     <h3>Related to {related.of.title}</h3>
     <button type="button" onclick={onclose}>Close <kbd>h</kbd></button>

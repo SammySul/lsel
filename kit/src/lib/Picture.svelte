@@ -1,9 +1,10 @@
-<!-- An image that, when it keeps the reader waiting, shows its transfer as a terminal log in its own box, scans in behind a red line, and says in place what failed. -->
+<!-- An image that, when it keeps the reader waiting, types its transfer out as a terminal log in its own box, fills a bar with the real bytes, scans in behind a red line, and says in place what failed. -->
 <script lang="ts">
 import type { HTMLImgAttributes } from "svelte/elements";
 import { DELAY } from "./activity.svelte.ts";
 import { count } from "./format.ts";
 import { reducedMotion } from "./motion.svelte.ts";
+import { typing } from "./typing.ts";
 
 interface Props extends Omit<HTMLImgAttributes, "src" | "alt"> {
   src: string;
@@ -14,10 +15,18 @@ interface Props extends Omit<HTMLImgAttributes, "src" | "alt"> {
 
 let { src, alt, fit = "contain", loading, ...rest }: Props = $props();
 
-// blocks in the transfer's bar
+// blocks in the transfer's bar, drawn one at a time this many ms apart, however fast the bytes come
 const BAR = 16;
+const BLOCK_MS = 18;
+// a box narrower than this has room for the bar alone (a thumbnail), not the lines above it
+const COMPACT = 256;
+// each line of the log types within this long, however long the address
+const LINE_MS = 250;
+// a picture that is in waits at most this long for its log to finish: the log never holds the picture back
+const GRACE_MS = 250;
 
 let box: HTMLElement | undefined = $state();
+let img: HTMLImageElement | undefined = $state();
 let url = $state<string>();
 let phase = $state<"waiting" | "shown" | "failed">("waiting");
 /** The wait lasted long enough to show: the log is up, and the picture scans in. */
@@ -27,6 +36,15 @@ let total = $state<number>();
 let got = $state(0);
 let failure = $state("");
 let tries = $state(0);
+/** The image decoded; it shows once the bar has caught up, if a bar was up. */
+let loaded = $state(false);
+/** A thumbnail: the bar only. */
+let compact = $state(false);
+/** The log's lines typed so far: the fetch, then the answer. */
+let fetchTyped = $state(false);
+let statusTyped = $state(false);
+/** Blocks drawn, stepping toward the bytes received. */
+let drawn = $state(0);
 
 /** What the log calls the picture: a proxied one by its source's address, without the scheme. */
 const named = $derived.by(() => {
@@ -34,7 +52,11 @@ const named = $derived.by(() => {
   return inner.replace(/^https?:\/\//, "");
 });
 const kb = (n: number) => `${count(Math.round(n / 1024))} KB`;
-const filled = $derived(total ? Math.min(BAR, Math.round((got / total) * BAR)) : 0);
+// a picture of unknown size fills its bar when it is all in
+const filled = $derived(
+  url !== undefined ? BAR : total ? Math.min(BAR, Math.floor((got / total) * BAR)) : 0,
+);
+const barUp = $derived(slow && (compact || statusTyped));
 
 async function fetchInto(signal: AbortSignal): Promise<void> {
   const res = await fetch(src, { signal });
@@ -73,7 +95,15 @@ $effect(() => {
   total = undefined;
   got = 0;
   url = undefined;
-  const timer = setTimeout(() => (slow = true), DELAY);
+  loaded = false;
+  scanned = false;
+  fetchTyped = false;
+  statusTyped = false;
+  drawn = 0;
+  const timer = setTimeout(() => {
+    compact = (box?.clientWidth ?? 0) < COMPACT;
+    slow = true;
+  }, DELAY);
   const start = () =>
     fetchInto(controller.signal).catch((e: unknown) => {
       if (controller.signal.aborted) return;
@@ -111,6 +141,47 @@ $effect(() => {
   };
 });
 
+// the bar steps a block at a time toward what has arrived
+$effect(() => {
+  if (!barUp || drawn >= filled) return;
+  if (reducedMotion()) {
+    drawn = filled;
+    return;
+  }
+  const timer = setTimeout(() => drawn++, BLOCK_MS);
+  return () => clearTimeout(timer);
+});
+
+// a decoded picture lets its log finish, briefly; then it shows whatever the log has reached
+$effect(() => {
+  if (!loaded || phase !== "waiting") return;
+  if (!slow || (barUp && drawn >= BAR)) {
+    phase = "shown";
+    return;
+  }
+  const timer = setTimeout(() => (phase = "shown"), GRACE_MS);
+  return () => clearTimeout(timer);
+});
+
+/** Where the picture is drawn in its box (contain letterboxes it), so the scan sweeps the picture, not the box. */
+let drawnAt = $state<{ top: number; left: number; width: number; height: number }>();
+/** The scan has run: its line, sized for the window it was measured in, is gone. */
+let scanned = $state(false);
+function measure(img: HTMLImageElement): void {
+  // the drawn picture's box: contain scales it to fit, centered; cover fills
+  const box = { w: img.clientWidth, h: img.clientHeight };
+  const scale = fit === "cover" ? 1 : Math.min(box.w / img.naturalWidth, box.h / img.naturalHeight);
+  const width = fit === "cover" ? box.w : img.naturalWidth * scale;
+  const height = fit === "cover" ? box.h : img.naturalHeight * scale;
+  // in percent of the box, so a window resized mid-scan resizes the line with it
+  drawnAt = {
+    top: ((box.h - height) / 2 / box.h) * 100,
+    left: ((box.w - width) / 2 / box.w) * 100,
+    width: (width / box.w) * 100,
+    height: (height / box.h) * 100,
+  };
+}
+
 const scan = $derived(phase === "shown" && slow && !reducedMotion());
 </script>
 
@@ -122,29 +193,57 @@ const scan = $derived(phase === "shown" && slow && !reducedMotion());
       {alt}
       class:scan
       style:object-fit={fit}
-      onload={() => (phase = "shown")}
+      style:--top="{drawnAt?.top ?? 0}%"
+      bind:this={img}
+      onload={() => {
+        if (img) measure(img);
+        loaded = true;
+      }}
       onerror={() => {
         failure = "not an image";
         phase = "failed";
       }}
     />
   {/if}
-  {#if scan}<span class="sweep" aria-hidden="true"><span class="scanline"></span></span>{/if}
+  {#if scan && !scanned && drawnAt !== undefined}
+    <span
+      class="sweep"
+      aria-hidden="true"
+      style:top="{drawnAt.top}%"
+      style:left="{drawnAt.left}%"
+      style:width="{drawnAt.width}%"
+      style:height="{drawnAt.height}%"
+      ><span class="scanline" onanimationend={() => (scanned = true)}></span></span
+    >
+  {/if}
   {#if phase === "waiting" && slow}
-    <span class="log" role="status" aria-label="Fetching {alt || 'the picture'}">
-      <span class="line">$ fetch {named}</span>
-      <!-- there before the answer, empty, so the bar under it never drops a line -->
-      <span class="line ok">  {status ?? ""}</span>
-      <span class="line"
-        >  <span class="bar">{"█".repeat(filled)}{"░".repeat(BAR - filled)}</span> {kb(got)}<span
-          class="cursor"
-        ></span></span
-      >
+    <!-- typed a line at a time; the cursor rides the end of the line being written -->
+    <span class="log" class:compact role="status" aria-label="Fetching {alt || 'the picture'}">
+      {#if !compact}
+        <span class="line" class:lsel-at={!fetchTyped || status === undefined} {@attach typing(`$ fetch ${named}`, () => (fetchTyped = true), LINE_MS)}
+        ></span>
+        {#if fetchTyped && status !== undefined}
+          <span
+            class="line ok"
+            class:lsel-at={!statusTyped}
+            {@attach typing(`  ${status}`, () => (statusTyped = true), LINE_MS)}
+          ></span>
+        {/if}
+      {/if}
+      {#if barUp}
+        <!-- a thumbnail has room for the bar alone -->
+        <span class="line lsel-at"
+          >{compact ? "" : "  "}<span class="bar">{"█".repeat(drawn)}{"░".repeat(BAR - drawn)}</span
+          >{compact ? "" : ` ${kb(got)}`}</span
+        >
+      {/if}
     </span>
   {:else if phase === "failed"}
-    <span class="log" role="alert">
-      <span class="line">$ fetch {named}</span>
-      <span class="line error">  failed: {failure}</span>
+    <span class="log" class:compact role="alert">
+      {#if !compact}
+        <span class="line">$ fetch {named}</span>
+        <span class="line error" {@attach typing(`  failed: ${failure}`, undefined, LINE_MS)}></span>
+      {/if}
       <button type="button" onclick={() => tries++}>Try again</button>
     </span>
   {/if}
@@ -182,11 +281,11 @@ const scan = $derived(phase === "shown" && slow && !reducedMotion());
     font-family: var(--font-mono);
     font-size: var(--text-xs);
   }
+  /* a long address wraps as a terminal wraps it, so the cursor riding its end stays in view */
   .line {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: pre;
+    white-space: pre-wrap;
+    word-break: break-all;
   }
   .ok {
     color: var(--text);
@@ -196,31 +295,11 @@ const scan = $derived(phase === "shown" && slow && !reducedMotion());
   }
   .error {
     color: var(--error);
-    white-space: pre-wrap;
   }
-  .cursor {
-    display: inline-block;
-    width: 0.6em;
-    height: 1lh;
-    margin-left: 0.3em;
-    vertical-align: bottom;
-    background: var(--accent);
-    animation: lsel-blink 1s steps(1) infinite;
-  }
-  @keyframes lsel-blink {
-    50% {
-      opacity: 0;
-    }
-  }
-  /* a thumbnail has room for the bar only, an avatar for nothing */
-  @container (max-width: 16rem) {
-    .log {
-      align-items: center;
-      justify-content: center;
-    }
-    .line:not(:has(.bar)) {
-      display: none;
-    }
+  /* a thumbnail has room for the bar alone, centered; an avatar for nothing */
+  .compact {
+    align-items: center;
+    justify-content: center;
   }
   @container (max-width: 6rem) {
     .log {
@@ -244,9 +323,10 @@ const scan = $derived(phase === "shown" && slow && !reducedMotion());
     border-top: 2px solid var(--accent);
     animation: lsel-scanline var(--motion-slow) linear both;
   }
+  /* from the picture's own top edge, not the box's */
   @keyframes lsel-scan {
     from {
-      clip-path: inset(0 0 100% 0);
+      clip-path: inset(0 0 calc(100% - var(--top)) 0);
     }
     to {
       clip-path: inset(0);

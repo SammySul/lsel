@@ -1,6 +1,7 @@
 <!-- A labeled form control with its error. -->
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { tear } from "./glitch.ts";
 
 interface Control {
   id: string;
@@ -29,7 +30,7 @@ const control = $derived<Control>({
 <div class="lsel-field">
   <label for={control.id}>{label}</label>
   {@render children(control)}
-  {#if error}<p id="{id}-error" class="error lsel-appear">{error}</p>{/if}
+  {#if error}<p id="{id}-error" class="error" {@attach tear(error)}>{error}</p>{/if}
 </div>
 
 <style>

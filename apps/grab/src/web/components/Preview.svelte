@@ -1,6 +1,6 @@
 <!-- The current file as large as its column allows, what it is, its own download, the file alone and its post on Instagram. -->
 <script lang="ts">
-import { Action, keys, Picture, when } from "@sammysul/lsel";
+import { Action, keys, Picture, tear, when } from "@sammysul/lsel";
 import { fileName } from "../../shared/types.ts";
 import { download, mediaUrl } from "../lib/api.ts";
 import { type Entry, kindLabel, runtime } from "../lib/entries.ts";
@@ -36,7 +36,7 @@ keys(() => [
 ]);
 </script>
 
-<section class="preview" aria-label="Preview">
+<section class="preview" aria-label="Preview" {@attach tear()}>
   {#key media.id}
     <div class="frame lsel-appear">
       {#if media.kind === "video"}
@@ -51,7 +51,7 @@ keys(() => [
       {/if}
     </div>
   {/key}
-  <p class="facts">{facts.join(" · ")}</p>
+  <p class="facts lsel-meta">{facts.join(" · ")}</p>
   <div class="actions">
     <button type="button" class="back" onclick={onback}>Back <kbd>Esc</kbd></button>
     <Action label="Download" key="d" hint done="Downloading" run={() => download(mediaUrl(media.src, name))} />
@@ -91,8 +91,6 @@ keys(() => [
   }
   .facts {
     overflow: hidden;
-    color: var(--subtle);
-    font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

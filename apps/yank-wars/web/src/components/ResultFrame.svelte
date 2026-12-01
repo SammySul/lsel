@@ -7,6 +7,7 @@ export const fresh = (run: () => void) => (e: KeyboardEvent) => {
 </script>
 
 <script lang="ts">
+import { tear } from "@sammysul/lsel";
 import { onMount, type Snippet } from "svelte";
 import type { SelfCheck } from "../lib/round.svelte.ts";
 
@@ -30,7 +31,8 @@ onMount(() => card?.focus());
 
 <div class="backdrop">
   <div
-    class="card lsel-appear"
+    class="card"
+    {@attach tear()}
     role="dialog"
     aria-labelledby="result-headline"
     tabindex="-1"

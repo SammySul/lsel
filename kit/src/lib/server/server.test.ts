@@ -69,6 +69,20 @@ describe("static files", () => {
     ]).toEqual([404, 405, "GET, HEAD", 200, ""]);
   });
 
+  test("a page that isn't there is the app with a 404, so it can say so; a missing asset stays plain", async () => {
+    const h = handler(web);
+    const ask = (path: string, accept: string) =>
+      h(new Request(`http://app.test${path}`, { headers: { Accept: accept } }));
+    const page = await ask("/qwerty/nowhere", "text/html,application/xhtml+xml");
+    const asset = await ask("/assets/gone.js", "*/*");
+    expect([page.status, page.headers.get("content-type"), await page.text()]).toEqual([
+      404,
+      "text/html;charset=utf-8",
+      "<!doctype html><title>app</title>",
+    ]);
+    expect([asset.status, await asset.text()]).toEqual([404, "not found"]);
+  });
+
   test("paths leaving the web root are refused", async () => {
     const answers = await Promise.all(
       ["/..%2fsecret.txt", "/%2e%2e/secret.txt", "/index.html%00.js", "/%E0%A4%A"].map((p) =>

@@ -1,6 +1,6 @@
 <!-- The home page: the list of projects, the latest released first. -->
 <script lang="ts">
-import { day, getJson, List, Page, resource } from "@sammysul/lsel";
+import { day, getJson, List, Page, resource, Status } from "@sammysul/lsel";
 import { name, version } from "../../package.json";
 import { type Listed, projects } from "../shared/projects.ts";
 
@@ -31,7 +31,7 @@ function open(project: Listed): void {
           <a href={project.url}>{project.name}</a>
           <span class="what" title={project.what}>{project.what}</span>
           {#if project.released !== undefined}
-            <time class="released" datetime={project.released} title="Latest release">
+            <time class="released lsel-meta" datetime={project.released} title="Latest release">
               {day(Date.parse(project.released))}
             </time>
           {/if}
@@ -39,6 +39,9 @@ function open(project: Listed): void {
       {/snippet}
       {#snippet empty()}Nothing here yet.{/snippet}
     </List>
+  {:else}
+    <!-- in the list's place until it comes: the first answer asks Forgejo for every release, and a failure lists them in the kept order, so no retry -->
+    <Status of={listed} waiting="Asking Forgejo for the latest releases…" retry={false} />
   {/if}
 </Page>
 
@@ -49,7 +52,7 @@ function open(project: Listed): void {
     column-gap: var(--space-3);
   }
   .released {
-    color: var(--subtle);
+    align-self: center;
     text-align: right;
   }
   /* one line in a fitted list: a wrap would change the row count */

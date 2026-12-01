@@ -1,6 +1,17 @@
 <!-- Pick players, then compare their stats as a table or a chart. -->
 <script lang="ts">
-import { Action, Empty, Page, plural, resource, Status, Tabs, Toggles, when } from "@sammysul/lsel";
+import {
+  Action,
+  Empty,
+  Page,
+  plural,
+  resource,
+  Status,
+  Tabs,
+  Toggles,
+  tear,
+  when,
+} from "@sammysul/lsel";
 import { version } from "../../package.json";
 import { STATS } from "../shared/stats.ts";
 import Chart from "./components/Chart.svelte";
@@ -91,7 +102,7 @@ function toggle(player: string) {
         <div class="empty"><Empty>No players chosen. Choose one or more above.</Empty></div>
       {:else if shown}
         {#key prefs.value.view}
-          <div class="view lsel-appear">
+          <div class="view" {@attach tear()}>
             {#if prefs.value.view === "table"}
               <Table report={shown.report} />
             {:else}

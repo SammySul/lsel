@@ -1,6 +1,6 @@
 <!-- The save panel: export, import, sync link and conflicts. -->
 <script lang="ts">
-import { Action, clock, Field, when } from "@sammysul/lsel";
+import { Action, clock, Field, tear, when } from "@sammysul/lsel";
 import { exportString, importString, playedMs, type SaveDocument } from "../../save/document.ts";
 import type { createSync } from "../sync.svelte.ts";
 import { span } from "./format.ts";
@@ -36,7 +36,7 @@ async function join(): Promise<void> {
 }
 </script>
 
-<section class="saves lsel-appear" aria-label="Saves">
+<section class="saves" aria-label="Saves" {@attach tear()}>
   <h2>Saves</h2>
   <p class="dim">
     The game saves itself in this browser every 30 seconds, whenever something is built, and when
