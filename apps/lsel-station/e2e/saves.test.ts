@@ -2,7 +2,7 @@
 
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { eachBrowser, serveBuilt, watchPage } from "@sammysul/lsel/testing";
+import { eachBrowser, serveBuilt, untorn, watchPage } from "@sammysul/lsel/testing";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { keyId } from "../src/save/key.ts";
 import { openSaves } from "../src/server/saves.ts";
@@ -14,6 +14,12 @@ const TIMEOUT = 30_000;
 const NOON = Date.UTC(2026, 10, 18, 12);
 
 const address = serveBuilt(join(import.meta.dir, "../dist"), syncRoutes(openSaves(":memory:")));
+
+/** Opens the Saves panel with o, once it has torn in: a click during the tear can land beside its button. */
+async function saves(page: Page): Promise<void> {
+  await page.keyboard.press("o");
+  await untorn(page);
+}
 
 /** The synced save's revision, as the service holds it now. */
 async function revision(key: string): Promise<number> {
@@ -74,7 +80,7 @@ eachBrowser((browser) => {
     const { page, problems } = await open(context, "?seed=7");
     await page.keyboard.press("Enter");
     await context.clock.fastForward(30_000);
-    await page.keyboard.press("o");
+    await saves(page);
     await page.getByRole("button", { name: "Turn on sync" }).click();
     await page.getByText(/^Synced at/).waitFor();
     return { context, page, problems, key: await page.getByLabel("Save key").inputValue() };
@@ -84,7 +90,7 @@ eachBrowser((browser) => {
   async function linkedDevice(key: string) {
     const context = await browser().newContext();
     const { page, problems } = await open(context, "?seed=8");
-    await page.keyboard.press("o");
+    await saves(page);
     await page.getByLabel("Or link this device with the key from another").fill(key);
     await page.getByRole("button", { name: "Link this device" }).click();
     await page.getByRole("button", { name: "Use the synced one" }).click();
@@ -178,13 +184,13 @@ eachBrowser((browser) => {
       const { page } = await open(first, "?seed=7");
       await page.keyboard.press("Enter");
       await first.clock.fastForward(30_000);
-      await page.keyboard.press("o");
+      await saves(page);
       const text = await page.getByLabel("This save as text").inputValue();
       expect(text).toMatch(/^lsel-station:[A-Za-z0-9+/=]+$/);
 
       const second = await stopped(browser(), 90_000);
       const { page: other, problems } = await open(second, "?seed=8");
-      await other.keyboard.press("o");
+      await saves(other);
       const paste = other.getByLabel("Load a save from text");
       await paste.fill("lsel-station:nonsense");
       await paste.blur();
@@ -248,7 +254,7 @@ eachBrowser((browser) => {
 
       const second = await browser().newContext();
       const { page: other, problems } = await open(second, "?seed=8");
-      await other.keyboard.press("o");
+      await saves(other);
       await other.getByLabel("Or link this device with the key from another").fill("not a key");
       await other.getByRole("button", { name: "Link this device" }).click();
       await other.getByText("That is not a save key.").waitFor();
@@ -275,7 +281,7 @@ eachBrowser((browser) => {
       ]);
       await other.getByRole("button", { name: "Use the synced one" }).click();
       await other.getByText("Iron ore 10").waitFor();
-      await other.keyboard.press("o");
+      await saves(other);
       expect([await other.getByLabel("Save key").inputValue(), await problems()]).toEqual([
         key,
         [],
@@ -391,7 +397,7 @@ eachBrowser((browser) => {
         }
         await route.continue();
       });
-      await page.keyboard.press("o");
+      await saves(page);
       await page.getByRole("button", { name: "Turn on sync" }).click();
       const first = await page.getByLabel("Save key").inputValue();
       await page.getByRole("button", { name: "Stop syncing on this device" }).click();
@@ -412,7 +418,7 @@ eachBrowser((browser) => {
       const { page, problems } = await open(context, "?seed=7");
       await page.keyboard.press("Enter");
       await context.clock.fastForward(30_000);
-      await page.keyboard.press("o");
+      await saves(page);
       const text = await page.getByLabel("This save as text").inputValue();
       await page.getByRole("button", { name: "Turn on sync" }).click();
       await page.getByText(/^Synced at/).waitFor();

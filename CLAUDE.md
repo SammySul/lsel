@@ -85,6 +85,8 @@ describes, fix or delete the note.
 - **CI runs browser tests only for the members a push changed**
   (`nix/touched.sh`): a new shared path the apps' tests depend on goes in its
   every-member list, or a change there is never browser-tested.
+- **A click right after a panel tears in can miss** on a busy machine (CI):
+  the tear moves and clips it for 180 ms. Wait with `untorn(page)` first.
 - **Better Auth limits sign-ins per address** (`cf-connecting-ip`): a test with
   several browsers or devices gives each its own address, or the third sign-in
   in 10 s gets a 429.

@@ -137,6 +137,19 @@ function recordShifts(): void {
   log.flush = () => record(observer.takeRecords());
 }
 
+/** Waits out every tear and flick running on the page: a click during one can land beside a target the glitch has moved or clipped. */
+export async function untorn(page: Page): Promise<void> {
+  // the animations' own promises, not a timer: tests stop the page clock
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSAnimation && /^lsel-(tear|flick)$/.test(a.animationName))
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 /** Console warnings, errors and uncaught exceptions, but `ignore`; `take()` returns and clears them. Call before `goto`: it also records layout shifts for lselLayout(). */
 export function watchPage(page: Page, { ignore }: { ignore?: RegExp } = {}) {
   void page.addInitScript(recordShifts);
