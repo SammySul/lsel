@@ -25,8 +25,9 @@ describes, fix or delete the note.
   is for (lsel-check enforces it, and a file over 400 lines).
 - **Commits: subject line only.** No body, no trailers. Signed with the
   personal SSH key, author `Sammy Suleiman <mail@sammysul.com>`. lsel lives on
-  Forgejo (`forgejo:SammySul/lsel.git`, git.sammysul.com), mirrored to GitHub by
-  Forgejo's push mirror; MIT, `Copyright (c) <year> SammySul`.
+  Forgejo (`https://git.sammysul.com/SammySul/lsel.git`), mirrored to GitHub by
+  Forgejo's push mirror; MIT, `Copyright (c) <year> SammySul`. The mac reaches
+  Forgejo only over HTTPS (Keychain token), never its `forgejo:` SSH alias.
 - **A repo goes public only with a history free of older names and emails**
   (fresh, or rewritten): a public history can't be taken back. The keychain's
   tokens (`security find-generic-password -s <item> -w`, never printed):
