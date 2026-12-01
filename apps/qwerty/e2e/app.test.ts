@@ -191,13 +191,16 @@ eachBrowser((browser) => {
   });
 
   // last: digging adds the related posts to the store the other tests deal from
-  test("Enter twice digs: the related posts come next under a trail, and Esc steps back along it", async () => {
+  test("Enter twice digs: the related posts come next under a trail, and Esc steps back along it, closing the hole", async () => {
     const ctx = await browser().newContext();
     const page = await ctx.newPage();
     await page.goto(url());
     await page.getByRole("heading", { level: 2 }).waitFor();
     while ((await title(page)) === "Hokusai") await page.keyboard.press("j");
     const first = (await title(page)) ?? "";
+    await page.keyboard.press("j");
+    const after = await title(page);
+    await page.keyboard.press("k");
     await page.keyboard.press("Enter");
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
@@ -213,18 +216,52 @@ eachBrowser((browser) => {
     await page.getByRole("heading", { level: 2, name: `${first}: related 1: related 1` }).waitFor();
     expect(await page.locator(".trail").textContent()).toBe(`${first} → ${first}: related 1 →`);
     await answered;
-    await page.keyboard.press("Escape");
-    expect(await title(page)).toBe(`${first}: related 1`);
-    // what was dug from a related post comes before the next of its siblings
-    const next: (string | null)[] = [];
-    for (let i = 0; i < 3; i++) {
+    // j walks the hole depth first, then on to the dug post's next sibling
+    const walked: (string | null)[] = [];
+    for (let i = 0; i < 2; i++) {
       await page.keyboard.press("j");
-      next.push(await title(page));
+      walked.push(await title(page));
     }
-    expect(next).toEqual([`${first}: related 1: related 1`, last, `${first}: related 2`]);
+    expect(walked).toEqual([last, `${first}: related 2`]);
+    // Esc goes back to where it was dug from, past the posts between
     await page.keyboard.press("Escape");
     expect(await title(page)).toBe(first);
     expect(await page.locator(".trail").count()).toBe(0);
+    // the hole is closed: j goes on with the shuffle, k back to it
+    await page.keyboard.press("j");
+    expect(await title(page)).toBe(after);
+    expect(await page.locator(".trail").count()).toBe(0);
+    await page.keyboard.press("k");
+    expect(await title(page)).toBe(first);
+    // digging again opens it again
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
+    await ctx.close();
+  });
+
+  test("Esc while related posts are still arriving: the late ones stay out of the feed", async () => {
+    const ctx = await browser().newContext();
+    const page = await ctx.newPage();
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    while ((await title(page)) === "Hokusai") await page.keyboard.press("j");
+    const first = (await title(page)) ?? "";
+    await page.keyboard.press("j");
+    const after = await title(page);
+    await page.keyboard.press("k");
+    const finished = page.waitForResponse(
+      async (r) => r.url().includes("/api/more") && !(await r.json()).pending,
+    );
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
+    await page.keyboard.press("Escape");
+    await finished;
+    await page.keyboard.press("j");
+    expect(await title(page)).toBe(after);
+    await page.keyboard.press("k");
+    expect(await title(page)).toBe(first);
     await ctx.close();
   });
 
