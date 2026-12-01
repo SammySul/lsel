@@ -204,7 +204,7 @@ eachBrowser((browser) => {
     expect(await bar.getByRole("button").allTextContents()).toEqual([
       "↑ Prev",
       "← Back",
-      "More",
+      "Related",
       "Next ↓",
     ]);
     const heights = await bar
@@ -212,19 +212,27 @@ eachBrowser((browser) => {
       .evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height));
     expect(heights.every((h) => h >= 48)).toBe(true);
     expect(await lselLayout(page)).toEqual(LSEL_LAYOUT);
-    const first = await title(page);
+    // on the first post there is nothing before it and nothing to back out of
     expect(await bar.getByRole("button", { name: "↑ Prev" }).isDisabled()).toBe(true);
     expect(await bar.getByRole("button", { name: "← Back" }).isDisabled()).toBe(true);
+    // Hokusai's source fails; the rest dig
+    while ((await title(page)) === "Hokusai")
+      await bar.getByRole("button", { name: "Next ↓" }).tap();
+    const first = await title(page);
     await bar.getByRole("button", { name: "Next ↓" }).tap();
     expect(await title(page)).not.toBe(first);
     await bar.getByRole("button", { name: "↑ Prev" }).tap();
     expect(await title(page)).toBe(first);
-    // More shows the whole text, and becomes Related; Back closes it again
-    await bar.getByRole("button", { name: "More" }).tap();
+    // the whole text, by a tap on it; Back closes it again
+    await page.locator(".text").tap();
     expect(await page.locator(".text").textContent()).toBe(TEXT);
-    expect(await bar.getByRole("button", { name: "Related" }).count()).toBe(1);
     await bar.getByRole("button", { name: "← Back" }).tap();
     expect(await page.locator(".text").textContent()).not.toContain(LAST);
+    // Related digs, and Back comes out again
+    await bar.getByRole("button", { name: "Related" }).tap();
+    await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
+    await bar.getByRole("button", { name: "← Back" }).tap();
+    expect(await title(page)).toBe(first);
     expect(await watch.take()).toEqual([]);
     await ctx.close();
   });
@@ -259,7 +267,7 @@ eachBrowser((browser) => {
   });
 
   // last: digging adds the related posts to the store the other tests deal from
-  test("Enter twice digs: the related posts come next under a trail, and Esc steps back along it, closing the hole", async () => {
+  test("l digs: the related posts come next under a band saying where they came from, h steps back out and closes the hole", async () => {
     const ctx = await browser().newContext();
     const page = await ctx.newPage();
     await page.goto(url());
@@ -269,41 +277,45 @@ eachBrowser((browser) => {
     await page.keyboard.press("j");
     const after = await title(page);
     await page.keyboard.press("k");
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Enter");
+    const band = page.locator(".band span");
+    expect(await band.count()).toBe(0);
+    await page.keyboard.press("l");
     await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
-    expect(await page.locator(".trail").textContent()).toBe(`${first} →`);
+    expect(await band.textContent()).toMatch(new RegExp(`^Related to ${first} · 1 of [12]$`));
     const last = `${first}: related 1: related 2`;
     const answered = page.waitForResponse(
       async (r) =>
         r.url().includes("/api/more") &&
         (await r.json()).posts.some((p: { title: string }) => p.title === last),
     );
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("l");
     await page.getByRole("heading", { level: 2, name: `${first}: related 1: related 1` }).waitFor();
-    expect(await page.locator(".trail").textContent()).toBe(`${first} → ${first}: related 1 →`);
     await answered;
-    // j walks the hole depth first, then on to the dug post's next sibling
+    expect(await band.textContent()).toBe(`Related to ${first}: related 1 · 1 of 2`);
+    // j walks the hole depth first, then on to the dug post's next sibling, then out
     const walked: (string | null)[] = [];
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       await page.keyboard.press("j");
-      walked.push(await title(page));
+      walked.push(`${await title(page)} | ${await band.textContent()}`);
     }
-    expect(walked).toEqual([last, `${first}: related 2`]);
-    // Esc goes back to where it was dug from, past the posts between
-    await page.keyboard.press("Escape");
+    expect(walked).toEqual([
+      `${last} | Related to ${first}: related 1 · 2 of 2`,
+      `${first}: related 2 | Related to ${first} · 2 of 2`,
+      `${after} | Back to the shuffle`,
+    ]);
+    // h steps back out to where it was dug from, past the posts between
+    await page.keyboard.press("k");
+    await page.keyboard.press("h");
     expect(await title(page)).toBe(first);
-    expect(await page.locator(".trail").count()).toBe(0);
+    expect(await band.count()).toBe(0);
     // the hole is closed: j goes on with the shuffle, k back to it
     await page.keyboard.press("j");
     expect(await title(page)).toBe(after);
-    expect(await page.locator(".trail").count()).toBe(0);
+    expect(await band.count()).toBe(0);
     await page.keyboard.press("k");
     expect(await title(page)).toBe(first);
     // digging again opens it again
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("l");
     await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
     await ctx.close();
   });
@@ -321,8 +333,7 @@ eachBrowser((browser) => {
     const finished = page.waitForResponse(
       async (r) => r.url().includes("/api/more") && !(await r.json()).pending,
     );
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("l");
     await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
     await page.keyboard.press("Escape");
     await finished;
@@ -339,8 +350,7 @@ eachBrowser((browser) => {
     await page.goto(url());
     await page.getByRole("heading", { level: 2 }).waitFor();
     while ((await title(page)) !== "Hokusai") await page.keyboard.press("j");
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("l");
     const alert = page.getByRole("alert");
     await alert.waitFor();
     expect(await alert.textContent()).toBe("Wikipedia did not answer: HTTP 503. r retries.");

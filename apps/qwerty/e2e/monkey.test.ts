@@ -58,7 +58,7 @@ eachBrowser((browser) => {
     const watch = watchPage(page);
     await page.goto(url());
     await page.getByRole("heading", { level: 2 }).waitFor();
-    const keys = ["j", "j", "k", "Enter", "Enter", "Escape", "Escape", "z"];
+    const keys = ["j", "j", "k", "Enter", "l", "h", "Escape", "z"];
     let seed = 11;
     for (let i = 0; i < 400; i++) {
       seed = (seed * 1103515245 + 12345) % 2 ** 31;

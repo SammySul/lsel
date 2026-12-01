@@ -13,7 +13,7 @@ import {
   insert,
   move,
   back as stepBack,
-  trail as trailOf,
+  trail,
 } from "./lib/deck.ts";
 import { place } from "./lib/prefs.ts";
 import PostView from "./PostView.svelte";
@@ -24,8 +24,6 @@ let { onreshuffle }: { onreshuffle(): void } = $props();
 const AHEAD = 3;
 // how often "more" asks again while the source is still being asked
 const POLL = 700;
-// the trail's last steps shown; older ones are an ellipsis
-const TRAIL = 3;
 
 const start = place.value.shown;
 const since = place.value.since;
@@ -168,16 +166,28 @@ function digIn(): void {
 }
 
 const current = $derived(items[at]);
-const trail = $derived.by(() => {
-  const steps = trailOf(current).map((i) => i.post.title);
-  return steps.length > TRAIL ? ["…", ...steps.slice(-TRAIL)] : steps;
+/** In a rabbit hole: what the post on screen was dug from, and where it is among what was. */
+const hole = $derived.by(() => {
+  const from = current?.from;
+  if (current === undefined || from === undefined) return undefined;
+  const siblings = items.filter((i) => i.from === from);
+  return {
+    from: from.post.title,
+    at: siblings.indexOf(current) + 1,
+    of: siblings.length,
+    path: [...trail(current), current].map((i) => i.post.title).join(" → "),
+  };
 });
+/** The reader just came out of a rabbit hole onto the shuffle again. */
+let surfaced = $state(false);
 const done = $derived(ended && at === items.length);
 
 function go(step: 1 | -1): void {
   const next = at + step;
   if (next < 0 || next > items.length || (next === items.length && !ended)) return;
+  const leaving = step === 1 && items[at]?.from !== undefined && items[next]?.from === undefined;
   show(move(deck, next));
+  surfaced = leaving && next < items.length;
 }
 
 function show(next: Deck): void {
@@ -186,9 +196,10 @@ function show(next: Deck): void {
   deck = next;
   more = false;
   zoomed = false;
+  surfaced = false;
 }
 
-/** Esc: the text or zoom closed first, then a step back along the trail, closing the branch behind. */
+/** h or Esc: the text or zoom closed first, then a step back out of the rabbit hole, closing the branch behind. */
 function back(): void {
   if (more || zoomed) {
     more = zoomed = false;
@@ -214,25 +225,27 @@ keys(() => [
   ...(current === undefined
     ? []
     : [
-        {
-          key: "Enter",
-          label: more ? "Related" : "More",
-          hint: true,
-          run: () => (more ? digIn() : toggleMore()),
-        },
+        { key: "Enter", label: more ? "Less" : "More", hint: true, run: toggleMore },
+        { key: "l", label: "Related posts", hint: true, run: digIn },
         { key: "z", label: zoomed ? "Unzoom" : "Zoom", run: () => (zoomed = !zoomed) },
       ]),
   ...(more || zoomed || current?.from !== undefined
-    ? [{ key: "Escape", label: "Back", hint: current?.from !== undefined, run: back }]
+    ? [{ key: ["h", "Escape"], label: "Back", hint: current?.from !== undefined, run: back }]
     : []),
   ...(done ? [{ key: "s", label: "Shuffle again", hint: true, run: onreshuffle }] : []),
 ]);
 </script>
 
 <div class="stage">
-  {#if trail.length > 0}
-    <p class="trail" title={trail.join(" → ")}>{trail.join(" → ")} →</p>
-  {/if}
+  <!-- always one line tall, so going in and out of a hole never moves the post -->
+  <p class="band" title={hole?.path}>
+    {#if hole !== undefined}
+      <button type="button" class="out" onclick={back}>← Back <kbd>h</kbd></button>
+      <span>Related to {hole.from} · {hole.at} of {hole.of}</span>
+    {:else if surfaced}
+      <span class="lsel-appear">Back to the shuffle</span>
+    {/if}
+  </p>
   {#if current !== undefined}
     {#key current.post.id}
       <PostView
@@ -251,7 +264,8 @@ keys(() => [
     <p><button type="button" onclick={onreshuffle}>Shuffle again <kbd>s</kbd></button></p>
   {/if}
 </div>
-{#if digging !== undefined && (digging.pending || digging.error !== null)}
+<!-- a dig's line shows while the reader is in its hole; one left behind goes on quietly -->
+{#if digging !== undefined && (digging.error !== null || (digging.pending && (current === digging.from || descends(current, digging.from))))}
   <Status of={dig} waiting={`Asking ${SOURCE_NAMES[digging.from.post.source].name}…`} />
 {:else}
   <Status of={feed} waiting="Dealing posts…" />
@@ -262,9 +276,7 @@ keys(() => [
   <button type="button" disabled={current?.from === undefined && !more && !zoomed} onclick={back}>
     ← Back
   </button>
-  <button type="button" disabled={current === undefined} onclick={() => (more ? digIn() : toggleMore())}>
-    {more ? "Related" : "More"}
-  </button>
+  <button type="button" disabled={current === undefined} onclick={digIn}>Related</button>
   <button type="button" disabled={at >= items.length || (at === items.length - 1 && !ended)} onclick={() => go(1)}>
     Next ↓
   </button>
@@ -294,11 +306,26 @@ keys(() => [
       min-height: 48px;
     }
   }
-  .trail {
+  .band {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-height: var(--control-height);
     overflow: hidden;
     color: var(--subtle);
-    font-size: var(--text-xs);
-    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .band span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .out {
+    flex: none;
+  }
+  /* the bar under the thumb has Back already */
+  @media (pointer: coarse) {
+    .out {
+      display: none;
+    }
   }
 </style>

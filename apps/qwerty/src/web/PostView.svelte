@@ -188,7 +188,7 @@ $effect(() => {
   }
   .text:global([data-cut="true"])::after {
     color: var(--subtle);
-    content: " …";
+    content: " … more";
   }
   .text.all {
     display: block;
