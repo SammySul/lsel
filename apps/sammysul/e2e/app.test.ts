@@ -26,6 +26,7 @@ eachBrowser((browser) => {
       "lsel-station",
       "dajaj",
       "grab",
+      "qwerty",
       "lsel",
     ]);
     expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
@@ -34,6 +35,7 @@ eachBrowser((browser) => {
       "https://lsel-station.sammysul.com",
       "https://dajaj.sammysul.com",
       "https://grab.sammysul.com",
+      "https://qwerty.sammysul.com",
       "https://git.sammysul.com/SammySul/lsel",
     ]);
     expect(await lselLook(page)).toEqual(LSEL_LOOK);

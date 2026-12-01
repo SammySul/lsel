@@ -33,6 +33,11 @@ export const projects: readonly Project[] = [
     url: "https://grab.sammysul.com",
   },
   {
+    name: "qwerty",
+    what: "An endless feed of interesting things from open sources, no algorithm",
+    url: "https://qwerty.sammysul.com",
+  },
+  {
     name: "lsel",
     what: "The source of all of them, and the kit they share",
     url: "https://git.sammysul.com/SammySul/lsel",
