@@ -85,14 +85,15 @@ export class Posts {
       source: Source;
     }[];
     const ids = deal(all, seed).slice(shown, shown + count);
-    const fresh =
+    // the new ones take turns too: a day's fetch adds one source's posts all together
+    const added =
       since === undefined
         ? []
-        : (this.#db
-            .query(
-              `SELECT ${COLUMNS} FROM post WHERE added > ? ORDER BY added DESC, id DESC LIMIT ?`,
-            )
-            .all(since, FRESH_MAX) as Post[]);
+        : (this.#db.query("SELECT id, source FROM post WHERE added > ?").all(since) as {
+            id: number;
+            source: Source;
+          }[]);
+    const fresh = this.#byIds(deal(added, seed).slice(0, FRESH_MAX));
     return { fresh, posts: this.#byIds(ids) };
   }
 

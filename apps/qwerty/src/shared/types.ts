@@ -39,7 +39,7 @@ export interface More {
 }
 
 export interface Feed {
-  /** Posts added since the reader's last visit, newest first; only when the request names `since`. */
+  /** Posts added since the reader's last visit, sources taking turns as in the shuffle; only when the request names `since`. */
   readonly fresh: readonly Post[];
   /** The next posts of the reader's shuffle, from `shown` on. */
   readonly posts: readonly Post[];

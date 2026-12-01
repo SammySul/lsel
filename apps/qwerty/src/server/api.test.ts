@@ -73,11 +73,35 @@ test("pages of a shuffle go on where the last stopped, and never repeat", async 
   expect((await get("seed=abcdefgh&shown=15")).body.posts).toEqual([]);
 });
 
-test("since brings the posts added after it, newest first, besides the shuffle", async () => {
-  const { get } = setup(5);
+test("since brings the posts added after it besides the shuffle, sources taking turns even when one fetch added them all", async () => {
+  const { get, posts } = setup(5);
+  // a day's fetch: one source's posts all together, then another's
+  for (let i = 6; i <= 9; i++) posts.add(post(i, "met"), 4000 + i);
+  for (let i = 10; i <= 11; i++) posts.add(post(i, "commons"), 5000 + i);
   const { body } = await get("seed=abcdefgh&shown=0&since=3000");
-  expect(body.fresh.map((p) => p.title)).toEqual(["Thing 5", "Thing 4"]);
-  expect(body.posts.length).toBe(5);
+  expect(body.fresh.map((p) => p.source)).toEqual([
+    "wikipedia",
+    "commons",
+    "met",
+    "wikipedia",
+    "commons",
+    "met",
+    "met",
+    "met",
+  ]);
+  expect(body.fresh.map((p) => p.title).toSorted()).toEqual(
+    [
+      "Thing 4",
+      "Thing 5",
+      "Thing 6",
+      "Thing 7",
+      "Thing 8",
+      "Thing 9",
+      "Thing 10",
+      "Thing 11",
+    ].toSorted(),
+  );
+  expect(body.posts.length).toBe(10);
   expect((await get("seed=abcdefgh&shown=0")).body.fresh).toEqual([]);
 });
 
