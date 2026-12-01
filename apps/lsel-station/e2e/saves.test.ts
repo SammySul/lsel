@@ -93,6 +93,8 @@ eachBrowser((browser) => {
     await saves(page);
     await page.getByLabel("Or link this device with the key from another").fill(key);
     await page.getByRole("button", { name: "Link this device" }).click();
+    await page.getByRole("complementary", { name: "Choose a save" }).waitFor();
+    await untorn(page);
     await page.getByRole("button", { name: "Use the synced one" }).click();
     await page.getByText("Iron ore 10").waitFor();
     return { context, page, problems };
@@ -266,12 +268,15 @@ eachBrowser((browser) => {
       await other
         .getByLabel("Or link this device with the key from another")
         .fill(key.replace(/^./, (c) => (c === "A" ? "B" : "A")));
+      // each refusal glitches the button: it is clicked again once that is over
+      await untorn(other);
       await other.getByRole("button", { name: "Link this device" }).click();
       await other.getByText("No save has that key.").waitFor();
       // the browser logs the service's 404 for the wrong key, which is the point of that step
       await problems();
 
       await other.getByLabel("Or link this device with the key from another").fill(key);
+      await untorn(other);
       await other.getByRole("button", { name: "Link this device" }).click();
       const choice = other.getByRole("complementary", { name: "Choose a save" });
       await choice.waitFor();
@@ -279,6 +284,7 @@ eachBrowser((browser) => {
         "This device",
         "Synced",
       ]);
+      await untorn(other);
       await other.getByRole("button", { name: "Use the synced one" }).click();
       await other.getByText("Iron ore 10").waitFor();
       await saves(other);

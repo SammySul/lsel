@@ -9,6 +9,7 @@ import {
   lselLayout,
   lselLook,
   serveBuilt,
+  untorn,
   watchPage,
 } from "@sammysul/lsel/testing";
 import type { BrowserContext, Page } from "playwright-core";
@@ -373,6 +374,7 @@ eachBrowser((browser, name) => {
     await page.keyboard.press("/");
     expect(await focused(page)).toBe("Search installed fonts");
     await page.getByRole("searchbox").fill("probe");
+    await untorn(page);
     await page.getByRole("list", { name: "Installed fonts" }).getByText("Probe Serif").click();
     await page.getByLabel("Preview in Probe Serif").waitFor();
     expect(await focused(page)).toBe("Search installed fonts");
@@ -425,6 +427,7 @@ eachBrowser((browser, name) => {
     await page.locator('input[type="file"]').setInputFiles(fontFile(`${long} too.woff2`));
     await page.getByLabel(`Preview in ${long} too`).waitFor();
     await page.keyboard.press("i");
+    await untorn(page);
     await page.getByRole("list", { name: "Installed fonts" }).getByText(long).click();
     await page.getByLabel(`Preview in ${long}`, { exact: true }).waitFor();
     await page.keyboard.press("Escape");
