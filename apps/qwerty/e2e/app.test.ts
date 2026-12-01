@@ -18,7 +18,8 @@ import { name as project } from "../package.json";
 import { api } from "../src/server/api.ts";
 import { Media } from "../src/server/media.ts";
 import { More } from "../src/server/more.ts";
-import { Posts } from "../src/server/posts.ts";
+import { type NewPost, Posts } from "../src/server/posts.ts";
+import { UpstreamError } from "../src/server/upstream.ts";
 
 // a 1×1 PNG, so every post's image really draws
 const PIXEL = Uint8Array.fromBase64(
@@ -55,8 +56,24 @@ for (const [i, title] of TITLES.entries()) {
   );
 }
 const none = async function* () {};
+// each post's related ones arrive a moment apart, so the page asks more than once; Hokusai's source fails
+async function* related({ title }: { title: string }): AsyncIterable<NewPost> {
+  if (title === "Hokusai") throw new UpstreamError("Wikipedia", "unavailable", "HTTP 503");
+  for (const n of [1, 2]) {
+    await Bun.sleep(400);
+    yield {
+      source: "wikipedia",
+      url: `https://en.wikipedia.org/wiki/${encodeURIComponent(`${title} ${n}`)}`,
+      title: `${title}: related ${n}`,
+      text: TEXT,
+      image: "https://upload.wikimedia.org/related.png",
+      credit: "Someone",
+      license: "CC BY-SA 4.0",
+    };
+  }
+}
 const more = new More(posts, {
-  wikipedia: none,
+  wikipedia: related,
   commons: none,
   met: none,
   aic: none,
@@ -170,6 +187,59 @@ eachBrowser((browser) => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       `https://en.wikipedia.org/wiki/${(shown ?? "").replaceAll(" ", "_")}`,
     );
+    await ctx.close();
+  });
+
+  // last: digging adds the related posts to the store the other tests deal from
+  test("Enter twice digs: the related posts come next under a trail, and Esc steps back along it", async () => {
+    const ctx = await browser().newContext();
+    const page = await ctx.newPage();
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    while ((await title(page)) === "Hokusai") await page.keyboard.press("j");
+    const first = (await title(page)) ?? "";
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
+    expect(await page.locator(".trail").textContent()).toBe(`${first} →`);
+    const last = `${first}: related 1: related 2`;
+    const answered = page.waitForResponse(
+      async (r) =>
+        r.url().includes("/api/more") &&
+        (await r.json()).posts.some((p: { title: string }) => p.title === last),
+    );
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { level: 2, name: `${first}: related 1: related 1` }).waitFor();
+    expect(await page.locator(".trail").textContent()).toBe(`${first} → ${first}: related 1 →`);
+    await answered;
+    await page.keyboard.press("Escape");
+    expect(await title(page)).toBe(`${first}: related 1`);
+    // what was dug from a related post comes before the next of its siblings
+    const next: (string | null)[] = [];
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press("j");
+      next.push(await title(page));
+    }
+    expect(next).toEqual([`${first}: related 1: related 1`, last, `${first}: related 2`]);
+    await page.keyboard.press("Escape");
+    expect(await title(page)).toBe(first);
+    expect(await page.locator(".trail").count()).toBe(0);
+    await ctx.close();
+  });
+
+  test("a source that fails says so, and r asks it again", async () => {
+    const ctx = await browser().newContext();
+    const page = await ctx.newPage();
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    while ((await title(page)) !== "Hokusai") await page.keyboard.press("j");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    const alert = page.getByRole("alert");
+    await alert.waitFor();
+    expect(await alert.textContent()).toBe("Wikipedia did not answer: HTTP 503. r retries.");
+    expect(await title(page)).toBe("Hokusai");
     await ctx.close();
   });
 });

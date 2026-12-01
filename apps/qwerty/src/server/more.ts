@@ -42,11 +42,10 @@ export class More {
       this.#jobs.set(id, job);
       void this.#run(post, job);
     }
-    return {
-      posts: [...job.posts],
-      pending: job.pending,
-      ...(job.error === undefined ? {} : { error: job.error }),
-    };
+    if (job.error === undefined) return { posts: [...job.posts], pending: job.pending };
+    // a failure is said once, so asking again (a retry) asks the source again
+    this.#jobs.delete(id);
+    return { posts: [...job.posts], pending: false, error: job.error };
   }
 
   async #run(post: Post, job: Job) {

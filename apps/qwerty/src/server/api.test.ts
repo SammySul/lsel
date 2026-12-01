@@ -165,8 +165,10 @@ test("more stops at five, leaves out the post itself and repeats, and asks the s
   expect(asked).toBe(1);
 });
 
-test("a source failing mid-way leaves what arrived, and says what went wrong", async () => {
+test("a source failing mid-way leaves what arrived and says what went wrong, once: then it's asked again", async () => {
+  let asked = 0;
   const { settled } = setup(1, async function* () {
+    asked++;
     yield post(2);
     throw new UpstreamError("Wikipedia", "unavailable", "HTTP 503");
   });
@@ -175,6 +177,8 @@ test("a source failing mid-way leaves what arrived, and says what went wrong", a
     pending: false,
     error: "Wikipedia did not answer: HTTP 503",
   });
+  await settled(1);
+  expect(asked).toBe(2);
 });
 
 test("more for an unknown post is a 404, without a post a 400", async () => {
