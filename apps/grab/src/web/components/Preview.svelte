@@ -47,7 +47,6 @@ keys(() => [
         <Picture
           src={file}
           alt={entry.post?.caption || `${username}'s profile picture`}
-          waiting="Fetching from Instagram…"
         />
       {/if}
     </div>

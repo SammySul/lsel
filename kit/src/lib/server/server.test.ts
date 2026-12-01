@@ -50,7 +50,7 @@ describe("static files", () => {
       "ok",
     ]);
     expect(index.headers.get("content-security-policy")).toBe(
-      "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "default-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     );
   });
 
@@ -118,7 +118,7 @@ test("a project's CSP adds to the default, replacing directives by name, on ever
     ["/", "/healthz", "/nope.js"].map((p) => h(new Request(`http://app.test${p}`))),
   );
   const csp =
-    "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; style-src 'self' 'unsafe-inline'";
+    "default-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; style-src 'self' 'unsafe-inline'";
   expect(answers.map((r) => [r.status, r.headers.get("content-security-policy")])).toEqual([
     [200, csp],
     [200, csp],

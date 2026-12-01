@@ -35,7 +35,7 @@ function settle(next: State): void {
 async function start(): Promise<void> {
   if (disabled || state.kind === "busy") return;
   state = { kind: "busy" };
-  const end = begin();
+  const end = begin((busy ?? label).toLowerCase());
   try {
     await run();
     if (done === undefined) state = { kind: "idle" };

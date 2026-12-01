@@ -228,11 +228,16 @@ eachBrowser((browser) => {
     expect(await page.locator(".text").textContent()).toBe(TEXT);
     await bar.getByRole("button", { name: "← Back" }).tap();
     expect(await page.locator(".text").textContent()).not.toContain(LAST);
-    // Related digs, and Back comes out again
+    // Related opens the strip; a tapped card opens over the feed; Back closes it, then nothing is left to close
     await bar.getByRole("button", { name: "Related" }).tap();
-    await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
+    const card = page
+      .getByRole("region", { name: `Related to ${first}` })
+      .getByRole("button", { name: `${first}: related 1` });
+    await card.tap();
+    expect(await title(page)).toBe(`${first}: related 1`);
     await bar.getByRole("button", { name: "← Back" }).tap();
     expect(await title(page)).toBe(first);
+    expect(await bar.getByRole("button", { name: "← Back" }).isDisabled()).toBe(true);
     expect(await watch.take()).toEqual([]);
     await ctx.close();
   });
@@ -267,7 +272,7 @@ eachBrowser((browser) => {
   });
 
   // last: digging adds the related posts to the store the other tests deal from
-  test("l digs: the related posts come next under a band saying where they came from, h steps back out and closes the hole", async () => {
+  test("l opens a strip of related posts; Enter opens one over the feed, j walks its siblings, h closes back to the very same place", async () => {
     const ctx = await browser().newContext();
     const page = await ctx.newPage();
     await page.goto(url());
@@ -277,50 +282,50 @@ eachBrowser((browser) => {
     await page.keyboard.press("j");
     const after = await title(page);
     await page.keyboard.press("k");
-    const band = page.locator(".band span");
-    expect(await band.count()).toBe(0);
     await page.keyboard.press("l");
-    await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
-    expect(await band.textContent()).toMatch(new RegExp(`^Related to ${first} · 1 of [12]$`));
-    const last = `${first}: related 1: related 2`;
-    const answered = page.waitForResponse(
-      async (r) =>
-        r.url().includes("/api/more") &&
-        (await r.json()).posts.some((p: { title: string }) => p.title === last),
-    );
-    await page.keyboard.press("l");
-    await page.getByRole("heading", { level: 2, name: `${first}: related 1: related 1` }).waitFor();
-    await answered;
-    expect(await band.textContent()).toBe(`Related to ${first}: related 1 · 1 of 2`);
-    // j walks the hole depth first, then on to the dug post's next sibling, then out
-    const walked: (string | null)[] = [];
-    for (let i = 0; i < 3; i++) {
-      await page.keyboard.press("j");
-      walked.push(`${await title(page)} | ${await band.textContent()}`);
-    }
-    expect(walked).toEqual([
-      `${last} | Related to ${first}: related 1 · 2 of 2`,
-      `${first}: related 2 | Related to ${first} · 2 of 2`,
-      `${after} | Back to the shuffle`,
+    const sheet = page.getByRole("region", { name: `Related to ${first}` });
+    const cards = sheet.getByRole("listitem");
+    // the related posts arrive a moment apart, and fill the strip as they do
+    await cards.nth(1).waitFor();
+    const picked = () => sheet.locator('[aria-current="true"] .title').textContent();
+    expect(await sheet.locator(".title").allTextContents()).toEqual([
+      `${first}: related 1`,
+      `${first}: related 2`,
     ]);
-    // h steps back out to where it was dug from, past the posts between
+    expect(await picked()).toBe(`${first}: related 1`);
+    // j moves through the strip, Enter opens what is picked
+    await page.keyboard.press("j");
+    expect(await picked()).toBe(`${first}: related 2`);
+    await page.keyboard.press("Enter");
+    expect(await title(page)).toBe(`${first}: related 2`);
+    expect(await sheet.count()).toBe(0);
+    expect(await page.locator(".band").textContent()).toMatch(
+      new RegExp(`^← ${first} h\\s*related 2 of 2$`),
+    );
+    // over the feed, j and k walk the siblings
     await page.keyboard.press("k");
+    expect(await title(page)).toBe(`${first}: related 1`);
+    // related of related: another strip, another layer, closed one at a time
+    await page.keyboard.press("l");
+    await page
+      .getByRole("region", { name: `Related to ${first}: related 1` })
+      .getByRole("listitem")
+      .first()
+      .waitFor();
+    await page.keyboard.press("Enter");
+    expect(await title(page)).toBe(`${first}: related 1: related 1`);
     await page.keyboard.press("h");
+    expect(await title(page)).toBe(`${first}: related 1`);
+    await page.keyboard.press("Escape");
     expect(await title(page)).toBe(first);
-    expect(await band.count()).toBe(0);
-    // the hole is closed: j goes on with the shuffle, k back to it
+    expect(await page.locator(".band").textContent()).toBe("");
+    // the feed never changed: j is the post that was next before
     await page.keyboard.press("j");
     expect(await title(page)).toBe(after);
-    expect(await band.count()).toBe(0);
-    await page.keyboard.press("k");
-    expect(await title(page)).toBe(first);
-    // digging again opens it again
-    await page.keyboard.press("l");
-    await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
     await ctx.close();
   });
 
-  test("Esc while related posts are still arriving: the late ones stay out of the feed", async () => {
+  test("closing the strip while related posts are still arriving leaves the feed as it was", async () => {
     const ctx = await browser().newContext();
     const page = await ctx.newPage();
     await page.goto(url());
@@ -330,17 +335,12 @@ eachBrowser((browser) => {
     await page.keyboard.press("j");
     const after = await title(page);
     await page.keyboard.press("k");
-    const finished = page.waitForResponse(
-      async (r) => r.url().includes("/api/more") && !(await r.json()).pending,
-    );
     await page.keyboard.press("l");
-    await page.getByRole("heading", { level: 2, name: `${first}: related 1` }).waitFor();
-    await page.keyboard.press("Escape");
-    await finished;
+    await page.keyboard.press("h");
+    await page.waitForTimeout(1000);
+    expect(await title(page)).toBe(first);
     await page.keyboard.press("j");
     expect(await title(page)).toBe(after);
-    await page.keyboard.press("k");
-    expect(await title(page)).toBe(first);
     await ctx.close();
   });
 
@@ -350,11 +350,21 @@ eachBrowser((browser) => {
     await page.goto(url());
     await page.getByRole("heading", { level: 2 }).waitFor();
     while ((await title(page)) !== "Hokusai") await page.keyboard.press("j");
+    let asked = 0;
+    page.on("request", (r) => {
+      if (r.url().includes("/api/more")) asked++;
+    });
     await page.keyboard.press("l");
-    const alert = page.getByRole("alert");
+    const alert = page.locator(".sheet .lsel-status [role=alert]");
     await alert.waitFor();
     expect(await alert.textContent()).toBe("Wikipedia did not answer: HTTP 503. r retries.");
     expect(await title(page)).toBe("Hokusai");
+    const once = asked;
+    await page.keyboard.press("r");
+    await page.waitForFunction(
+      () => document.querySelector(".sheet .lsel-status [role=alert]") !== null,
+    );
+    expect(asked).toBeGreaterThan(once);
     await ctx.close();
   });
 });

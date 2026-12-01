@@ -72,7 +72,7 @@ test("an error keeps the last answer, and reload asks again", async () => {
   stop();
 });
 
-test("the loading bar's count rises while requests run and always returns to zero", async () => {
+test("the wait count rises while requests run and always returns to zero", async () => {
   const answers: Record<string, ReturnType<typeof deferred<string>>> = {};
   const { r, set, stop } = owned((input) =>
     resource(() => {

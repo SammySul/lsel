@@ -95,7 +95,6 @@ $effect(() => {
     <Picture
       src={media(post.image)}
       alt={post.title}
-      waiting={`Fetching from ${source.name}…`}
       draggable="false"
     />
     {#if zoomed}

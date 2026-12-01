@@ -47,9 +47,14 @@ export class Media {
     if (url.protocol !== "https:" || fetch === undefined) {
       return text("not an image host qwerty uses", 400);
     }
-    const kept = this.#db
+    let kept = this.#db
       .query("SELECT file, type FROM media WHERE url = ?")
       .get(url.href) as Kept | null;
+    // a file gone from disk (the folder cleared by hand) is fetched again, not an error for good
+    if (kept !== null && !(await Bun.file(join(this.#dir, kept.file)).exists())) {
+      this.#db.query("DELETE FROM media WHERE url = ?").run(url.href);
+      kept = null;
+    }
     let got: Kept | Response;
     if (kept !== null) {
       this.#db.query("UPDATE media SET used = ? WHERE url = ?").run(now, url.href);

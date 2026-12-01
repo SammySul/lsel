@@ -3,7 +3,9 @@
 import { isAbsolute, resolve, sep } from "node:path";
 import * as v from "valibot";
 
-const CSP = "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// blob: images are the page's own: Picture shows a download it streamed itself
+const CSP =
+  "default-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Content-Security-Policy": CSP,

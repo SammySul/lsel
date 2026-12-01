@@ -92,7 +92,8 @@ describes, fix or delete the note.
   in `index.html` or a `style` attribute string breaks the page. Svelte's
   `style:` directive and anything set through the DOM is allowed. An app that
   needs more (CodeMirror's injected styles) passes `serve({ csp })`, which adds
-  to the policy.
+  to the policy. Images also allow `blob:`: `Picture` streams each download
+  itself to count its bytes, and shows it from a blob.
 - Vite's root is `src/web`, so `public/` and `index.html` live there; the build
   lands in the app's `dist/`, which `bun run test:e2e` needs first.
 - `cloudflared tunnel route dns` writes into the zone its cert was issued for;

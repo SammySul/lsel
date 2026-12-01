@@ -12,7 +12,7 @@ import { onMount, type Snippet, untrack } from "svelte";
 import { palette } from "./assets/palette.ts";
 import KeyHelp from "./KeyHelp.svelte";
 import { activeBindings, isField, keyHelp, keyName, keys, keysOf } from "./keys.svelte.ts";
-import LoadingBar from "./LoadingBar.svelte";
+import Prompt from "./Prompt.svelte";
 import { reducedMotion } from "./motion.svelte.ts";
 import { route } from "./route.svelte.ts";
 
@@ -199,7 +199,10 @@ const hints = $derived(
   <div class="top">
     <header>
       <div class="title">
-        <h1>{name}</h1>
+        <div class="name">
+          <h1>{name}</h1>
+          <Prompt />
+        </div>
         {#if sub}<p class="sub">{sub}</p>{/if}
       </div>
       <div class="actions">
@@ -245,7 +248,6 @@ const hints = $derived(
   ></filter>
 </svg>
 <KeyHelp />
-<LoadingBar />
 
 <style>
   .lsel-page {
@@ -320,6 +322,20 @@ const hints = $derived(
     position: absolute;
     width: 0;
     height: 0;
+  }
+  /* the name, and beside it the prompt typing what runs; the prompt gives way, never the name */
+  .title {
+    flex: 1;
+    min-width: 0;
+  }
+  .name {
+    display: flex;
+    gap: var(--space-3);
+    align-items: baseline;
+    min-width: 0;
+  }
+  h1 {
+    flex: none;
   }
   .sub {
     margin: var(--space-1) 0 0;

@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { mkdtempSync, readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fakeWikipedia } from "./fakeWikipedia.ts";
@@ -17,7 +17,7 @@ function setup() {
     ["upload.wikimedia.org", fake.fetch],
     ["thumb.wikimedia.org", fake.fetch],
   ]);
-  return { ...fake, media: new Media(new Database(":memory:", { strict: true }), dir, hosts) };
+  return { ...fake, dir, media: new Media(new Database(":memory:", { strict: true }), dir, hosts) };
 }
 
 test("an image is fetched once, then served from disk", async () => {
@@ -80,4 +80,13 @@ test("over the cap, the least recently viewed images go, from disk too", async (
   fake.asked.length = 0;
   for (const n of [1, 3, 4, 2]) await media.get(image(n), 6);
   expect(fake.asked).toEqual([image(2)]);
+});
+
+test("an image whose file is gone from disk is fetched again", async () => {
+  const { media, asked, dir } = setup();
+  await media.get(IMAGE, 1);
+  for (const f of readdirSync(dir)) rmSync(join(dir, f));
+  const res = await media.get(IMAGE, 2);
+  expect(res.status).toBe(200);
+  expect(asked).toEqual([IMAGE, IMAGE]);
 });

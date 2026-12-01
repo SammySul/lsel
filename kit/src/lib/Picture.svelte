@@ -1,85 +1,150 @@
-<!-- An image that says it's waiting, decrypting its line in its own box, tears in when it arrives late, and says so in place when it fails. -->
+<!-- An image that, when it keeps the reader waiting, shows its transfer as a terminal log in its own box, scans in behind a red line, and says in place what failed. -->
 <script lang="ts">
-import { untrack } from "svelte";
 import type { HTMLImgAttributes } from "svelte/elements";
-import { begin, DELAY } from "./activity.svelte.ts";
+import { DELAY } from "./activity.svelte.ts";
+import { count } from "./format.ts";
 import { reducedMotion } from "./motion.svelte.ts";
-import { scramble } from "./scramble.ts";
 
 interface Props extends Omit<HTMLImgAttributes, "src" | "alt"> {
   src: string;
   alt: string;
-  /** What it waits for, named: "Fetching from The Met…". */
-  waiting?: string;
   /** How the image fills the box. */
   fit?: "contain" | "cover";
 }
 
-let { src, alt, waiting = "Fetching picture…", fit = "contain", ...rest }: Props = $props();
+let { src, alt, fit = "contain", loading, ...rest }: Props = $props();
 
-let img: HTMLImageElement | undefined = $state();
+// blocks in the transfer's bar
+const BAR = 16;
+
+let box: HTMLElement | undefined = $state();
+let url = $state<string>();
 let phase = $state<"waiting" | "shown" | "failed">("waiting");
-/** The wait lasted long enough to show: the image tears in when it comes. */
+/** The wait lasted long enough to show: the log is up, and the picture scans in. */
 let slow = $state(false);
+let status = $state<string>();
+let total = $state<number>();
+let got = $state(0);
+let failure = $state("");
 let tries = $state(0);
 
-/** Ends the wait the loading bar counts; set while one runs. */
-let end: (() => void) | undefined;
+/** What the log calls the picture: a proxied one by its source's address, without the scheme. */
+const named = $derived.by(() => {
+  const inner = new URL(src, location.href).searchParams.get("url") ?? src;
+  return inner.replace(/^https?:\/\//, "");
+});
+const kb = (n: number) => `${count(Math.round(n / 1024))} KB`;
+const filled = $derived(total ? Math.min(BAR, Math.round((got / total) * BAR)) : 0);
+
+async function fetchInto(signal: AbortSignal): Promise<void> {
+  const res = await fetch(src, { signal });
+  if (!res.ok) {
+    // the app's own proxy says why in plain text; anything longer is a page, not a reason
+    const said = (await res.text().catch(() => "")).trim();
+    throw new Error(said && said.length < 120 ? said : `HTTP ${res.status}`);
+  }
+  const type = res.headers.get("Content-Type") ?? "";
+  const length = Number(res.headers.get("Content-Length"));
+  total = length > 0 ? length : undefined;
+  status = `${res.status} ${type || "image"}${total ? `, ${kb(total)}` : ""}`;
+  const chunks: BlobPart[] = [];
+  const reader = res.body?.getReader();
+  if (reader === undefined) {
+    chunks.push(await res.arrayBuffer());
+  } else {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.byteLength;
+    }
+  }
+  url = URL.createObjectURL(new Blob(chunks, { type }));
+}
 
 $effect(() => {
-  // a new src (or a retry) waits afresh
+  // a new src, or a retry, starts over
   void src;
   void tries;
-  // settled before this ran (cached, or refused at once): no wait to count
-  if (img?.complete) {
-    phase = img.naturalWidth > 0 ? "shown" : "failed";
-    return;
-  }
+  const controller = new AbortController();
   phase = "waiting";
   slow = false;
-  // a lazy one off screen may never load: it can't hold the bar up
-  // untracked: begin() reads the count it raises, which would rerun this effect
-  end = rest.loading === "lazy" ? undefined : untrack(begin);
+  status = undefined;
+  total = undefined;
+  got = 0;
+  url = undefined;
   const timer = setTimeout(() => (slow = true), DELAY);
+  const start = () =>
+    fetchInto(controller.signal).catch((e: unknown) => {
+      if (controller.signal.aborted) return;
+      failure = e instanceof Error ? e.message : String(e);
+      phase = "failed";
+    });
+  // a lazy picture waits until it is nearly on screen
+  let observer: IntersectionObserver | undefined;
+  if (loading === "lazy" && box !== undefined) {
+    const target = box;
+    observer = new IntersectionObserver(
+      (seen) => {
+        if (!seen.some((s) => s.isIntersecting)) return;
+        observer?.disconnect();
+        start();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(target);
+  } else {
+    start();
+  }
   return () => {
     clearTimeout(timer);
-    end?.();
+    observer?.disconnect();
+    controller.abort();
   };
 });
 
-function loaded(): void {
-  end?.();
-  phase = "shown";
-}
+// the blob lives as long as the picture shows it
+$effect(() => {
+  const shown = url;
+  return () => {
+    if (shown !== undefined) URL.revokeObjectURL(shown);
+  };
+});
 
-function failed(): void {
-  end?.();
-  phase = "failed";
-}
-
-const tear = $derived(phase === "shown" && slow && !reducedMotion());
+const scan = $derived(phase === "shown" && slow && !reducedMotion());
 </script>
 
-<span class="lsel-picture" class:shown={phase === "shown"}>
-  {#key tries}
+<span class="lsel-picture" class:shown={phase === "shown"} bind:this={box}>
+  {#if url !== undefined}
     <img
       {...rest}
-      bind:this={img}
-      {src}
+      src={url}
       {alt}
-      class:tear
+      class:scan
       style:object-fit={fit}
-      onload={loaded}
-      onerror={failed}
+      onload={() => (phase = "shown")}
+      onerror={() => {
+        failure = "not an image";
+        phase = "failed";
+      }}
     />
-  {/key}
+  {/if}
+  {#if scan}<span class="sweep" aria-hidden="true"><span class="scanline"></span></span>{/if}
   {#if phase === "waiting" && slow}
-    <span class="note lsel-appear" role="status">
-      <span class="lsel-sr">{waiting}</span><span aria-hidden="true" {@attach scramble(waiting)}></span>
+    <span class="log" role="status" aria-label="Fetching {alt || 'the picture'}">
+      <span class="line">$ fetch {named}</span>
+      <!-- there before the answer, empty, so the bar under it never drops a line -->
+      <span class="line ok">  {status ?? ""}</span>
+      <span class="line"
+        >  <span class="bar">{"█".repeat(filled)}{"░".repeat(BAR - filled)}</span> {kb(got)}<span
+          class="cursor"
+        ></span></span
+      >
     </span>
   {:else if phase === "failed"}
-    <span class="note failed" role="alert">
-      <span>The picture didn't load.</span>
+    <span class="log" role="alert">
+      <span class="line">$ fetch {named}</span>
+      <span class="line error">  failed: {failure}</span>
       <button type="button" onclick={() => tries++}>Try again</button>
     </span>
   {/if}
@@ -103,66 +168,97 @@ const tear = $derived(phase === "shown" && slow && !reducedMotion());
   .shown img {
     visibility: visible;
   }
-  .note {
+  /* the transfer, as a shell would print it: top left, in the machine's face */
+  .log {
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-2);
+    gap: var(--space-1);
+    align-items: start;
+    padding: var(--space-3);
+    overflow: hidden;
     color: var(--subtle);
-    text-align: center;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
   }
-  .failed {
+  .line {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+  }
+  .ok {
+    color: var(--text);
+  }
+  .bar {
+    color: var(--accent);
+  }
+  .error {
     color: var(--error);
+    white-space: pre-wrap;
   }
-  /* thumbnails stay quiet, many at once would be noise: the loading bar says it, and they just appear */
-  @container (max-width: 16rem) {
-    .note:not(.failed) {
-      display: none;
-    }
-    .tear {
-      animation: none;
-    }
-    .failed span {
-      display: none;
-    }
+  .cursor {
+    display: inline-block;
+    width: 0.6em;
+    height: 1lh;
+    margin-left: 0.3em;
+    vertical-align: bottom;
+    background: var(--accent);
+    animation: lsel-blink 1s steps(1) infinite;
   }
-  /* an avatar's box fits not even the button */
-  @container (max-width: 6rem) {
-    .failed {
-      display: none;
-    }
-  }
-  /* a late arrival tears in like the frame's glitch: bands sliding, red and blue split */
-  .tear {
-    animation: lsel-tear var(--motion-slow) steps(1, end);
-  }
-  @keyframes lsel-tear {
-    0% {
-      clip-path: inset(0 0 62% 0);
-      filter: drop-shadow(4px 0 var(--term-1)) drop-shadow(-4px 0 var(--term-4));
-      transform: translateX(-12px);
-    }
-    25% {
-      clip-path: inset(38% 0 18% 0);
-      transform: translateX(16px);
-    }
+  @keyframes lsel-blink {
     50% {
-      clip-path: inset(8% 0 40% 0);
-      transform: translateX(-6px);
+      opacity: 0;
     }
-    75% {
+  }
+  /* a thumbnail has room for the bar only, an avatar for nothing */
+  @container (max-width: 16rem) {
+    .log {
+      align-items: center;
+      justify-content: center;
+    }
+    .line:not(:has(.bar)) {
+      display: none;
+    }
+  }
+  @container (max-width: 6rem) {
+    .log {
+      display: none;
+    }
+  }
+  /* a late picture scans in top to bottom behind a red line */
+  .scan {
+    animation: lsel-scan var(--motion-slow) linear both;
+  }
+  /* the line moves by transform, which shifts no layout; clipped, so it never adds to a scroll */
+  .sweep {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .scanline {
+    position: absolute;
+    inset: 0;
+    border-top: 2px solid var(--accent);
+    animation: lsel-scanline var(--motion-slow) linear both;
+  }
+  @keyframes lsel-scan {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
       clip-path: inset(0);
-      filter: drop-shadow(2px 0 var(--term-1)) drop-shadow(-2px 0 var(--term-4));
-      transform: translateX(2px);
     }
-    100% {
-      clip-path: none;
-      filter: none;
-      transform: none;
+  }
+  @keyframes lsel-scanline {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(100%);
+      opacity: 0;
     }
   }
 </style>

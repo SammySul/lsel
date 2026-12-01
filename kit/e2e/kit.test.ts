@@ -664,55 +664,51 @@ eachBrowser((browser, name) => {
     await ctx.close();
   });
 
-  test("the loading bar stays away for a fast answer and shows for a slow one, moving nothing", async () => {
+  test("the header's prompt stays empty for a fast answer, types what runs for a slow one, then says how long it took, moving nothing", async () => {
     const page = await browser().newPage();
     const watch = watchPage(page);
     await page.addInitScript(() => {
       new MutationObserver(() => {
-        if (document.querySelector(".lsel-loading.shown")) {
-          (window as unknown as { barShown: boolean }).barShown = true;
+        if (document.querySelector(".lsel-prompt")?.textContent?.trim()) {
+          (window as unknown as { prompted: boolean }).prompted = true;
         }
-      }).observe(document, { subtree: true, attributes: true, childList: true });
+      }).observe(document, { subtree: true, characterData: true, childList: true });
     });
     await page.goto(url());
     await mounted(page);
     await page.keyboard.press("2");
     await page.locator(".answer", { hasText: "answer 1" }).waitFor();
     await page.waitForTimeout(400);
-    expect(await page.evaluate(() => "barShown" in window)).toBe(false);
+    expect(await page.evaluate(() => "prompted" in window)).toBe(false);
 
+    const header = () =>
+      page.locator("header").evaluate((h) => JSON.stringify(h.getBoundingClientRect()));
+    const idle = await header();
     await page.getByRole("button", { name: "slow" }).click();
-    await page.locator(".lsel-loading.shown").waitFor({ state: "attached" });
-    // taking the bar out moves nothing: it never took part in the layout
-    const boxes = await page.evaluate(() => {
-      const main = () => JSON.stringify(document.querySelector("main")?.getBoundingClientRect());
-      const bar = document.querySelector(".lsel-loading");
-      const [parent, next] = [bar?.parentNode, bar?.nextSibling ?? null];
-      const before = main();
-      bar?.remove();
-      const after = main();
-      if (bar && parent) parent.insertBefore(bar, next);
-      return [before, after];
-    });
-    expect(boxes[1]).toBe(boxes[0]);
+    const prompt = page.locator(".lsel-prompt");
+    await page.waitForFunction(
+      () => document.querySelector(".lsel-prompt")?.textContent === "$ working",
+    );
+    expect(await prompt.locator(".cursor").count()).toBe(1);
+    expect(await header()).toBe(idle);
     await page.locator(".answer", { hasText: "answer 2" }).waitFor();
-    await page.locator(".lsel-loading:not(.shown)").waitFor({ state: "attached" });
+    expect(await prompt.textContent()).toMatch(/^\$ done 1\.\ds$/);
+    await page.waitForFunction(() => document.querySelector(".lsel-prompt")?.textContent === "");
     expect(await watch.take()).toEqual([]);
   });
 
-  test("with reduced motion the loading bar is a still, full line", async () => {
+  test("with reduced motion the prompt's line is there whole at once, not typed", async () => {
     const page = await browser().newPage();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(url());
     await mounted(page);
     await page.keyboard.press("2");
     await page.getByRole("button", { name: "slow" }).click();
-    await page.locator(".lsel-loading.shown").waitFor({ state: "attached" });
-    const segment = await page.locator(".lsel-loading .segment").evaluate((el) => ({
-      animation: getComputedStyle(el).animationName,
-      full: el.getBoundingClientRect().width === window.innerWidth,
-    }));
-    expect(segment).toEqual({ animation: "none", full: true });
+    // the first text to appear is the whole line
+    const first = await page.waitForFunction(
+      () => document.querySelector(".lsel-prompt")?.textContent || undefined,
+    );
+    expect(await first.jsonValue()).toBe("$ working");
   });
 
   test("a Swap is as wide as its widest option, which is in neither its text nor its name", async () => {

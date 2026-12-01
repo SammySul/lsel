@@ -105,7 +105,7 @@ export function createSync(opts: {
     method: "GET" | "PUT",
     request: { body?: unknown; query?: string } = {},
   ): Promise<Reply> {
-    const end = begin();
+    const end = begin(`${method} /save`);
     const body = request.body === undefined ? undefined : JSON.stringify(request.body);
     try {
       const path = id?.key === key ? id.id : await keyId(key);

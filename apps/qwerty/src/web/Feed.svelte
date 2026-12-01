@@ -1,41 +1,51 @@
-<!-- One shuffle, a post per screen: dealt from the reader's place, the next posts asked for before they're needed, related ones dug in between. -->
+<!-- One shuffle, a post per screen, the next posts asked for before they're needed; a post's related ones open in a sheet and over the feed, which stays put. -->
 <script lang="ts">
-import { Empty, keys, type Resource, resource, Status } from "@sammysul/lsel";
+import { Empty, keys, resource, Status } from "@sammysul/lsel";
 import { untrack } from "svelte";
-import { PAGE, SOURCE_NAMES } from "../shared/types.ts";
-import { fetchFeed, fetchMore, media } from "./lib/api.ts";
-import {
-  append,
-  type Deck,
-  descends,
-  EMPTY,
-  type Item,
-  insert,
-  move,
-  back as stepBack,
-  trail,
-} from "./lib/deck.ts";
+import { PAGE, type Post } from "../shared/types.ts";
+import { fetchFeed, media } from "./lib/api.ts";
 import { place } from "./lib/prefs.ts";
+import { type Related, relatedOf } from "./lib/related.svelte.ts";
 import PostView from "./PostView.svelte";
+import Sheet from "./Sheet.svelte";
 
 let { onreshuffle }: { onreshuffle(): void } = $props();
 
 // posts loaded past the one on screen, and images loaded ahead, so a swipe never waits
 const AHEAD = 3;
-// how often "more" asks again while the source is still being asked
-const POLL = 700;
+
+interface Item {
+  post: Post;
+  /** Posts of the shuffle before it: what `shown` becomes once the reader gets here. */
+  before: number;
+}
+
+/** A related post opened over the feed: which of its siblings, and the post they relate to. */
+interface Opened {
+  related: Related;
+  at: number;
+}
 
 const start = place.value.shown;
 const since = place.value.since;
-let deck = $state.raw<Deck>(EMPTY);
-const items = $derived(deck.items);
-const at = $derived(deck.at);
+let items = $state.raw<Item[]>([]);
 /** Posts of the shuffle the server has dealt so far, from `start`. */
 let dealt = $state(0);
 let ended = $state(false);
+let at = $state(0);
+let reached = $state(0);
 let asking = $state(start);
 let more = $state(false);
 let zoomed = $state(false);
+/** The open sheet of related posts, and which of them a key would open. */
+let sheet = $state.raw<{ related: Related; selected: number }>();
+/** Related posts opened over the feed, the last on screen; Back closes them one at a time. */
+let opened = $state.raw<Opened[]>([]);
+
+// leaving the feed stops every asking
+const stop = new AbortController();
+$effect(() => () => stop.abort());
+const relatedFor = relatedOf(stop.signal);
 
 const feed = resource(async (signal) => {
   const offset = asking;
@@ -56,11 +66,11 @@ $effect(() => {
   untrack(() => {
     const first = answer.offset === start;
     const fresh = first ? answer.fresh.map((post) => ({ post, before: start })) : [];
-    const known = new Set([...deck.items, ...fresh].map((i) => i.post.id));
+    const known = new Set([...items, ...fresh].map((i) => i.post.id));
     const next = answer.posts.flatMap((post, i) =>
       known.has(post.id) ? [] : [{ post, before: answer.offset + i }],
     );
-    deck = append(deck, [...fresh, ...next]);
+    items = [...items, ...fresh, ...next];
     dealt += answer.posts.length;
     if (answer.posts.length < PAGE) ended = true;
     if (first) place.value.since = answer.now;
@@ -73,145 +83,70 @@ $effect(() => {
 
 // going back doesn't move the place: a reload opens on the furthest post reached
 $effect(() => {
-  place.value.shown = items[deck.reached]?.before ?? start + dealt;
+  place.value.shown = items[reached]?.before ?? start + dealt;
 });
+
+const top = $derived(opened.at(-1));
+/** The post on screen: an opened related one over the feed, or the feed's own. */
+const current = $derived(top === undefined ? items[at]?.post : top.related.posts[top.at]);
+/** What a step forward or back walks through: the opened post's siblings, or the feed. */
+const ahead = $derived(
+  top === undefined
+    ? items.slice(at + 1, at + 1 + AHEAD).map((i) => i.post)
+    : top.related.posts.slice(top.at + 1, top.at + 1 + AHEAD),
+);
+const done = $derived(top === undefined && ended && at === items.length);
 
 $effect(() => {
-  for (const { post } of items.slice(at + 1, at + 1 + AHEAD)) new Image().src = media(post.image);
+  for (const post of ahead) new Image().src = media(post.image);
 });
 
-const sleep = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    const abort = () => {
-      clearTimeout(timer);
-      reject(signal.reason);
-    };
-    signal.addEventListener("abort", abort, { once: true });
-  });
-
-// a class, not a $state object: that would proxy `from`, and Esc finds a dig by its post's identity
-class Dig {
-  pending = $state(true);
-  error = $state<string | null>(null);
-  /** Its branch was closed (Esc stepped back past it): what still arrives is dropped. */
-  closed = false;
-  readonly from: Item;
-  constructor(from: Item) {
-    this.from = from;
-  }
-}
-
-/** The latest dig, which the status line shows. */
-let digging = $state.raw<Dig>();
-const digs = new Set<Dig>();
-// leaving the feed stops every dig
-const stop = new AbortController();
-$effect(() => () => stop.abort());
-
-/** Asks until the source is done, each answer's new posts put in as they come; the first is gone to. */
-async function ask(from: Item): Promise<void> {
-  const d = new Dig(from);
-  digs.add(d);
-  digging = d;
-  let found = 0;
-  try {
-    for (;;) {
-      const answer = await fetchMore(stop.signal, from.post.id);
-      if (d.closed) return;
-      const before = deck.items.length;
-      deck = insert(deck, from, answer.posts);
-      const added = deck.items.length - before;
-      if (found === 0 && added > 0 && items[at] === from) go(1);
-      found += added;
-      if (answer.error !== undefined) throw new Error(answer.error);
-      if (!answer.pending) break;
-      await sleep(POLL, stop.signal);
-    }
-    if (found === 0) throw new Error(`Nothing related from ${SOURCE_NAMES[from.post.source].name}`);
-  } catch (e) {
-    if (!stop.signal.aborted && !d.closed) d.error = e instanceof Error ? e.message : String(e);
-  } finally {
-    d.pending = false;
-    digs.delete(d);
-  }
-}
-
-// the latest dig, in the shape the status line reads
-const dig: Resource<unknown> = {
-  get value() {
-    return null;
-  },
-  get error() {
-    return digging?.error ?? null;
-  },
-  get loading() {
-    return digging?.pending ?? false;
-  },
-  get pending() {
-    return digging?.pending ?? false;
-  },
-  at: null,
-  reload: async () => {
-    if (digging !== undefined) await ask(digging.from);
-  },
-};
-
-function digIn(): void {
-  const item = items[at];
-  if (item === undefined) return;
-  // dug before: its related posts are next already
-  if (items[at + 1]?.from === item) go(1);
-  else if (![...digs].some((d) => d.from === item && !d.closed)) void ask(item);
-}
-
-const current = $derived(items[at]);
-/** In a rabbit hole: what the post on screen was dug from, and where it is among what was. */
-const hole = $derived.by(() => {
-  const from = current?.from;
-  if (current === undefined || from === undefined) return undefined;
-  const siblings = items.filter((i) => i.from === from);
-  return {
-    from: from.post.title,
-    at: siblings.indexOf(current) + 1,
-    of: siblings.length,
-    path: [...trail(current), current].map((i) => i.post.title).join(" → "),
-  };
-});
-/** The reader just came out of a rabbit hole onto the shuffle again. */
-let surfaced = $state(false);
-const done = $derived(ended && at === items.length);
-
-function go(step: 1 | -1): void {
-  const next = at + step;
-  if (next < 0 || next > items.length || (next === items.length && !ended)) return;
-  const leaving = step === 1 && items[at]?.from !== undefined && items[next]?.from === undefined;
-  show(move(deck, next));
-  surfaced = leaving && next < items.length;
-}
-
-function show(next: Deck): void {
-  // a dig still asking goes on; a finished one's line (or error) is cleared
-  if (digging !== undefined && !digging.pending) digging = undefined;
-  deck = next;
+function settle(): void {
   more = false;
   zoomed = false;
-  surfaced = false;
 }
 
-/** h or Esc: the text or zoom closed first, then a step back out of the rabbit hole, closing the branch behind. */
-function back(): void {
-  if (more || zoomed) {
-    more = zoomed = false;
+/** j or k: the next card in an open sheet, the next sibling of an opened post, or the feed's next post. */
+function go(step: 1 | -1): void {
+  if (sheet !== undefined) {
+    const last = sheet.related.posts.length - 1;
+    sheet = { ...sheet, selected: Math.max(0, Math.min(last, sheet.selected + step)) };
     return;
   }
-  const stepped = stepBack(deck);
-  if (stepped === undefined) return;
-  for (const d of digs) {
-    if (d.from === stepped.to || descends(d.from, stepped.to)) d.closed = true;
+  if (top !== undefined) {
+    const next = top.at + step;
+    if (next < 0 || next >= top.related.posts.length) return;
+    opened = [...opened.slice(0, -1), { ...top, at: next }];
+    settle();
+    return;
   }
-  if (digging?.closed) digging = undefined;
-  show(stepped.deck);
+  const next = at + step;
+  if (next < 0 || next > items.length || (next === items.length && !ended)) return;
+  at = next;
+  reached = Math.max(reached, at);
+  settle();
+}
+
+/** l: the related posts of the post on screen. */
+function openSheet(): void {
+  if (current === undefined) return;
+  sheet = { related: relatedFor(current), selected: 0 };
+  settle();
+}
+
+/** A card picked: it opens over the feed, its siblings a j or k away. */
+function pick(i: number): void {
+  if (sheet === undefined || sheet.related.posts[i] === undefined) return;
+  opened = [...opened, { related: sheet.related, at: i }];
+  sheet = undefined;
+  settle();
+}
+
+/** h or Esc: the text or zoom closes first, then the sheet, then the related post opened last. */
+function back(): void {
+  if (more || zoomed) settle();
+  else if (sheet !== undefined) sheet = undefined;
+  else if (opened.length > 0) opened = opened.slice(0, -1);
 }
 
 const toggleMore = () => {
@@ -219,37 +154,45 @@ const toggleMore = () => {
   zoomed = false;
 };
 
+const canBack = $derived(more || zoomed || sheet !== undefined || opened.length > 0);
+const canNext = $derived(
+  sheet !== undefined
+    ? sheet.selected < sheet.related.posts.length - 1
+    : top !== undefined
+      ? top.at < top.related.posts.length - 1
+      : at < items.length && (at < items.length - 1 || ended),
+);
+const canPrev = $derived(sheet !== undefined ? sheet.selected > 0 : (top?.at ?? at) > 0);
+
 keys(() => [
-  { key: zoomed ? "j" : ["j", "ArrowDown"], label: "Next post", hint: true, run: () => go(1) },
-  { key: zoomed ? "k" : ["k", "ArrowUp"], label: "Previous post", run: () => go(-1) },
+  { key: zoomed ? "j" : ["j", "ArrowDown"], label: "Next", hint: true, run: () => go(1) },
+  { key: zoomed ? "k" : ["k", "ArrowUp"], label: "Previous", run: () => go(-1) },
   ...(current === undefined
     ? []
     : [
-        { key: "Enter", label: more ? "Less" : "More", hint: true, run: toggleMore },
-        { key: "l", label: "Related posts", hint: true, run: digIn },
+        sheet !== undefined
+          ? { key: "Enter", label: "Open", hint: true, run: () => pick(sheet?.selected ?? 0) }
+          : { key: "Enter", label: more ? "Less" : "More", hint: true, run: toggleMore },
+        { key: "l", label: "Related", hint: true, run: openSheet },
         { key: "z", label: zoomed ? "Unzoom" : "Zoom", run: () => (zoomed = !zoomed) },
       ]),
-  ...(more || zoomed || current?.from !== undefined
-    ? [{ key: ["h", "Escape"], label: "Back", hint: current?.from !== undefined, run: back }]
-    : []),
+  ...(canBack ? [{ key: ["h", "Escape"], label: "Back", hint: opened.length > 0, run: back }] : []),
   ...(done ? [{ key: "s", label: "Shuffle again", hint: true, run: onreshuffle }] : []),
 ]);
 </script>
 
 <div class="stage">
-  <!-- always one line tall, so going in and out of a hole never moves the post -->
-  <p class="band" title={hole?.path}>
-    {#if hole !== undefined}
-      <button type="button" class="out" onclick={back}>← Back <kbd>h</kbd></button>
-      <span>Related to {hole.from} · {hole.at} of {hole.of}</span>
-    {:else if surfaced}
-      <span class="lsel-appear">Back to the shuffle</span>
+  <!-- always one line tall, so opening a related post never moves the post below it -->
+  <p class="band">
+    {#if top !== undefined}
+      <button type="button" class="out" onclick={back}>← {top.related.of.title} <kbd>h</kbd></button>
+      <span>related {top.at + 1} of {top.related.posts.length}</span>
     {/if}
   </p>
   {#if current !== undefined}
-    {#key current.post.id}
+    {#key current.id}
       <PostView
-        post={current.post}
+        post={current}
         {more}
         {zoomed}
         onswipe={go}
@@ -263,27 +206,22 @@ keys(() => [
     <Empty>That's every post. New ones arrive each day.</Empty>
     <p><button type="button" onclick={onreshuffle}>Shuffle again <kbd>s</kbd></button></p>
   {/if}
+  {#if sheet !== undefined}
+    <Sheet related={sheet.related} selected={sheet.selected} onpick={pick} onclose={back} />
+  {/if}
 </div>
-<!-- a dig's line shows while the reader is in its hole; one left behind goes on quietly -->
-{#if digging !== undefined && (digging.error !== null || (digging.pending && (current === digging.from || descends(current, digging.from))))}
-  <Status of={dig} waiting={`Asking ${SOURCE_NAMES[digging.from.post.source].name}…`} />
-{:else}
-  <Status of={feed} waiting="Dealing posts…" />
-{/if}
+<Status of={feed} waiting="Dealing posts…" />
 <!-- a touch screen has no keys: the same moves, in four fixed places under the thumb -->
 <nav class="controls" aria-label="Post controls">
-  <button type="button" disabled={at === 0} onclick={() => go(-1)}>↑ Prev</button>
-  <button type="button" disabled={current?.from === undefined && !more && !zoomed} onclick={back}>
-    ← Back
-  </button>
-  <button type="button" disabled={current === undefined} onclick={digIn}>Related</button>
-  <button type="button" disabled={at >= items.length || (at === items.length - 1 && !ended)} onclick={() => go(1)}>
-    Next ↓
-  </button>
+  <button type="button" disabled={!canPrev} onclick={() => go(-1)}>↑ Prev</button>
+  <button type="button" disabled={!canBack} onclick={back}>← Back</button>
+  <button type="button" disabled={current === undefined || sheet !== undefined} onclick={openSheet}>Related</button>
+  <button type="button" disabled={!canNext} onclick={() => go(1)}>Next ↓</button>
 </nav>
 
 <style>
   .stage {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -291,6 +229,23 @@ keys(() => [
   }
   p {
     margin: 0;
+  }
+  .band {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-height: var(--control-height);
+    overflow: hidden;
+    color: var(--subtle);
+    white-space: nowrap;
+  }
+  .band span {
+    flex: none;
+  }
+  .out {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .controls {
     display: none;
@@ -305,25 +260,7 @@ keys(() => [
     .controls button {
       min-height: 48px;
     }
-  }
-  .band {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    min-height: var(--control-height);
-    overflow: hidden;
-    color: var(--subtle);
-    white-space: nowrap;
-  }
-  .band span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .out {
-    flex: none;
-  }
-  /* the bar under the thumb has Back already */
-  @media (pointer: coarse) {
+    /* the bar under the thumb has Back already */
     .out {
       display: none;
     }
