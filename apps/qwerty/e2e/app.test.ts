@@ -190,6 +190,74 @@ eachBrowser((browser) => {
     await ctx.close();
   });
 
+  test("on a phone, four thumb-sized buttons move, expand, zoom and step back, and the page still fits", async () => {
+    const ctx = await browser().newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await ctx.newPage();
+    const watch = watchPage(page);
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    const bar = page.getByRole("navigation", { name: "Post controls" });
+    expect(await bar.getByRole("button").allTextContents()).toEqual([
+      "↑ Prev",
+      "← Back",
+      "More",
+      "Next ↓",
+    ]);
+    const heights = await bar
+      .getByRole("button")
+      .evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height));
+    expect(heights.every((h) => h >= 48)).toBe(true);
+    expect(await lselLayout(page)).toEqual(LSEL_LAYOUT);
+    const first = await title(page);
+    expect(await bar.getByRole("button", { name: "↑ Prev" }).isDisabled()).toBe(true);
+    expect(await bar.getByRole("button", { name: "← Back" }).isDisabled()).toBe(true);
+    await bar.getByRole("button", { name: "Next ↓" }).tap();
+    expect(await title(page)).not.toBe(first);
+    await bar.getByRole("button", { name: "↑ Prev" }).tap();
+    expect(await title(page)).toBe(first);
+    // More shows the whole text, and becomes Related; Back closes it again
+    await bar.getByRole("button", { name: "More" }).tap();
+    expect(await page.locator(".text").textContent()).toBe(TEXT);
+    expect(await bar.getByRole("button", { name: "Related" }).count()).toBe(1);
+    await bar.getByRole("button", { name: "← Back" }).tap();
+    expect(await page.locator(".text").textContent()).not.toContain(LAST);
+    expect(await watch.take()).toEqual([]);
+    await ctx.close();
+  });
+
+  test("on a phone, a tap on the words expands them, a tap on the picture zooms it full screen, a swipe on the words moves on", async () => {
+    const ctx = await browser().newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await ctx.newPage();
+    await page.goto(url());
+    await page.getByRole("heading", { level: 2 }).waitFor();
+    const first = await title(page);
+    await page.locator(".text").tap();
+    expect(await page.locator(".text").textContent()).toBe(TEXT);
+    await page.locator(".image").tap();
+    const zoomed = await page.locator(".image.zoomed").boundingBox();
+    expect(zoomed).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+    await page.getByRole("button", { name: "Close" }).tap();
+    expect(await page.locator(".image.zoomed").count()).toBe(0);
+    // a swipe up on the (collapsed) words is the next post
+    await page.keyboard.press("Escape");
+    const box = await page.locator(".text").boundingBox();
+    if (box === null) throw new Error("no text");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 120, { steps: 5 });
+    await page.mouse.up();
+    expect(await title(page)).not.toBe(first);
+    await ctx.close();
+  });
+
   // last: digging adds the related posts to the store the other tests deal from
   test("Enter twice digs: the related posts come next under a trail, and Esc steps back along it, closing the hole", async () => {
     const ctx = await browser().newContext();

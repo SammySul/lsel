@@ -240,7 +240,8 @@ keys(() => [
         {more}
         {zoomed}
         onswipe={go}
-        ontap={() => (zoomed ? (zoomed = false) : more ? digIn() : toggleMore())}
+        onzoom={() => (zoomed = !zoomed)}
+        onmore={toggleMore}
       />
     {/key}
   {:else if done && start + dealt === 0}
@@ -255,6 +256,19 @@ keys(() => [
 {:else}
   <Status of={feed} waiting="Dealing posts…" />
 {/if}
+<!-- a touch screen has no keys: the same moves, in four fixed places under the thumb -->
+<nav class="controls" aria-label="Post controls">
+  <button type="button" disabled={at === 0} onclick={() => go(-1)}>↑ Prev</button>
+  <button type="button" disabled={current?.from === undefined && !more && !zoomed} onclick={back}>
+    ← Back
+  </button>
+  <button type="button" disabled={current === undefined} onclick={() => (more ? digIn() : toggleMore())}>
+    {more ? "Related" : "More"}
+  </button>
+  <button type="button" disabled={at >= items.length || (at === items.length - 1 && !ended)} onclick={() => go(1)}>
+    Next ↓
+  </button>
+</nav>
 
 <style>
   .stage {
@@ -265,6 +279,20 @@ keys(() => [
   }
   p {
     margin: 0;
+  }
+  .controls {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+    /* 48 px: a thumb's target, by Apple's and Material's measure */
+    .controls button {
+      min-height: 48px;
+    }
   }
   .trail {
     overflow: hidden;

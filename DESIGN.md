@@ -119,7 +119,10 @@ button).
   `K` or the Keys button folds them away, remembered per app. A touch screen
   (`pointer: coarse`) has no keys to show: `Page` hides the hints and the Keys
   button, and `tokens.css` the `<kbd>` in buttons and links. Prose that names a
-  key ("`R` loads the rest") is the app's to word or hide there.
+  key ("`R` loads the rest") is the app's to word or hide there. A move that
+  only a key does (next, back out) gets a button there instead, 48 px tall,
+  in a fixed bar at the bottom where the thumb is; a gesture is a shortcut,
+  never the only way.
 - Focus is always visible: `--focus`, a 2px accent outline, there at once (its
   color is never eased).
 - Nothing only works on hover or with a mouse. Hover marks a control only where
