@@ -1,6 +1,6 @@
 <!-- The current file as large as its column allows, what it is, its own download, the file alone and its post on Instagram. -->
 <script lang="ts">
-import { Action, keys, when } from "@sammysul/lsel";
+import { Action, keys, Picture, when } from "@sammysul/lsel";
 import { fileName } from "../../shared/types.ts";
 import { download, mediaUrl } from "../lib/api.ts";
 import { type Entry, kindLabel, runtime } from "../lib/entries.ts";
@@ -44,7 +44,11 @@ keys(() => [
         <!-- svelte-ignore a11y_media_has_caption -->
         <video controls preload="metadata" poster={mediaUrl(media.thumb)} src={file}></video>
       {:else}
-        <img src={file} alt={entry.post?.caption || `${username}'s profile picture`} />
+        <Picture
+          src={file}
+          alt={entry.post?.caption || `${username}'s profile picture`}
+          waiting="Fetching from Instagram…"
+        />
       {/if}
     </div>
   {/key}
@@ -77,7 +81,6 @@ keys(() => [
     background: var(--raise);
     border: var(--border);
   }
-  img,
   video {
     display: block;
     max-width: 100%;

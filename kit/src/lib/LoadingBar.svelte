@@ -33,12 +33,29 @@ $effect(() => {
     opacity: 1;
     transition-timing-function: var(--ease-out);
   }
-  /* a short segment gliding edge to edge and back: it never jumps, and it reads as waiting, not progress */
+  /* a short scanline jumping edge to edge and back like a CRT refresh, split red and blue at its edges: waiting, not progress */
   .segment {
+    position: relative;
     width: 20%;
     height: 100%;
     background: var(--accent);
-    animation: lsel-loading 1.6s var(--ease) infinite alternate;
+    animation: lsel-loading 1.6s steps(12, jump-none) infinite alternate;
+  }
+  .segment::before,
+  .segment::after {
+    position: absolute;
+    top: 0;
+    width: 3px;
+    height: 100%;
+    content: "";
+  }
+  .segment::before {
+    left: -3px;
+    background: var(--term-4);
+  }
+  .segment::after {
+    right: -3px;
+    background: var(--term-9);
   }
   @keyframes lsel-loading {
     from {
@@ -52,6 +69,10 @@ $effect(() => {
     .segment {
       width: 100%;
       animation: none;
+    }
+    .segment::before,
+    .segment::after {
+      display: none;
     }
   }
 </style>

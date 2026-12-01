@@ -130,7 +130,9 @@ button).
   Controls ease their color and border changes (`--motion-fast`, 150 ms, set
   by `tokens.css`); content that appears or swaps fades in (`.lsel-appear`,
   `--motion`, 180 ms); charts animate to new values (`--motion-slow`, 300 ms).
-  The loading bar glides edge to edge and back, 1.6 s each way.
+  The loading bar jumps edge to edge and back in 12 steps, 1.6 s each way;
+  waiting words decrypt in over 600 ms; a picture that kept the reader waiting
+  tears in (300 ms).
   Nothing moves for decoration, except inside a game's scene (lsel-station's
   stars) and the terminal's glitch: when the app opens, the screen changes
   (`route.path`) or the tab comes back, `Page` puts the shader's glitch on
@@ -152,12 +154,17 @@ content would be (`resource()` with `Status`, `Empty`, `Action`, `Field`). A vie
 the user is `role="alert"`.
 
 - **Loading**: one line in `--subtle` naming what it waits for ("Asking
-  PUBG…", not "Loading…"), and a 2px `--accent` bar sliding along the top of the
-  window (`Page` draws it; still under reduced motion), both shown
-  only after 300 ms so a fast answer doesn't flash. The bar floats over the page
-  and never moves it. A refresh keeps the old content on screen. No spinners or
-  skeletons; a progress bar in the content only when the progress is known (a
-  download).
+  PUBG…", not "Loading…"), decrypting in out of random characters (`Status`,
+  `scramble`), and a 2px `--accent` scanline split red and blue at its edges,
+  jumping along the top of the window (`Page` draws it; still and whole under
+  reduced motion), both shown only after 300 ms so a fast answer doesn't flash.
+  The bar floats over the page and never moves it. A refresh keeps the old
+  content on screen. No spinners or skeletons; a progress bar in the content
+  only when the progress is known (a download).
+- **Pictures**: `Picture`, never a bare `<img>` (lsel-check): it holds its
+  box, says what it fetches there in the same decrypting line (too small a box
+  leaves it to the bar), tears in when it arrived late, and says in place in
+  `--error` when it failed, with Try again.
 - **Empty**: why it's empty and how to fill it, with the key ("No puzzles
   match. `0` shows every difficulty."). Never a blank area or a bare table
   header.

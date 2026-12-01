@@ -1,6 +1,6 @@
 <!-- One post: its image over the start of its words, the credit its license asks for, and its link to copy. -->
 <script lang="ts">
-import { Action } from "@sammysul/lsel";
+import { Action, Picture } from "@sammysul/lsel";
 import { type Post, SOURCE_NAMES } from "../shared/types.ts";
 import { media } from "./lib/api.ts";
 import { fit } from "./lib/text.ts";
@@ -79,7 +79,12 @@ $effect(() => {
     onpointerup={up}
     onpointercancel={() => (from = undefined)}
   >
-    <img src={media(post.image)} alt={post.title} draggable="false" />
+    <Picture
+      src={media(post.image)}
+      alt={post.title}
+      waiting={`Fetching from ${source.name}…`}
+      draggable="false"
+    />
   </div>
   <h2 title={post.title}>{post.title}</h2>
   {#if more}
@@ -113,11 +118,6 @@ $effect(() => {
     touch-action: pinch-zoom;
     user-select: none;
   }
-  .image img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
   .more .image {
     flex: 0 0 30%;
   }
@@ -127,8 +127,10 @@ $effect(() => {
     cursor: grab;
     touch-action: auto;
   }
-  .image.zoomed img {
-    width: auto;
+  /* zoomed, the picture is its own size and the box scrolls it */
+  .image.zoomed :global(.lsel-picture),
+  .image.zoomed :global(img) {
+    width: max-content;
     max-width: none;
     height: auto;
   }

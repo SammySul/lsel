@@ -1,6 +1,6 @@
 <!-- One profile: who it is, its files as a fitted grid beside the current one, and the zip of the ticked ones. -->
 <script lang="ts">
-import { Action, count, Grid, keys, plural, resource, Status } from "@sammysul/lsel";
+import { Action, count, Grid, keys, Picture, plural, resource, Status } from "@sammysul/lsel";
 import { untrack } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { download, fetchProfile, mediaUrl, zipUrl } from "../lib/api.ts";
@@ -91,7 +91,7 @@ const compact = new Intl.NumberFormat("en-US", {
   <div class="lsel-appear profile" class:viewing>
     <div class="top">
       <header class="who">
-        <img src={mediaUrl(shown.picture.thumb)} alt="" width="40" height="40" />
+        <span class="avatar"><Picture src={mediaUrl(shown.picture.thumb)} alt="" fit="cover" /></span>
         <div class="names">
           <h2>{shown.fullName || shown.username}</h2>
           <p class="line">
@@ -144,7 +144,7 @@ const compact = new Intl.NumberFormat("en-US", {
           actions={[{ key: "x", label: "Tick for the zip", run: (e: Entry) => toggle(e.media.id) }]}
         >
           {#snippet tile(e: Entry)}
-            <img class="thumb" src={mediaUrl(e.media.thumb)} alt="" loading="lazy" />
+            <Picture src={mediaUrl(e.media.thumb)} alt="" fit="cover" loading="lazy" />
             <input
               type="checkbox"
               class="pick"
@@ -204,8 +204,10 @@ const compact = new Intl.NumberFormat("en-US", {
     align-items: center;
     min-width: 0;
   }
-  .who img {
+  .avatar {
     flex: none;
+    width: 40px;
+    height: 40px;
     border: var(--border);
   }
   .names {
@@ -248,12 +250,6 @@ const compact = new Intl.NumberFormat("en-US", {
   }
   .files {
     min-height: 0;
-  }
-  .thumb {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
   .pick {
     position: absolute;

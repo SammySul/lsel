@@ -325,6 +325,16 @@ in
     animation: lsel-appear var(--motion) var(--ease-out) both;
   }
 
+  /* Said to screen readers, not shown: the real words beside text that decrypts (scramble). */
+  .lsel-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

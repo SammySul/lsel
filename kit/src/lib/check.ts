@@ -64,6 +64,11 @@ const RULES: readonly Rule[] = [
     message: "Page draws the page's main",
   },
   {
+    in: MARKUP,
+    pattern: /<img[\s>]/,
+    message: "Picture shows an image's wait, arrival and failure",
+  },
+  {
     in: [".ts"],
     pattern: /\bmount\(\s*App\b/,
     message: "start() from @sammysul/lsel mounts the app, once its fonts are in",

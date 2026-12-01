@@ -3,6 +3,7 @@
 import { clock, when } from "./format.ts";
 import { keys } from "./keys.svelte.ts";
 import type { Resource } from "./resource.svelte.ts";
+import { scramble } from "./scramble.ts";
 
 interface Props {
   of: Resource<unknown>;
@@ -36,7 +37,7 @@ keys(() =>
   class="lsel-status"
   title={of.error !== null ? `${failure}${retry ? " r retries." : ""}` : of.loading ? waiting : undefined}
 >
-  <p role="status">{#if of.error === null && of.loading}<span class="lsel-appear">{waiting}</span>{/if}</p>
+  <p role="status">{#if of.error === null && of.loading}<span class="lsel-appear"><span class="lsel-sr">{waiting}</span><span aria-hidden="true" {@attach scramble(waiting)}></span></span>{/if}</p>
   {#if of.error !== null}
     <p class="error lsel-appear" role="alert">{failure}{#if retry}{" "}<kbd>r</kbd> retries.{/if}</p>
   {/if}
