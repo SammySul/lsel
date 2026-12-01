@@ -837,6 +837,66 @@ eachBrowser((browser, name) => {
       what,
     );
 
+  test("a picture that arrives at once just shows: no transfer log, and no scan after the wait has passed", async () => {
+    const { page, problems } = await open();
+    const played = await recordAnimations(page);
+    await page.keyboard.press("2");
+    await page.getByRole("img", { name: "A test card", exact: true }).waitFor();
+    // past the wait that would have called it slow
+    await page.waitForTimeout(600);
+    expect([
+      (await played()).filter((a) => a.startsWith("lsel-scan")),
+      await page.locator(".lsel-picture .log").count(),
+      await problems(),
+    ]).toEqual([[], 0, []]);
+  });
+
+  test("a slow picture types its fetch, then scans in once it is all there", async () => {
+    const { page, problems } = await open();
+    await recordAnimations(page);
+    let release = () => {};
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route("**/picture.svg", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.keyboard.press("2");
+    const log = page.getByRole("status", { name: "Fetching A test card", exact: true });
+    await log.getByText("$ fetch /picture.svg").waitFor();
+    expect(await page.getByRole("img", { name: "A test card", exact: true }).isVisible()).toBe(
+      false,
+    );
+
+    release();
+    await page.getByRole("img", { name: "A test card", exact: true }).waitFor();
+    await started(page, "lsel-scan on img.scan");
+    expect([await log.count(), await problems()]).toEqual([0, []]);
+  });
+
+  test("a picture that fails says why in place, a thumbnail with its button alone, and Try again fetches it", async () => {
+    const { page, problems } = await open();
+    await page.route("**/picture.svg*", (route) =>
+      route.fulfill({ status: 502, contentType: "text/plain", body: "the card is out" }),
+    );
+    await page.keyboard.press("2");
+    const alert = page.locator(".picture [role=alert]");
+    const thumb = page.locator(".thumb [role=alert]");
+    await alert.getByText("failed: the card is out").waitFor();
+    expect([
+      (await alert.textContent())?.replace(/\s+/g, " ").trim(),
+      (await thumb.textContent())?.trim(),
+    ]).toEqual(["$ fetch /picture.svg failed: the card is out Try again", "Try again"]);
+    // the browser logs the 502s, which is the point
+    await problems();
+
+    await page.unroute("**/picture.svg*");
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await page.getByRole("img", { name: "A test card", exact: true }).waitFor();
+    expect([await alert.count(), await thumb.count(), await problems()]).toEqual([0, 1, []]);
+  });
+
   test("the glitch marks what happens: the keys opening, an error landing, an action's outcome, a refused field; never a step through a list", async () => {
     const { page, problems } = await open();
     const played = await recordAnimations(page);

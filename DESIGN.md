@@ -133,8 +133,9 @@ button).
   button, and `tokens.css` the `<kbd>` in buttons and links. Prose that names a
   key ("`R` loads the rest") is the app's to word or hide there. A move that
   only a key does (next, back out) gets a button there instead, 48 px tall,
-  in a fixed bar at the bottom where the thumb is; a gesture is a shortcut,
-  never the only way.
+  in a fixed bar at the bottom where the thumb is. No swipes or taps on text
+  beside it: an unseen second way to do what a button does only surprises. A
+  tap on a picture zooms it, and a pinch is the browser's.
 - Focus is always visible: `--focus`, a 2px accent outline, there at once (its
   color is never eased).
 - Nothing only works on hover or with a mouse. Hover marks a control only where

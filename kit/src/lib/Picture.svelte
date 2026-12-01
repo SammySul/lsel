@@ -100,16 +100,20 @@ $effect(() => {
   fetchTyped = false;
   statusTyped = false;
   drawn = 0;
-  const timer = setTimeout(() => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const start = () => {
+    // measured now, so a failure that comes before the wait has passed fits its box too
     compact = (box?.clientWidth ?? 0) < COMPACT;
-    slow = true;
-  }, DELAY);
-  const start = () =>
+    // the wait counts from the fetch, and a picture already in never turns slow: it would scan in again
+    timer = setTimeout(() => {
+      if (phase === "waiting") slow = true;
+    }, DELAY);
     fetchInto(controller.signal).catch((e: unknown) => {
       if (controller.signal.aborted) return;
       failure = e instanceof Error ? e.message : String(e);
       phase = "failed";
     });
+  };
   // a lazy picture waits until it is nearly on screen
   let observer: IntersectionObserver | undefined;
   if (loading === "lazy" && box !== undefined) {
@@ -323,8 +327,8 @@ const scan = $derived(phase === "shown" && slow && !reducedMotion());
     border-top: 2px solid var(--accent);
     animation: lsel-scanline var(--motion-slow) linear both;
   }
-  /* from the picture's own top edge, not the box's */
-  @keyframes lsel-scan {
+  /* from the picture's own top edge, not the box's; global names, like the glitch's, so a test can tell them */
+  @keyframes -global-lsel-scan {
     from {
       clip-path: inset(0 0 calc(100% - var(--top)) 0);
     }
@@ -332,7 +336,7 @@ const scan = $derived(phase === "shown" && slow && !reducedMotion());
       clip-path: inset(0);
     }
   }
-  @keyframes lsel-scanline {
+  @keyframes -global-lsel-scanline {
     from {
       transform: translateY(0);
     }

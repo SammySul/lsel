@@ -11,7 +11,7 @@ import Sheet from "./Sheet.svelte";
 
 let { onreshuffle }: { onreshuffle(): void } = $props();
 
-// posts loaded past the one on screen, and images loaded ahead, so a swipe never waits
+// posts loaded past the one on screen, and images loaded ahead, so the next post never waits
 const AHEAD = 3;
 
 interface Item {
@@ -195,9 +195,7 @@ keys(() => [
         post={current}
         {more}
         {zoomed}
-        onswipe={go}
         onzoom={() => (zoomed = !zoomed)}
-        onmore={toggleMore}
       />
     {/key}
   {:else if done && start + dealt === 0}
@@ -211,12 +209,15 @@ keys(() => [
   {/if}
 </div>
 <Status of={feed} waiting="Dealing posts…" />
-<!-- a touch screen has no keys: the same moves, in four fixed places under the thumb -->
+<!-- a touch screen has no keys: the same moves, in five fixed places under the thumb -->
 <nav class="controls" aria-label="Post controls">
-  <button type="button" disabled={!canPrev} onclick={() => go(-1)}>↑ Prev</button>
-  <button type="button" disabled={!canBack} onclick={back}>← Back</button>
+  <button type="button" disabled={!canPrev} onclick={() => go(-1)}>Prev</button>
+  <button type="button" disabled={!canBack} onclick={back}>Back</button>
+  <button type="button" disabled={current === undefined || sheet !== undefined} onclick={toggleMore}
+    >{more ? "Less" : "More"}</button
+  >
   <button type="button" disabled={current === undefined || sheet !== undefined} onclick={openSheet}>Related</button>
-  <button type="button" disabled={!canNext} onclick={() => go(1)}>Next ↓</button>
+  <button type="button" disabled={!canNext} onclick={() => go(1)}>Next</button>
 </nav>
 
 <style>
@@ -253,12 +254,13 @@ keys(() => [
   @media (pointer: coarse) {
     .controls {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: var(--space-2);
     }
-    /* 48 px: a thumb's target, by Apple's and Material's measure */
+    /* 48 px: a thumb's target, by Apple's and Material's measure; no side padding, so five labels fit a phone's row */
     .controls button {
       min-height: 48px;
+      padding-inline: 0;
     }
     /* the bar under the thumb has Back already */
     .out {

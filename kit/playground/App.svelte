@@ -10,6 +10,7 @@ import {
   keys,
   List,
   Page,
+  Picture,
   resource,
   route,
   Status,
@@ -206,6 +207,10 @@ let nameError: string | null = $state(null);
       {:else if !rows.pending}
         <Empty>Nothing yet.</Empty>
       {/if}
+      <div class="pictures">
+        <div class="picture"><Picture src="/picture.svg" alt="A test card" /></div>
+        <div class="thumb"><Picture src="/picture.svg?thumb" alt="A test card's thumbnail" /></div>
+      </div>
     </section>
   {:else}
     <section aria-label="Form">
@@ -261,6 +266,20 @@ let nameError: string | null = $state(null);
   }
   .current {
     color: var(--text);
+  }
+  .pictures {
+    display: flex;
+    gap: var(--space-3);
+    align-items: start;
+  }
+  /* wide enough for the transfer's log; the thumbnail has room for its bar alone */
+  .picture {
+    width: 320px;
+    height: 180px;
+  }
+  .thumb {
+    width: 128px;
+    height: 72px;
   }
   .said {
     min-height: 1.5em;

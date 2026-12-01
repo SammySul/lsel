@@ -11,6 +11,7 @@ import {
   lselLayout,
   lselLook,
   serveBuilt,
+  untorn,
   watchPage,
 } from "@sammysul/lsel/testing";
 import type { Page } from "playwright-core";
@@ -154,27 +155,6 @@ eachBrowser((browser) => {
     await ctx.close();
   });
 
-  test("a swipe up on the image shows the next post, a swipe down the one before", async () => {
-    const ctx = await browser().newContext();
-    const page = await ctx.newPage();
-    await page.goto(url());
-    await page.getByRole("heading", { level: 2 }).waitFor();
-    const first = await title(page);
-    const box = await page.locator(".image").boundingBox();
-    if (box === null) throw new Error("no image");
-    const swipe = async (dy: number) => {
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + dy, { steps: 5 });
-      await page.mouse.up();
-    };
-    await swipe(-120);
-    expect(await title(page)).not.toBe(first);
-    await swipe(120);
-    expect(await title(page)).toBe(first);
-    await ctx.close();
-  });
-
   test("c copies the post's link and says so in place", async () => {
     const ctx = await browser().newContext();
     await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -190,7 +170,7 @@ eachBrowser((browser) => {
     await ctx.close();
   });
 
-  test("on a phone, four thumb-sized buttons move, expand, zoom and step back, and the page still fits", async () => {
+  test("on a phone, five thumb-sized buttons move, expand, open related and step back, and the page still fits", async () => {
     const ctx = await browser().newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -202,31 +182,40 @@ eachBrowser((browser) => {
     await page.getByRole("heading", { level: 2 }).waitFor();
     const bar = page.getByRole("navigation", { name: "Post controls" });
     expect(await bar.getByRole("button").allTextContents()).toEqual([
-      "↑ Prev",
-      "← Back",
+      "Prev",
+      "Back",
+      "More",
       "Related",
-      "Next ↓",
+      "Next",
     ]);
-    const heights = await bar
-      .getByRole("button")
-      .evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height));
-    expect(heights.every((h) => h >= 48)).toBe(true);
+    // a thumb's height each, and each label on one line
+    expect(
+      await bar.getByRole("button").evaluateAll((bs) =>
+        bs.map((b) => {
+          const label = document.createRange();
+          label.selectNodeContents(b);
+          return [b.getBoundingClientRect().height >= 48, label.getClientRects().length];
+        }),
+      ),
+    ).toEqual(Array(5).fill([true, 1]));
     expect(await lselLayout(page)).toEqual(LSEL_LAYOUT);
     // on the first post there is nothing before it and nothing to back out of
-    expect(await bar.getByRole("button", { name: "↑ Prev" }).isDisabled()).toBe(true);
-    expect(await bar.getByRole("button", { name: "← Back" }).isDisabled()).toBe(true);
+    expect(await bar.getByRole("button", { name: "Prev" }).isDisabled()).toBe(true);
+    expect(await bar.getByRole("button", { name: "Back" }).isDisabled()).toBe(true);
     // Hokusai's source fails; the rest dig
-    while ((await title(page)) === "Hokusai")
-      await bar.getByRole("button", { name: "Next ↓" }).tap();
+    while ((await title(page)) === "Hokusai") await bar.getByRole("button", { name: "Next" }).tap();
     const first = await title(page);
-    await bar.getByRole("button", { name: "Next ↓" }).tap();
+    await bar.getByRole("button", { name: "Next" }).tap();
     expect(await title(page)).not.toBe(first);
-    await bar.getByRole("button", { name: "↑ Prev" }).tap();
+    await bar.getByRole("button", { name: "Prev" }).tap();
     expect(await title(page)).toBe(first);
-    // the whole text, by a tap on it; Back closes it again
-    await page.locator(".text").tap();
-    expect(await page.locator(".text").textContent()).toBe(TEXT);
-    await bar.getByRole("button", { name: "← Back" }).tap();
+    // the whole text, by More, which turns to Less; Back closes it again
+    await bar.getByRole("button", { name: "More" }).tap();
+    expect([
+      await page.locator(".text").textContent(),
+      await bar.getByRole("button", { name: "Less" }).count(),
+    ]).toEqual([TEXT, 1]);
+    await bar.getByRole("button", { name: "Back" }).tap();
     expect(await page.locator(".text").textContent()).not.toContain(LAST);
     // Related opens the strip; a tapped card opens over the feed; Back closes it, then nothing is left to close
     await bar.getByRole("button", { name: "Related" }).tap();
@@ -235,14 +224,14 @@ eachBrowser((browser) => {
       .getByRole("button", { name: `${first}: related 1` });
     await card.tap();
     expect(await title(page)).toBe(`${first}: related 1`);
-    await bar.getByRole("button", { name: "← Back" }).tap();
+    await bar.getByRole("button", { name: "Back" }).tap();
     expect(await title(page)).toBe(first);
-    expect(await bar.getByRole("button", { name: "← Back" }).isDisabled()).toBe(true);
+    expect(await bar.getByRole("button", { name: "Back" }).isDisabled()).toBe(true);
     expect(await watch.take()).toEqual([]);
     await ctx.close();
   });
 
-  test("on a phone, a tap on the words expands them, a tap on the picture zooms it full screen, a swipe on the words moves on", async () => {
+  test("on a phone, only the picture answers a tap: it zooms full screen; a tap or a swipe on the words does nothing", async () => {
     const ctx = await browser().newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -252,26 +241,25 @@ eachBrowser((browser) => {
     await page.goto(url());
     await page.getByRole("heading", { level: 2 }).waitFor();
     const first = await title(page);
-    await page.locator(".text").tap();
-    expect(await page.locator(".text").textContent()).toBe(TEXT);
-    await page.locator(".image").tap();
-    // it tears in as it opens; measured once settled
-    await page
-      .locator(".image.zoomed")
-      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-    const zoomed = await page.locator(".image.zoomed").boundingBox();
-    expect(zoomed).toEqual({ x: 0, y: 0, width: 390, height: 844 });
-    await page.getByRole("button", { name: "Close" }).tap();
-    expect(await page.locator(".image.zoomed").count()).toBe(0);
-    // a swipe up on the (collapsed) words is the next post
-    await page.keyboard.press("Escape");
-    const box = await page.locator(".text").boundingBox();
+    const words = page.locator(".text");
+    await words.tap();
+    const box = await words.boundingBox();
     if (box === null) throw new Error("no text");
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 120, { steps: 5 });
     await page.mouse.up();
-    expect(await title(page)).not.toBe(first);
+    expect([await title(page), (await words.textContent())?.includes(LAST)]).toEqual([
+      first,
+      false,
+    ]);
+
+    await page.locator(".image").tap();
+    await untorn(page);
+    const zoomed = await page.locator(".image.zoomed").boundingBox();
+    expect(zoomed).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+    await page.getByRole("button", { name: "Close" }).tap();
+    expect(await page.locator(".image.zoomed").count()).toBe(0);
     await ctx.close();
   });
 

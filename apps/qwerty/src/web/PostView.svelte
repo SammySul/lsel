@@ -1,4 +1,4 @@
-<!-- One post: its image over the start of its words, the credit its license asks for, and its link to share; swiped, tapped or keyed. -->
+<!-- One post: its image over the start of its words, the credit its license asks for, and its link to share; a tap on the image zooms it. -->
 <script lang="ts">
 import { Action, Picture, tear } from "@sammysul/lsel";
 import { type Post, SOURCE_NAMES } from "../shared/types.ts";
@@ -11,23 +11,17 @@ interface Props {
   more: boolean;
   /** The image full screen at its own size, panned by dragging, scrolling or the arrows. */
   zoomed: boolean;
-  onswipe(step: 1 | -1): void;
   /** A tap on the image: zoom in or out. */
   onzoom(): void;
-  /** A tap on the words: the rest of them, or back to the start. */
-  onmore(): void;
 }
 
-let { post, more, zoomed, onswipe, onzoom, onmore }: Props = $props();
+let { post, more, zoomed, onzoom }: Props = $props();
 
-// a finger moved this far is a swipe, less than TAP a tap
-const SWIPE = 48;
+// a pointer that moved less than this taps; more drags a zoomed image
 const TAP = 8;
 
 let box: HTMLElement | undefined = $state();
-let from:
-  | { x: number; y: number; left: number; top: number; on: "image" | "text" | "other" }
-  | undefined;
+let from: { x: number; y: number; left: number; top: number } | undefined;
 
 const source = $derived(SOURCE_NAMES[post.source]);
 const credit = $derived(
@@ -38,11 +32,9 @@ const share =
   typeof navigator.share === "function" && globalThis.matchMedia?.("(pointer: coarse)").matches;
 
 function down(e: PointerEvent): void {
-  const target = e.target as Element;
-  // the whole text scrolls under a finger; a link or button keeps its own tap
-  if (target.closest(".text.all, a, button") !== null) return;
-  const on = target.closest(".image") ? "image" : target.closest(".text") ? "text" : "other";
-  from = { x: e.clientX, y: e.clientY, left: box?.scrollLeft ?? 0, top: box?.scrollTop ?? 0, on };
+  // a button inside (Close, a failed picture's Try again) keeps its own tap; another mouse button opens its menu
+  if (e.button !== 0 || (e.target as Element).closest("button") !== null) return;
+  from = { x: e.clientX, y: e.clientY, left: box?.scrollLeft ?? 0, top: box?.scrollTop ?? 0 };
   (e.currentTarget as Element).setPointerCapture(e.pointerId);
 }
 
@@ -55,16 +47,9 @@ function drag(e: PointerEvent): void {
 
 function up(e: PointerEvent): void {
   if (from === undefined) return;
-  const dx = e.clientX - from.x;
-  const dy = e.clientY - from.y;
-  const { on } = from;
+  const tapped = Math.abs(e.clientX - from.x) < TAP && Math.abs(e.clientY - from.y) < TAP;
   from = undefined;
-  if (Math.abs(dx) < TAP && Math.abs(dy) < TAP) {
-    if (on === "image") onzoom();
-    else if (on === "text") onmore();
-  } else if (!zoomed && Math.abs(dy) > SWIPE && Math.abs(dy) > Math.abs(dx)) {
-    onswipe(dy < 0 ? 1 : -1);
-  }
+  if (tapped) onzoom();
 }
 
 // zoomed, the image takes the arrow keys and opens on its middle
@@ -83,20 +68,17 @@ $effect(() => {
 });
 </script>
 
-<article
-  class="post lsel-appear"
-  class:more
-  onpointerdown={down}
-  onpointermove={drag}
-  onpointerup={up}
-  onpointercancel={() => (from = undefined)}
->
+<article class="post lsel-appear" class:more>
   <div
     class="image"
     class:zoomed
     bind:this={box}
     role="presentation"
     tabindex="-1"
+    onpointerdown={down}
+    onpointermove={drag}
+    onpointerup={up}
+    onpointercancel={() => (from = undefined)}
     {@attach zoomed && tear()}
   >
     <Picture
@@ -131,14 +113,12 @@ $effect(() => {
 </article>
 
 <style>
-  /* pinching zooms the page as the browser does; a vertical swipe anywhere on the post is ours */
   .post {
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: var(--space-2);
     min-height: 0;
-    touch-action: pinch-zoom;
   }
   .image {
     display: flex;
@@ -184,7 +164,6 @@ $effect(() => {
   /* three lines kept whatever the text, so a post's words never move what is under them */
   .text {
     display: -webkit-box;
-    cursor: pointer;
     height: 3lh;
     margin: 0;
     overflow: hidden;
@@ -202,7 +181,6 @@ $effect(() => {
     height: auto;
     min-height: 3lh;
     overflow: auto;
-    touch-action: pan-y;
   }
   .credit {
     display: flex;
