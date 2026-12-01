@@ -1,10 +1,24 @@
-// The projects the home page lists.
+// The projects the home page lists, and how the server sends them: newest release first.
 
 export interface Project {
+  /** Also its release tags' prefix: `<name>-v<version>`. */
   name: string;
   what: string;
   url: string;
 }
+
+export interface Listed extends Project {
+  /** When its latest release came out (ISO); none for what isn't released, like lsel. */
+  released?: string;
+}
+
+/** Newest release first; the unreleased keep their order, after the rest. */
+export const byRelease = (listed: readonly Listed[]): Listed[] =>
+  listed.toSorted((a, b) =>
+    a.released === undefined || b.released === undefined
+      ? Number(a.released === undefined) - Number(b.released === undefined)
+      : Date.parse(b.released) - Date.parse(a.released),
+  );
 
 export const projects: readonly Project[] = [
   {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clock, count, duration, percent, plural, when } from "./format.ts";
+import { clock, count, day, duration, percent, plural, when } from "./format.ts";
 
 test("numbers read the US way", () => {
   expect(count(12480)).toBe("12,480");
@@ -24,4 +24,6 @@ test("times use a 12-hour clock and dates never say 'at'", () => {
   expect(clock(Date.UTC(2026, 0, 1, 0, 5), "UTC")).toBe("12:05 AM");
   expect(when(at, "UTC")).toBe("Nov 18, 9:16 PM");
   expect(when(new Date(at), "Europe/Berlin")).toBe("Nov 18, 10:16 PM");
+  expect(day(Date.UTC(2026, 10, 30, 23, 30), "UTC")).toBe("Nov 30");
+  expect(day(Date.UTC(2026, 10, 30, 23, 30), "Europe/Berlin")).toBe("Dec 1");
 });

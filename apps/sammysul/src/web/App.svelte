@@ -1,12 +1,18 @@
-<!-- The home page: the list of projects. -->
+<!-- The home page: the list of projects, the latest released first. -->
 <script lang="ts">
-import { List, Page } from "@sammysul/lsel";
+import { day, getJson, List, Page, resource } from "@sammysul/lsel";
 import { name, version } from "../../package.json";
-import { type Project, projects } from "./projects.ts";
+import { type Listed, projects } from "../shared/projects.ts";
 
 let selected: string | undefined = $state();
 
-function open(project: Project): void {
+const listed = resource((signal) => getJson<Listed[]>("/api/projects", signal, "sammysul"));
+// the hand-kept order if the server can't answer
+const shown: readonly Listed[] | undefined = $derived(
+  listed.value ?? (listed.error === null ? undefined : projects),
+);
+
+function open(project: Listed): void {
   location.assign(project.url);
 }
 </script>
@@ -18,21 +24,33 @@ function open(project: Project): void {
   source="https://git.sammysul.com/SammySul/lsel/src/branch/main/apps/sammysul"
   fill
 >
-  <List items={projects} id={(p) => p.name} bind:selected label="Projects" onopen={open} hint fit>
-    {#snippet row(project)}
-      <span class="project">
-        <a href={project.url}>{project.name}</a>
-        <span class="what" title={project.what}>{project.what}</span>
-      </span>
-    {/snippet}
-    {#snippet empty()}Nothing here yet.{/snippet}
-  </List>
+  {#if shown !== undefined}
+    <List items={shown} id={(p) => p.name} bind:selected label="Projects" onopen={open} hint fit>
+      {#snippet row(project)}
+        <span class="project">
+          <a href={project.url}>{project.name}</a>
+          <span class="what" title={project.what}>{project.what}</span>
+          {#if project.released !== undefined}
+            <time class="released" datetime={project.released} title="Latest release">
+              {day(Date.parse(project.released))}
+            </time>
+          {/if}
+        </span>
+      {/snippet}
+      {#snippet empty()}Nothing here yet.{/snippet}
+    </List>
+  {/if}
 </Page>
 
 <style>
   .project {
     display: grid;
-    grid-template-columns: 14ch minmax(0, 1fr);
+    grid-template-columns: 14ch minmax(0, 1fr) 7ch;
+    column-gap: var(--space-3);
+  }
+  .released {
+    color: var(--subtle);
+    text-align: right;
   }
   /* one line in a fitted list: a wrap would change the row count */
   .what {
@@ -43,7 +61,11 @@ function open(project: Project): void {
   }
   @media (max-width: 40rem) {
     .project {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .what {
+      grid-row: 2;
+      grid-column: 1 / -1;
     }
   }
 </style>

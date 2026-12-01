@@ -61,7 +61,7 @@ test("names each hand-rolled piece and design break, by file and line", async ()
     "src/web/App.svelte:5: Cantarell and DejaVu Sans Mono only, through var(--font) or var(--font-mono)",
     "src/web/lib/huge.ts:1: 401 lines: split it, or say why under the header",
     "src/web/lib/prefs.ts:2: persisted() keeps a screen's choices",
-    "src/web/lib/when.ts:2: clock() and when() format times",
+    "src/web/lib/when.ts:2: clock(), when() and day() format times",
     'src/web/lsel/tokens.css:1: a copy of tokens.css: import "@sammysul/lsel/tokens.css"',
     'tsconfig.json:1: extends "@sammysul/lsel/tsconfig.json" (or a file that does)',
   ]);

@@ -53,3 +53,19 @@ export function when(at: Moment, timeZone?: string): string {
   const part = parts(at, true, timeZone);
   return `${part("month")} ${part("day")}, ${part("hour")}:${part("minute")} ${part("dayPeriod")}`;
 }
+
+const days = new Map<string, Intl.DateTimeFormat>();
+
+/** "Nov 18". */
+export function day(at: Moment, timeZone?: string): string {
+  let format = days.get(timeZone ?? "");
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      ...(timeZone === undefined ? {} : { timeZone }),
+    });
+    days.set(timeZone ?? "", format);
+  }
+  return format.format(at);
+}

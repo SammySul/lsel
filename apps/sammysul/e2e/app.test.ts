@@ -10,33 +10,43 @@ import {
   serveBuilt,
   watchPage,
 } from "@sammysul/lsel/testing";
+import { api } from "../src/server/api.ts";
+import { fakeForgejo } from "../src/server/fakeForgejo.ts";
 
-const url = serveBuilt(join(import.meta.dir, "../dist"));
+const url = serveBuilt(join(import.meta.dir, "../dist"), api(fakeForgejo().fetch));
 
 eachBrowser((browser) => {
-  test("lists every project with its link, in lsel's look, with a quiet console", async () => {
+  test("lists every project newest release first, with its link and date, in lsel's look, with a quiet console", async () => {
     const page = await browser().newPage();
     const watch = watchPage(page);
     await page.goto(url());
     const links = page.locator('ul[aria-label="Projects"] a');
     await links.first().waitFor();
     expect(await links.allTextContents()).toEqual([
+      "qwerty",
+      "grab",
       "typ",
       "yank-wars",
       "lsel-station",
       "dajaj",
-      "grab",
-      "qwerty",
       "lsel",
     ]);
     expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
+      "https://qwerty.sammysul.com",
+      "https://grab.sammysul.com",
       "https://typ.sammysul.com",
       "https://yankwars.app",
       "https://lsel-station.sammysul.com",
       "https://dajaj.sammysul.com",
-      "https://grab.sammysul.com",
-      "https://qwerty.sammysul.com",
       "https://git.sammysul.com/SammySul/lsel",
+    ]);
+    expect(await page.locator(".released").allTextContents()).toEqual([
+      "Dec 1",
+      "Nov 29",
+      "Nov 28",
+      "Nov 27",
+      "Nov 26",
+      "Nov 25",
     ]);
     expect(await lselLook(page)).toEqual(LSEL_LOOK);
     expect(await lselLayout(page)).toEqual(LSEL_LAYOUT);
@@ -56,24 +66,24 @@ eachBrowser((browser) => {
       ),
     ).toEqual(Array(9).fill(59));
     expect(await page.locator(".what").first().getAttribute("title")).toBe(
-      "Compare fonts side by side on your own text, in your browser",
+      "An endless feed of interesting things from open sources, no algorithm",
     );
     await page.close();
   });
 
   test("j selects the next project and Enter opens it", async () => {
     const page = await browser().newPage();
-    await page.route("https://yankwars.app/**", (route) =>
-      route.fulfill({ contentType: "text/plain", body: "yank-wars" }),
+    await page.route("https://grab.sammysul.com/**", (route) =>
+      route.fulfill({ contentType: "text/plain", body: "grab" }),
     );
     await page.goto(url());
     await page.locator('ul[aria-label="Projects"]').waitFor();
     await page.keyboard.press("j");
     expect(
       await page.locator('ul[aria-label="Projects"] li[aria-current="true"] a').textContent(),
-    ).toBe("yank-wars");
+    ).toBe("grab");
     await page.keyboard.press("Enter");
-    await page.waitForURL("https://yankwars.app/");
+    await page.waitForURL("https://grab.sammysul.com/");
     await page.close();
   });
 });

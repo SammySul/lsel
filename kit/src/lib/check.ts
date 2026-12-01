@@ -30,7 +30,7 @@ const RULES: readonly Rule[] = [
   {
     in: CODE,
     pattern: /Intl\.DateTimeFormat|toLocale(Date|Time)?String\(/,
-    message: "clock() and when() format times",
+    message: "clock(), when() and day() format times",
   },
   {
     in: CODE,

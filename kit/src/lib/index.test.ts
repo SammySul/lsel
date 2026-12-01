@@ -17,6 +17,7 @@ test("the package root loads in bun test and exports exactly its API", () => {
     "begin",
     "clock",
     "count",
+    "day",
     "duration",
     "getJson",
     "go",
