@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { aicFetch, boosted } from "./aic.ts";
+import { aicFetch, related as aicRelated, boosted } from "./aic.ts";
 import { fakeMuseums } from "./fakeMuseums.ts";
-import { highlights } from "./met.ts";
+import { highlights, related as metRelated } from "./met.ts";
 import { Posts } from "./posts.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
@@ -92,4 +92,24 @@ test("without its header the Art Institute refuses, and says so", async () => {
   await expect(all(boosted(fakeMuseums().fetch, () => false))).rejects.toThrow(
     "The Art Institute of Chicago did not answer: HTTP 403",
   );
+});
+
+test("more for a Met object is its maker's other works, then its department's highlights", async () => {
+  const { fetch, asked } = fakeMuseums();
+  const url = "https://www.metmuseum.org/art/collection/search/10065";
+  const posts = await all(metRelated(fetch, { url }));
+  // Chase's portrait of Alexander is found by the search, but isn't by him; Ernesta isn't public domain
+  expect(posts.map((p) => p.title)).toEqual(["The Ring", "Hippopotamus"]);
+  expect(
+    asked.filter((u) => u.pathname.includes("/objects/")).map((u) => u.pathname.split("/").at(-1)),
+  ).toEqual(["10065", "10066", "20000", "10127", "544442"]);
+});
+
+test("more for an Art Institute work is the artist's other public-domain works, boosted or not", async () => {
+  const posts = await all(
+    aicRelated(aicFetch(fakeMuseums().fetch), { url: "https://www.artic.edu/artworks/28560" }),
+  );
+  expect(posts.map((p) => [p.title, p.url])).toEqual([
+    ["Self-Portrait", "https://www.artic.edu/artworks/80607"],
+  ]);
 });

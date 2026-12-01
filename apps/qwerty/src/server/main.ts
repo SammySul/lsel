@@ -3,19 +3,20 @@
 import { Database } from "bun:sqlite";
 import { serve } from "@sammysul/lsel/server";
 import { name } from "../../package.json";
-import { aicFetch, boosted } from "./aic.ts";
+import { aicFetch, related as aicRelated, boosted } from "./aic.ts";
 import { api } from "./api.ts";
-import { featuredPictures } from "./commons.ts";
+import { related as commonsRelated, featuredPictures } from "./commons.ts";
 import { PORT } from "./config.ts";
 import { didYouKnow } from "./dyk.ts";
 import { DAY, type Pull, refresh } from "./fetcher.ts";
-import { mostFaved } from "./inaturalist.ts";
+import { related as inaturalistRelated, mostFaved } from "./inaturalist.ts";
 import { Media } from "./media.ts";
-import { highlights } from "./met.ts";
-import { pictures } from "./nasa.ts";
+import { highlights, related as metRelated } from "./met.ts";
+import { More } from "./more.ts";
+import { related as nasaRelated, pictures } from "./nasa.ts";
 import { Posts } from "./posts.ts";
 import { polite } from "./upstream.ts";
-import { featured } from "./wikipedia.ts";
+import { featured, related as wikipediaRelated } from "./wikipedia.ts";
 
 // The working directory is the service's state directory on twelve.
 const db = new Database("qwerty.sqlite", { create: true, strict: true });
@@ -57,4 +58,14 @@ const daily = () =>
 daily();
 setInterval(daily, DAY);
 
-serve({ name, port: PORT, routes: () => api(posts, media) });
+// "more" asks through the same queues, between the daily fetch's requests
+const more = new More(posts, {
+  wikipedia: (p) => wikipediaRelated(wikimedia, p),
+  commons: (p) => commonsRelated(wikimedia, p),
+  met: (p) => metRelated(met, p),
+  aic: (p) => aicRelated(aic, p),
+  nasa: (p) => nasaRelated(nasa, p),
+  inaturalist: (p) => inaturalistRelated(inaturalist, p),
+});
+
+serve({ name, port: PORT, routes: () => api(posts, media, more) });

@@ -17,6 +17,7 @@ import type { Page } from "playwright-core";
 import { name as project } from "../package.json";
 import { api } from "../src/server/api.ts";
 import { Media } from "../src/server/media.ts";
+import { More } from "../src/server/more.ts";
 import { Posts } from "../src/server/posts.ts";
 
 // a 1×1 PNG, so every post's image really draws
@@ -53,7 +54,16 @@ for (const [i, title] of TITLES.entries()) {
     1000,
   );
 }
-const url = serveBuilt(join(import.meta.dir, "../dist"), api(posts, media));
+const none = async function* () {};
+const more = new More(posts, {
+  wikipedia: none,
+  commons: none,
+  met: none,
+  aic: none,
+  nasa: none,
+  inaturalist: none,
+});
+const url = serveBuilt(join(import.meta.dir, "../dist"), api(posts, media, more));
 
 const title = (page: Page) => page.getByRole("heading", { level: 2 }).textContent();
 

@@ -38,14 +38,14 @@ Status: decisions agreed 2026-11-29; nothing built yet.
 Only each source's own best-of picks, so the pool is small and strong.
 Checked 2026-11-29.
 
-| Source      | What                                             | Pool         | License                     | "More" follows                            |
-| ----------- | ------------------------------------------------ | ------------ | --------------------------- | ----------------------------------------- |
-| Wikipedia   | "Did you know" hooks, featured articles (Locked) | ~7k FA + DYK | CC BY-SA, credit            | links in the article's lead               |
-| Commons     | Featured pictures (Locked)                       | ~23k         | per file, CC or PD only     | the file's other featured cats            |
-| The Met     | Highlights with images (Locked)                  | 2,079        | public domain only          | same artist, then department              |
-| Art Inst.   | Boosted works (Locked)                           | 426          | public domain only          | same artist                               |
-| NASA        | Picture of the day, images only (Locked)         | ~11k         | only those credited to NASA | NASA image library, title words (Default) |
-| iNaturalist | Research grade, most faved (Locked)              | 27M+         | CC0, CC BY, CC BY-SA only   | same family                               |
+| Source      | What                                             | Pool         | License                     | "More" follows                         |
+| ----------- | ------------------------------------------------ | ------------ | --------------------------- | -------------------------------------- |
+| Wikipedia   | "Did you know" hooks, featured articles (Locked) | ~7k FA + DYK | CC BY-SA, credit            | links in the article's lead            |
+| Commons     | Featured pictures (Locked)                       | ~23k         | per file, CC or PD only     | the file's other featured cats         |
+| The Met     | Highlights with images (Locked)                  | 2,079        | public domain only          | same artist, then department           |
+| Art Inst.   | Boosted works (Locked)                           | 426          | public domain only          | same artist                            |
+| NASA        | Picture of the day, images only (Locked)         | ~11k         | only those credited to NASA | APOD search: its title, then each word |
+| iNaturalist | Research grade, most faved (Locked)              | 27M+         | CC0, CC BY, CC BY-SA only   | same family                            |
 
 Out (Locked): "On this day", trending articles, "In the news", rover photos,
 YouTube, RSS, Reddit, the museums' full collections.

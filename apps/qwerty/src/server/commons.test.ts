@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { BACKFILLED, featuredPictures } from "./commons.ts";
+import { BACKFILLED, featuredPictures, related } from "./commons.ts";
 import { fakeCommons } from "./fakeCommons.ts";
 import { Posts } from "./posts.ts";
 
@@ -17,7 +17,7 @@ test("a featured picture becomes its English description under it, credited as i
   const [first] = await all(featuredPictures(fakeCommons().fetch, kept(), NOW));
   expect(first).toEqual({
     source: "commons",
-    url: "https://commons.wikimedia.org/wiki/Greater_flamingos_in_Lake_Maharlou.jpg",
+    url: "https://commons.wikimedia.org/wiki/File:Greater_flamingos_in_Lake_Maharlou.jpg",
     title: "Greater flamingos in Lake Maharlou",
     text: "An aerial view of flamingos & their lake.",
     image:
@@ -64,4 +64,15 @@ test("a picture already kept isn't given again", async () => {
   const posts = kept();
   for (const p of await all(featuredPictures(fakeCommons().fetch, posts, NOW))) posts.add(p, 1);
   expect(await all(featuredPictures(fakeCommons().fetch, posts, NOW))).toEqual([]);
+});
+
+test("more for a picture is the others in its featured categories, subjects before makers", async () => {
+  const { fetch, asked } = fakeCommons();
+  const url = "https://commons.wikimedia.org/wiki/File:Greater_flamingos_in_Lake_Maharlou.jpg";
+  const posts = await all(related(fetch, { url }));
+  expect(posts.map((p) => p.title)).toEqual(["Old map", "Alaska peaks"]);
+  expect(asked.slice(1).map((u) => u.searchParams.get("gcmtitle"))).toEqual([
+    "Category:Featured pictures of birds",
+    "Category:Featured pictures by User:Hossein",
+  ]);
 });

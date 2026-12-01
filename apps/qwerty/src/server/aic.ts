@@ -73,3 +73,28 @@ export async function* boosted(fetch: Fetch, has: (url: string) => boolean, page
     if (n >= r.pagination.total_pages) break;
   }
 }
+
+const Artwork = v.object({ data: v.object({ artist_id: v.nullable(v.number()) }) });
+
+/** "More" for a work: the artist's other public-domain works, boosted or not. */
+export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
+  const id = url.split("/").at(-1) ?? "";
+  const work = await getJson(
+    fetch,
+    SOURCE,
+    `${API.replace(/search$/, id)}?fields=artist_id`,
+    Artwork,
+  );
+  if (work.data.artist_id === null) return;
+  const q = new URLSearchParams({
+    "query[bool][must][0][term][artist_id]": `${work.data.artist_id}`,
+    "query[bool][must][1][term][is_public_domain]": "true",
+    fields: FIELDS,
+    limit: "20",
+  });
+  const r = await getJson(fetch, SOURCE, `${API}?${q}`, Search);
+  for (const w of r.data) {
+    const p = post(w);
+    if (p !== undefined && p.url !== url) yield p;
+  }
+}

@@ -5,6 +5,7 @@ import { json, type Routes } from "@sammysul/lsel/server";
 import * as v from "valibot";
 import { type Feed, PAGE } from "../shared/types.ts";
 import type { Media } from "./media.ts";
+import type { More } from "./more.ts";
 import type { Posts } from "./posts.ts";
 
 const count = (max: number) =>
@@ -15,6 +16,7 @@ const FeedQuery = v.object({
   shown: count(10_000_000),
   since: v.optional(count(Number.MAX_SAFE_INTEGER)),
 });
+const MoreQuery = v.object({ post: count(Number.MAX_SAFE_INTEGER) });
 
 // served rather than a file in public/, so its colors follow the palette
 const MANIFEST = JSON.stringify({
@@ -28,7 +30,7 @@ const MANIFEST = JSON.stringify({
   icons: [{ src: "/favicon.svg", sizes: "any", type: "image/svg+xml" }],
 });
 
-export function api(posts: Posts, media: Media, now: () => number = Date.now): Routes {
+export function api(posts: Posts, media: Media, more: More, now: () => number = Date.now): Routes {
   return (_req, url) => {
     if (url.pathname === "/manifest.webmanifest") {
       return new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json" } });
@@ -40,6 +42,12 @@ export function api(posts: Posts, media: Media, now: () => number = Date.now): R
       if (!q.success) return json({ error: "a feed needs seed, shown and maybe since" }, 400);
       const { seed, shown, since } = q.output;
       return json({ ...posts.feed(seed, shown, PAGE, since), now: now() } satisfies Feed);
+    }
+    if (url.pathname === "/api/more") {
+      const q = v.safeParse(MoreQuery, Object.fromEntries(url.searchParams));
+      if (!q.success) return json({ error: "more needs a post" }, 400);
+      const answer = more.ask(q.output.post);
+      return answer === undefined ? json({ error: "no such post" }, 404) : json(answer);
     }
     return json({ error: "no such endpoint" }, 404);
   };

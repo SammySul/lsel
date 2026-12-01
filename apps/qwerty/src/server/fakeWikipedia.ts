@@ -47,6 +47,10 @@ export const ARCHIVES: Record<string, string> = {
 <li>... that <a href="/wiki/Edo" title="Edo">Edo</a> artist <i><b><a href="/wiki/Hokusai_sketch" title="Hokusai sketch">Hokusai</a></b></i><span class="nowrap">'s</span> wave was printed &#8220;over 5,000 times&#8221;?</li></ul></div>`,
   "Wikipedia:Did_you_know_archive/2026/October": `<ul><li>... that <b><a href="/wiki/No_picture" title="No picture">this article</a></b> has no picture?</li>
 <li>... that <b><a href="/wiki/Some_band" title="Some band">some band</a></b> has a non-free logo?</li></ul>`,
+  // a lead (section 0): its infobox and pronunciation links aren't the prose's
+  Octopus: `<div class="mw-parser-output"><table class="infobox"><tr><td><a href="/wiki/Mollusca" title="Mollusca">Mollusca</a></td></tr></table>
+<p>An <b>octopus</b> (<span class="rt-commentedText"><a href="/wiki/Help:IPA/English" title="Help:IPA/English">/ˈɒktəpəs/</a></span>) inspired <a href="/wiki/Hokusai_sketch" class="mw-redirect" title="Hokusai sketch">Hokusai</a> and <a href="/wiki/Some_band" title="Some band">some band</a>.<sup class="reference"><a href="#cite_note-1">[1]</a></sup>
+</p><p>See <a href="/wiki/Edo" title="Edo">Edo</a>, <a href="/wiki/No_picture" title="No picture">no picture</a> and <a href="/wiki/Hokusai_sketch" title="Hokusai sketch">Hokusai</a> again.</p></div>`,
 };
 
 const json = (body: unknown) =>
@@ -87,7 +91,13 @@ export function fakeWikipedia(): { fetch: Fetch; asked: string[] } {
     }
     const titles = (q.get("titles") ?? "").split("|");
     if (q.get("prop") === "extracts|pageimages") {
-      const pages = titles.map((title, i) => ({ pageid: i + 1, ns: 0, title, ...ARTICLES[title] }));
+      const pages = titles.map((t, i) => {
+        const title = (q.get("redirects") && REDIRECTS[t]) || t;
+        const a = ARTICLES[title];
+        return a === undefined
+          ? { ns: 0, title, missing: true }
+          : { pageid: i + 1, ns: 0, title, ...a };
+      });
       return json({ batchcomplete: true, query: { pages } });
     }
     if (q.get("prop") === "pageimages") {

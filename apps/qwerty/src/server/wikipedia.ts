@@ -82,23 +82,21 @@ export async function freeImages(fetch: Fetch, files: readonly string[]) {
   return found;
 }
 
-/** The featured articles not yet kept (`has`), as posts. */
-export async function* featured(fetch: Fetch, has: (url: string) => boolean) {
-  const list = await getJson(
-    fetch,
-    SOURCE,
-    query({ action: "parse", page: "Wikipedia:Featured_articles", prop: "links" }),
-    Links,
-  );
-  const titles = list.parse.links
-    .filter((l) => l.ns === 0 && !has(pageUrl(l.title)))
-    .map((l) => l.title);
+/** Articles as posts, in the order named: each one's intro under its free lead image; redirects followed. */
+export async function* articles(fetch: Fetch, titles: readonly string[]) {
   for (const run of chunks(titles, 20)) {
     const params = { action: "query", prop: "extracts|pageimages", titles: run.join("|") };
     const r = await getJson(
       fetch,
       SOURCE,
-      query({ ...params, exintro: "1", explaintext: "1", exlimit: "20", piprop: "name" }),
+      query({
+        ...params,
+        redirects: "1",
+        exintro: "1",
+        explaintext: "1",
+        exlimit: "20",
+        piprop: "name",
+      }),
       Pages,
     );
     const pages = r.query.pages.filter((p) => p.extract && p.pageimage);
@@ -120,4 +118,45 @@ export async function* featured(fetch: Fetch, has: (url: string) => boolean) {
       } satisfies NewPost;
     }
   }
+}
+
+/** The featured articles not yet kept (`has`), as posts. */
+export async function* featured(fetch: Fetch, has: (url: string) => boolean) {
+  const list = await getJson(
+    fetch,
+    SOURCE,
+    query({ action: "parse", page: "Wikipedia:Featured_articles", prop: "links" }),
+    Links,
+  );
+  yield* articles(
+    fetch,
+    list.parse.links.filter((l) => l.ns === 0 && !has(pageUrl(l.title))).map((l) => l.title),
+  );
+}
+
+const Lead = v.object({ parse: v.object({ text: v.string() }) });
+// links followed for one "more": enough that a few have free images
+const LEAD_LINKS = 20;
+
+/** The articles a lead's paragraphs link to, in order: no other namespaces, no anchors. */
+export const leadLinks = (html: string) => [
+  ...new Set(
+    [...html.matchAll(/<p>([\s\S]*?)<\/p>/g)].flatMap(([, p = ""]) =>
+      [...p.matchAll(/href="\/wiki\/([^"#:]+)"/g)].map(([, t = ""]) =>
+        decodeURIComponent(t).replaceAll("_", " "),
+      ),
+    ),
+  ),
+];
+
+/** "More" for an article: those its lead links to. */
+export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
+  const title = decodeURIComponent(url.replace(/^.*\/wiki\//, ""));
+  const lead = await getJson(
+    fetch,
+    SOURCE,
+    query({ action: "parse", page: title, prop: "text", section: "0" }),
+    Lead,
+  );
+  yield* articles(fetch, leadLinks(lead.parse.text).slice(0, LEAD_LINKS));
 }

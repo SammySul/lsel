@@ -37,6 +37,17 @@ export class Posts {
     return r.changes === 1;
   }
 
+  get(id: number): Post | undefined {
+    return this.#byIds([id])[0];
+  }
+
+  byUrl(url: string): Post | undefined {
+    return (
+      (this.#db.query(`SELECT ${COLUMNS} FROM post WHERE url = ?`).get(url) as Post | null) ??
+      undefined
+    );
+  }
+
   has(url: string): boolean {
     return this.#db.query("SELECT 1 FROM post WHERE url = ?").get(url) !== null;
   }

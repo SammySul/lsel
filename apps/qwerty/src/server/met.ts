@@ -17,6 +17,7 @@ const Thing = v.object({
   primaryImageSmall: v.string(),
   objectURL: v.string(),
   title: v.string(),
+  department: v.string(),
   artistDisplayName: v.string(),
   artistDisplayBio: v.string(),
   culture: v.string(),
@@ -32,7 +33,9 @@ export const facts = (fields: readonly string[]) =>
     .map((f) => (/[.!?]$/.test(f) ? f : `${f}.`))
     .join(" ");
 
-export function post(t: v.InferOutput<typeof Thing>): NewPost | undefined {
+type Thing = v.InferOutput<typeof Thing>;
+
+export function post(t: Thing): NewPost | undefined {
   if (!t.isPublicDomain || t.primaryImageSmall === "" || t.title === "") return undefined;
   const maker = t.artistDisplayName || t.culture;
   const bio = t.artistDisplayName && t.artistDisplayBio ? ` (${t.artistDisplayBio})` : "";
@@ -70,4 +73,40 @@ export async function* highlights(fetch: Fetch, kept: Kept, page = PAGE) {
     if (p !== undefined) yield p;
     kept.markDone(key);
   }
+}
+
+const Departments = v.object({
+  departments: v.array(v.object({ departmentId: v.number(), displayName: v.string() })),
+});
+// objects asked about per "more": at a second each, enough for a few public-domain ones
+const ASK = 12;
+
+/** "More" for an object: others by its maker (or culture), then its department's highlights. */
+export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
+  const id = Number(url.split("/").at(-1));
+  const thing = await getJsonIfFound(fetch, SOURCE, `${API}/v1/objects/${id}`, Thing);
+  if (thing === undefined) return;
+  const search = async (q: Record<string, string>) => {
+    const params = new URLSearchParams({ hasImages: "true", limit: `${ASK}`, ...q });
+    const r = await getJson(fetch, SOURCE, `${API}/v1.1/search?${params}`, Search);
+    return (r.objectIDs ?? []).filter((other) => other !== id);
+  };
+  const ask = async function* (ids: readonly number[], keep: (t: Thing) => boolean) {
+    for (const other of ids) {
+      const t = await getJsonIfFound(fetch, SOURCE, `${API}/v1/objects/${other}`, Thing);
+      const p = t !== undefined && keep(t) ? post(t) : undefined;
+      if (p !== undefined) yield p;
+    }
+  };
+  const maker = thing.artistDisplayName || thing.culture;
+  if (maker !== "") {
+    // the search matches the name anywhere in an object's text; the maker must be it
+    const ids = await search({ artistOrCulture: "true", q: maker });
+    yield* ask(ids, (t) => (t.artistDisplayName || t.culture) === maker);
+  }
+  const departments = await getJson(fetch, SOURCE, `${API}/v1/departments`, Departments);
+  const department = departments.departments.find((d) => d.displayName === thing.department);
+  if (department === undefined) return;
+  const q = { departmentId: `${department.departmentId}`, isHighlight: "true", q: "*" };
+  yield* ask(await search(q), () => true);
 }

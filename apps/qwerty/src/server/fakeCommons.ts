@@ -10,6 +10,8 @@ interface FakePicture {
   description?: string | Record<string, string>;
   artist?: string;
   license: string;
+  /** Its featured categories besides the one all share, as Commons lists them (hidden). */
+  featured?: string[];
 }
 
 // newest first, as the category is asked for
@@ -24,11 +26,13 @@ export const PICTURES: Record<string, FakePicture> = {
     },
     artist: '<a href="//commons.wikimedia.org/wiki/User:Hossein">Hossein pourakbarian</a>',
     license: "CC BY-SA 4.0",
+    featured: ["Featured pictures by User:Hossein", "Featured pictures of birds"],
   },
   "File:Alaska peaks.jpg": {
     added: "2026-11-20T10:00:00Z",
     description: "Alaska, Chugach mountains",
     license: "CC0",
+    featured: ["Featured pictures by User:Hossein"],
   },
   "File:Saalkirche Wülflingen.jpg": {
     added: "2026-11-10T10:00:00Z",
@@ -41,6 +45,7 @@ export const PICTURES: Record<string, FakePicture> = {
     mediatype: "VIDEO",
     description: "A rocket launch",
     license: "CC BY 4.0",
+    featured: ["Featured pictures of birds"],
   },
   "File:Old map.png": {
     added: "2026-09-01T10:00:00Z",
@@ -49,6 +54,7 @@ export const PICTURES: Record<string, FakePicture> = {
     description: "A map of the Edo period",
     artist: "Unknown cartographer",
     license: "Public domain",
+    featured: ["Featured pictures of birds"],
   },
   "File:Logo.svg": {
     added: "2026-08-01T10:00:00Z",
@@ -83,7 +89,7 @@ const page = (title: string, p: FakePicture) => {
         thumbwidth: 1280,
         thumbheight: 719,
         url: `https://upload.wikimedia.org/wikipedia/commons/1/1c/${file}`,
-        descriptionurl: `https://commons.wikimedia.org/wiki/${file}`,
+        descriptionurl: `https://commons.wikimedia.org/wiki/${encodeURI(`File:${file}`)}`,
         mediatype: p.mediatype ?? "BITMAP",
         extmetadata,
       },
@@ -91,24 +97,43 @@ const page = (title: string, p: FakePicture) => {
   };
 };
 
-/** Two files an answer, so a test sees the continuation; counts every request. */
+/** Two files an answer from the big category, so a test sees the continuation, as many as asked from the others; counts every request. */
 export function fakeCommons(): { fetch: Fetch; asked: URL[] } {
   const asked: URL[] = [];
   const fetch: Fetch = async (input) => {
     const url = new URL(input);
     asked.push(url);
     const q = url.searchParams;
-    if (url.hostname !== "commons.wikimedia.org" || q.get("generator") !== "categorymembers") {
+    if (url.hostname !== "commons.wikimedia.org") {
       return new Response("unknown fake request", { status: 404 });
     }
+    if (q.get("prop") === "categories") {
+      const title = (q.get("titles") ?? "").replaceAll("_", " ");
+      const cats = [
+        "Featured pictures on Wikimedia Commons",
+        "Featured pictures on Wikipedia, Persian",
+        ...(PICTURES[title]?.featured ?? []),
+      ];
+      const categories = cats.map((c) => ({ ns: 14, title: `Category:${c}`, hidden: true }));
+      return json({ batchcomplete: true, query: { pages: [{ ns: 6, title, categories }] } });
+    }
+    const category = (q.get("gcmtitle") ?? "").replace(/^Category:/, "").replaceAll("_", " ");
     const end = q.get("gcmend");
-    const all = Object.entries(PICTURES).filter(([, p]) => end === null || p.added >= end);
+    const all = Object.entries(PICTURES).filter(
+      ([, p]) =>
+        (category === "Featured pictures on Wikimedia Commons" || p.featured?.includes(category)) &&
+        (end === null || p.added >= end),
+    );
     const from = Number(q.get("gcmcontinue") ?? 0);
-    const run = all.slice(from, from + 2);
-    const more = from + 2 < all.length;
+    const size =
+      category === "Featured pictures on Wikimedia Commons" ? 2 : Number(q.get("gcmlimit"));
+    const run = all.slice(from, from + size);
+    const more = from + size < all.length;
     return json({
       batchcomplete: true,
-      ...(more ? { continue: { gcmcontinue: String(from + 2), continue: "gcmcontinue||" } } : {}),
+      ...(more
+        ? { continue: { gcmcontinue: String(from + size), continue: "gcmcontinue||" } }
+        : {}),
       ...(run.length === 0 ? {} : { query: { pages: run.map(([t, p]) => page(t, p)) } }),
     });
   };

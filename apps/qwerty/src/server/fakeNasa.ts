@@ -74,6 +74,13 @@ export const APOD = [
     ["Credit", "Credit: Arsen R. Hajian (USNO), Yervant Terzian (Cornell)"],
   ),
   article(
+    "apod-2026-february-7-crescent-enceladus",
+    "APOD: 2026 February 7 &#8211; Crescent Enceladus",
+    image("2026/february/crescent_enceladus.jpg"),
+    "<strong>Explanation:</strong> Enceladus is a crescent in this view from Cassini.",
+    ["Credit:", "Cassini Imaging Team, SSI, JPL, ESA, NASA"],
+  ),
+  article(
     "apod-2026-october-16-chasing-the-international-space-station",
     "APOD: 2026 October 16 – Chasing the International Space Station",
     video("2026/october/CRS35-Holland30s1080p.mp4"),
@@ -109,6 +116,17 @@ export function fakeNasa(): { fetch: Fetch; asked: URL[] } {
     const url = new URL(input);
     asked.push(url);
     const q = url.searchParams;
+    const search = q.get("search");
+    if (search !== null) {
+      // WordPress finds posts with every word in their title or content
+      const words = search.toLowerCase().split(/\s+/);
+      const found = APOD.toReversed().filter((a) =>
+        words.every((w) => `${a.title.rendered} ${a.content.rendered}`.toLowerCase().includes(w)),
+      );
+      return new Response(JSON.stringify(found.slice(0, Number(q.get("per_page") ?? 10))), {
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     const per = Number(q.get("per_page") ?? 10);
     const page = Number(q.get("page") ?? 1);
     const all = q.get("order") === "asc" ? APOD : APOD.toReversed();

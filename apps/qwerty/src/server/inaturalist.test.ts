@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { fakeInaturalist } from "./fakeInaturalist.ts";
-import { mostFaved } from "./inaturalist.ts";
+import { mostFaved, related } from "./inaturalist.ts";
 import { Posts } from "./posts.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
@@ -58,4 +58,17 @@ test("it asks no deeper than its last page, where iNaturalist's paging ends", as
   const { fetch, asked } = fakeInaturalist();
   await all(mostFaved(fetch, kept(), 1, 3));
   expect(asked.filter((u) => u.pathname === "/v2/observations").length).toBe(3);
+});
+
+test("more for an observation is its family's most faved, one per species, not its own", async () => {
+  const { fetch } = fakeInaturalist();
+  const url = "https://www.inaturalist.org/observations/202565126";
+  const posts = await all(related(fetch, { url }));
+  expect(posts.map((p) => [p.title, p.url, p.text])).toEqual([
+    [
+      "Leaf Case Moth",
+      "https://www.inaturalist.org/observations/46807752",
+      "Hyalarcta huebneri is a moth of the family Psychidae.",
+    ],
+  ]);
 });

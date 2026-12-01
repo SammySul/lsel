@@ -3,11 +3,13 @@ import { expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Feed, Source } from "../shared/types.ts";
+import { type Feed, type More as MoreAnswer, SOURCES, type Source } from "../shared/types.ts";
 import { api } from "./api.ts";
 import { fakeWikipedia } from "./fakeWikipedia.ts";
 import { Media } from "./media.ts";
+import { More, type Related } from "./more.ts";
 import { type NewPost, Posts } from "./posts.ts";
+import { UpstreamError } from "./upstream.ts";
 
 const post = (n: number, source: Source = "wikipedia"): NewPost => ({
   source,
@@ -19,7 +21,9 @@ const post = (n: number, source: Source = "wikipedia"): NewPost => ({
   license: "CC BY-SA 4.0",
 });
 
-function setup(n: number) {
+const nothing: Related = async function* () {};
+
+function setup(n: number, wikipedia: Related = nothing) {
   const db = new Database(":memory:", { strict: true });
   const posts = new Posts(db);
   const media = new Media(
@@ -28,7 +32,9 @@ function setup(n: number) {
     new Map([["upload.wikimedia.org", fakeWikipedia().fetch]]),
   );
   for (let i = 1; i <= n; i++) posts.add(post(i), i * 1000);
-  const routes = api(posts, media, () => 42_000);
+  const related = { ...Object.fromEntries(SOURCES.map((s) => [s, nothing])), wikipedia };
+  const more = new More(posts, related as Record<Source, Related>, () => 42_000);
+  const routes = api(posts, media, more, () => 42_000);
   const ask = async (path: string) => {
     const url = new URL(`http://qwerty.test${path}`);
     const res = await routes(new Request(url), url);
@@ -39,7 +45,19 @@ function setup(n: number) {
     const res = await ask(`/api/feed?${query}`);
     return { status: res.status, body: (await res.json()) as Feed };
   };
-  return { posts, get, ask };
+  const askMore = async (query: string) => {
+    const res = await ask(`/api/more?${query}`);
+    return { status: res.status, body: (await res.json()) as MoreAnswer };
+  };
+  /** Asks again, as the page does, until nothing is pending. */
+  const settled = async (id: number) => {
+    for (;;) {
+      const { body } = await askMore(`post=${id}`);
+      if (!body.pending) return body;
+      await Bun.sleep(1);
+    }
+  };
+  return { posts, get, ask, askMore, settled };
 }
 
 test("pages of a shuffle go on where the last stopped, and never repeat", async () => {
@@ -107,4 +125,61 @@ test("a feed without a proper seed or offset is refused", async () => {
   expect((await get("seed=short&shown=0")).status).toBe(400);
   expect((await get("seed=abcdefgh&shown=-1")).status).toBe(400);
   expect((await get("seed=abcdefgh")).status).toBe(400);
+});
+
+test("more hands out what has arrived, then the rest; related posts are kept like any other", async () => {
+  let release = () => {};
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  const { askMore, settled, posts } = setup(1, async function* () {
+    yield post(2);
+    await gate;
+    yield post(3);
+  });
+  // the first ask starts the asking
+  expect((await askMore("post=1")).body).toEqual({ posts: [], pending: true });
+  await Bun.sleep(1);
+  const first = await askMore("post=1");
+  expect(first.body).toEqual({ posts: [{ id: 2, ...post(2) }], pending: true });
+  release();
+  expect((await settled(1)).posts.map((p) => p.title)).toEqual(["Thing 2", "Thing 3"]);
+  expect(posts.has(post(3).url)).toBe(true);
+});
+
+test("more stops at five, leaves out the post itself and repeats, and asks the source once", async () => {
+  let asked = 0;
+  const { settled } = setup(1, async function* () {
+    asked++;
+    for (const n of [1, 2, 2, 3, 4, 5, 6, 7, 8]) yield post(n);
+  });
+  const { posts } = await settled(1);
+  expect(posts.map((p) => p.title)).toEqual([
+    "Thing 2",
+    "Thing 3",
+    "Thing 4",
+    "Thing 5",
+    "Thing 6",
+  ]);
+  await settled(1);
+  expect(asked).toBe(1);
+});
+
+test("a source failing mid-way leaves what arrived, and says what went wrong", async () => {
+  const { settled } = setup(1, async function* () {
+    yield post(2);
+    throw new UpstreamError("Wikipedia", "unavailable", "HTTP 503");
+  });
+  expect(await settled(1)).toEqual({
+    posts: [{ id: 2, ...post(2) }],
+    pending: false,
+    error: "Wikipedia did not answer: HTTP 503",
+  });
+});
+
+test("more for an unknown post is a 404, without a post a 400", async () => {
+  const { askMore } = setup(1);
+  expect((await askMore("post=99")).status).toBe(404);
+  expect((await askMore("post=x")).status).toBe(400);
+  expect((await askMore("")).status).toBe(400);
 });

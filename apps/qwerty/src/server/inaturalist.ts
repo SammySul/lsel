@@ -65,33 +65,79 @@ export function post(o: Observation, summary: string): NewPost | undefined {
   };
 }
 
+/** Research-grade observations with an open photo, most faved first. */
+const faved = (fetch: Fetch, extra: Record<string, string>) => {
+  const q = new URLSearchParams({
+    quality_grade: "research",
+    photos: "true",
+    photo_license: Object.keys(OPEN).join(","),
+    order_by: "votes",
+    order: "desc",
+    fields: OBSERVATION_FIELDS,
+    ...extra,
+  });
+  return getJson(fetch, SOURCE, `${API}/observations?${q}`, Observations);
+};
+
+/** Each taxon's Wikipedia summary, into `summaries`, asking only for those not in it yet. */
+async function summarize(fetch: Fetch, summaries: Map<number, string>, taxa: readonly number[]) {
+  const unknown = [...new Set(taxa)].filter((id) => !summaries.has(id));
+  for (const ids of chunks(unknown, TAXA)) {
+    const q = new URLSearchParams({ fields: "(id:!t,wikipedia_summary:!t)" });
+    const t = await getJson(fetch, SOURCE, `${API}/taxa/${ids.join(",")}?${q}`, Taxa);
+    for (const taxon of t.results) summaries.set(taxon.id, taxon.wikipedia_summary ?? "");
+  }
+}
+
 /** The top 10,000 by faves, read whole each day as faves keep coming; an observation is asked about once, kept or not. */
 export async function* mostFaved(fetch: Fetch, kept: Kept, page = PAGE, pages = PAGES) {
   const summaries = new Map<number, string>();
   for (let n = 1; n <= pages; n++) {
-    const q = new URLSearchParams({
-      quality_grade: "research",
-      photos: "true",
-      photo_license: Object.keys(OPEN).join(","),
-      order_by: "votes",
-      order: "desc",
-      per_page: `${page}`,
-      page: `${n}`,
-      fields: OBSERVATION_FIELDS,
-    });
-    const r = await getJson(fetch, SOURCE, `${API}/observations?${q}`, Observations);
+    const r = await faved(fetch, { per_page: `${page}`, page: `${n}` });
     const fresh = r.results.filter((o) => !kept.done(`inaturalist:${o.id}`));
-    const unknown = [...new Set(fresh.map((o) => o.taxon.id))].filter((id) => !summaries.has(id));
-    for (const ids of chunks(unknown, TAXA)) {
-      const q = new URLSearchParams({ fields: "(id:!t,wikipedia_summary:!t)" });
-      const t = await getJson(fetch, SOURCE, `${API}/taxa/${ids.join(",")}?${q}`, Taxa);
-      for (const taxon of t.results) summaries.set(taxon.id, taxon.wikipedia_summary ?? "");
-    }
+    await summarize(
+      fetch,
+      summaries,
+      fresh.map((o) => o.taxon.id),
+    );
     for (const o of fresh) {
       const p = post(o, summaries.get(o.taxon.id) ?? "");
       if (p !== undefined) yield p;
       kept.markDone(`inaturalist:${o.id}`);
     }
     if (r.results.length < page) break;
+  }
+}
+
+const Taxon = v.object({ results: v.array(v.object({ taxon: v.object({ id: v.number() }) })) });
+const Ancestors = v.object({
+  results: v.array(
+    v.object({ ancestors: v.optional(v.array(v.object({ id: v.number(), rank: v.string() }))) }),
+  ),
+});
+
+/** "More" for an observation: its family's most faved, one per species, its own species left out. */
+export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
+  const id = url.split("/").at(-1) ?? "";
+  const q = new URLSearchParams({ id, fields: "(taxon:(id:!t))" });
+  const obs = await getJson(fetch, SOURCE, `${API}/observations?${q}`, Taxon);
+  const taxon = obs.results[0]?.taxon.id;
+  if (taxon === undefined) return;
+  const fields = new URLSearchParams({ fields: "(ancestors:(id:!t,rank:!t))" });
+  const t = await getJson(fetch, SOURCE, `${API}/taxa/${taxon}?${fields}`, Ancestors);
+  const family = t.results[0]?.ancestors?.find((a) => a.rank === "family");
+  if (family === undefined) return;
+  const r = await faved(fetch, { taxon_id: `${family.id}`, per_page: `${TAXA}` });
+  const seen = new Set([taxon]);
+  const others = r.results.filter((o) => !seen.has(o.taxon.id) && seen.add(o.taxon.id));
+  const summaries = new Map<number, string>();
+  await summarize(
+    fetch,
+    summaries,
+    others.map((o) => o.taxon.id),
+  );
+  for (const o of others) {
+    const p = post(o, summaries.get(o.taxon.id) ?? "");
+    if (p !== undefined) yield p;
   }
 }

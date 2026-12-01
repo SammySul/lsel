@@ -30,6 +30,14 @@ export interface Post {
   readonly license: string;
 }
 
+/** Posts related to one, asked of its source on demand; the page asks again while `pending`. */
+export interface More {
+  readonly posts: readonly Post[];
+  readonly pending: boolean;
+  /** The source failed: what it said, for the screen. */
+  readonly error?: string;
+}
+
 export interface Feed {
   /** Posts added since the reader's last visit, newest first; only when the request names `since`. */
   readonly fresh: readonly Post[];

@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { fakeNasa } from "./fakeNasa.ts";
-import { BACKFILLED, pictures } from "./nasa.ts";
+import { BACKFILLED, pictures, related, titleWords } from "./nasa.ts";
 import { Posts } from "./posts.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
@@ -31,6 +31,16 @@ test("only still images credited to NASA, with no copyright anywhere in the cred
       image:
         "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/1999/july/hawaii_sts26.jpg?w=982&h=575&fit=clip",
       credit: "STS-26 Crew, NASA",
+      license: "Public domain",
+    },
+    {
+      source: "nasa",
+      url: "https://science.nasa.gov/image-article/apod-2026-february-7-crescent-enceladus/",
+      title: "Crescent Enceladus",
+      text: "Enceladus is a crescent in this view from Cassini.",
+      image:
+        "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/february/crescent_enceladus.jpg?w=982&h=575&fit=clip",
+      credit: "Cassini Imaging Team, SSI, JPL, ESA, NASA",
       license: "Public domain",
     },
     {
@@ -65,4 +75,21 @@ test("a first run cut short reads everything again next time", async () => {
   await run.next();
   await run.return(undefined);
   expect(posts.done(BACKFILLED)).toBe(false);
+});
+
+test("a title's words to search alone are its longer, less common ones, longest first, ties in order", () => {
+  expect(titleWords("Milky Way over Easter Island")).toEqual(["Easter", "Island", "Milky"]);
+});
+
+test("more for a picture is APOD's search for its title, then for each of its words", async () => {
+  const { fetch, asked } = fakeNasa();
+  const url =
+    "https://science.nasa.gov/image-article/apod-2026-november-5-enceladus-in-silhouette/";
+  const posts = await all(related(fetch, { url, title: "Enceladus in Silhouette" }));
+  expect(posts.map((p) => p.title)).toEqual(["Crescent Enceladus"]);
+  expect(asked.map((u) => u.searchParams.get("search"))).toEqual([
+    "Enceladus in Silhouette",
+    "Silhouette",
+    "Enceladus",
+  ]);
 });

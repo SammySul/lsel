@@ -85,3 +85,41 @@ export async function* pictures(fetch: Fetch, kept: Kept, page = PAGE) {
   }
   if (full) kept.markDone(BACKFILLED);
 }
+
+const Found = v.array(Envelope.entries.body.item);
+// words too common to find a picture by
+const COMMON = new Set([
+  "with",
+  "from",
+  "over",
+  "into",
+  "near",
+  "after",
+  "before",
+  "through",
+  "their",
+  "this",
+  "that",
+]);
+
+/** A title's words worth searching for alone, longest first. */
+export const titleWords = (title: string) =>
+  [...new Set(title.split(/[^\p{L}\p{N}]+/u))]
+    .filter((w) => w.length >= 4 && !COMMON.has(w.toLowerCase()))
+    .sort((a, b) => b.length - a.length);
+
+/** "More" for a picture: APOD's search for its whole title, then each of its words. */
+export async function* related(fetch: Fetch, { url, title }: Pick<NewPost, "url" | "title">) {
+  for (const search of [title, ...titleWords(title)]) {
+    const q = new URLSearchParams({
+      categories: CATEGORY,
+      search,
+      per_page: "10",
+      _fields: "link,title,content",
+    });
+    for (const a of await getJson(fetch, SOURCE, `${API}?${q}`, Found)) {
+      const p = post(a);
+      if (p !== undefined && p.url !== url) yield p;
+    }
+  }
+}

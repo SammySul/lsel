@@ -72,26 +72,31 @@ export function post(page: Page): NewPost | undefined {
   };
 }
 
+// what a post needs of each file a categorymembers query lists
+const PICTURE_PARAMS = {
+  action: "query",
+  format: "json",
+  formatversion: "2",
+  generator: "categorymembers",
+  gcmtype: "file",
+  gcmsort: "timestamp",
+  gcmdir: "desc",
+  prop: "imageinfo",
+  iiprop: "url|extmetadata|mediatype",
+  iiurlwidth: "1280",
+  iiextmetadatafilter: "ObjectName|ImageDescription|Artist|LicenseShortName",
+  iiextmetadatamultilang: "1",
+};
+
 /** Newest first: every featured picture until the first full read is done, then those of the last RECENT_DAYS. */
 export async function* featuredPictures(fetch: Fetch, kept: Kept, now: Date) {
   const full = !kept.done(BACKFILLED);
   const since = new Date(now.getTime() - RECENT_DAYS * 24 * 60 * 60 * 1000);
   const params: Record<string, string> = {
-    action: "query",
-    format: "json",
-    formatversion: "2",
-    generator: "categorymembers",
+    ...PICTURE_PARAMS,
     gcmtitle: CATEGORY,
-    gcmtype: "file",
-    gcmsort: "timestamp",
-    gcmdir: "desc",
     gcmlimit: "50",
     ...(full ? {} : { gcmend: since.toISOString() }),
-    prop: "imageinfo",
-    iiprop: "url|extmetadata|mediatype",
-    iiurlwidth: "1280",
-    iiextmetadatafilter: "ObjectName|ImageDescription|Artist|LicenseShortName",
-    iiextmetadatamultilang: "1",
   };
   let more: Record<string, string> = {};
   for (;;) {
@@ -109,4 +114,35 @@ export async function* featuredPictures(fetch: Fetch, kept: Kept, now: Date) {
     more = r.continue;
   }
   if (full) kept.markDone(BACKFILLED);
+}
+
+const Categories = v.object({
+  query: v.object({
+    pages: v.array(v.object({ categories: v.optional(v.array(v.object({ title: v.string() }))) })),
+  }),
+});
+// pictures asked per category for one "more"
+const PER_CATEGORY = "10";
+
+/** "More" for a picture: the newest others in its featured categories, by subject ("of") before by maker ("by"). */
+export async function* related(fetch: Fetch, { url }: Pick<NewPost, "url">) {
+  const file = decodeURIComponent(url.replace(/^.*\/wiki\//, ""));
+  const q = { action: "query", format: "json", formatversion: "2", prop: "categories" };
+  const r = await getJson(
+    fetch,
+    SOURCE,
+    `${API}?${new URLSearchParams({ ...q, titles: file, clshow: "hidden", cllimit: "max" })}`,
+    Categories,
+  );
+  const cats = (r.query.pages[0]?.categories ?? []).map((c) => c.title);
+  const of = cats.filter((c) => c.startsWith("Category:Featured pictures of "));
+  const by = cats.filter((c) => c.startsWith("Category:Featured pictures by "));
+  for (const gcmtitle of [...of, ...by]) {
+    const params = { ...PICTURE_PARAMS, gcmtitle, gcmlimit: PER_CATEGORY };
+    const members = await getJson(fetch, SOURCE, `${API}?${new URLSearchParams(params)}`, Batch);
+    for (const page of members.query?.pages ?? []) {
+      const p = post(page);
+      if (p !== undefined && p.url !== url) yield p;
+    }
+  }
 }

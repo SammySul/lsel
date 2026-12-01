@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { fakeWikipedia } from "./fakeWikipedia.ts";
 import { refresh } from "./fetcher.ts";
 import { Posts } from "./posts.ts";
-import { featured } from "./wikipedia.ts";
+import { featured, related } from "./wikipedia.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
   const out: T[] = [];
@@ -69,4 +69,17 @@ test("a source that fails is logged, and the others still fetch", async () => {
   ).toEqual({
     wikipedia: 0,
   });
+});
+
+test("more for an article is what its lead's prose links to, in order, redirects followed, once each", async () => {
+  const { fetch, asked } = fakeWikipedia();
+  const posts = await all(related(fetch, { url: "https://en.wikipedia.org/wiki/Octopus" }));
+  const titles = asked
+    .map((u) => new URL(u).searchParams)
+    .filter((q) => q.get("prop") === "extracts|pageimages");
+  expect(titles.map((q) => q.get("titles"))).toEqual(["Hokusai sketch|Some band|Edo|No picture"]);
+  // Some band's logo isn't free, Edo isn't there, No picture has none
+  expect(posts.map((p) => [p.title, p.url])).toEqual([
+    ["Hokusai", "https://en.wikipedia.org/wiki/Hokusai"],
+  ]);
 });
