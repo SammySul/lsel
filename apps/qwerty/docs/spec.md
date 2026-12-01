@@ -38,14 +38,14 @@ Status: decisions agreed 2026-11-29; nothing built yet.
 Only each source's own best-of picks, so the pool is small and strong.
 Checked 2026-11-29.
 
-| Source      | What                                             | Pool         | License                        | "More" follows                            |
-| ----------- | ------------------------------------------------ | ------------ | ------------------------------ | ----------------------------------------- |
-| Wikipedia   | "Did you know" hooks, featured articles (Locked) | ~7k FA + DYK | CC BY-SA, credit               | links in the article's lead               |
-| Commons     | Featured pictures (Locked)                       | ~23k         | per file, CC or PD only        | the file's other featured cats            |
-| The Met     | Highlights with images (Locked)                  | 2,079        | public domain only             | same artist, then department              |
-| Art Inst.   | Boosted works (Locked)                           | 426          | public domain only             | same artist                               |
-| NASA        | Picture of the day, images only (Locked)         | ~11k         | only those with no `copyright` | NASA image library, title words (Default) |
-| iNaturalist | Research grade, most faved (Locked)              | 27M+         | CC0, CC BY, CC BY-SA only      | same family                               |
+| Source      | What                                             | Pool         | License                     | "More" follows                            |
+| ----------- | ------------------------------------------------ | ------------ | --------------------------- | ----------------------------------------- |
+| Wikipedia   | "Did you know" hooks, featured articles (Locked) | ~7k FA + DYK | CC BY-SA, credit            | links in the article's lead               |
+| Commons     | Featured pictures (Locked)                       | ~23k         | per file, CC or PD only     | the file's other featured cats            |
+| The Met     | Highlights with images (Locked)                  | 2,079        | public domain only          | same artist, then department              |
+| Art Inst.   | Boosted works (Locked)                           | 426          | public domain only          | same artist                               |
+| NASA        | Picture of the day, images only (Locked)         | ~11k         | only those credited to NASA | NASA image library, title words (Default) |
+| iNaturalist | Research grade, most faved (Locked)              | 27M+         | CC0, CC BY, CC BY-SA only   | same family                               |
 
 Out (Locked): "On this day", trending articles, "In the news", rover photos,
 YouTube, RSS, Reddit, the museums' full collections.
@@ -59,6 +59,17 @@ Traps found while checking:
   request sends `AIC-User-Agent`, its image server too (a 403). Its
   `description` is CC BY 4.0, the rest CC0; 229 boosted works are public
   domain.
+- APOD's own API (`api.nasa.gov/planetary/apod`) answers every date with a
+  placeholder since the archive moved to science.nasa.gov (WordPress): read
+  its `wp/v2/image-article?categories=22766` with `_envelope` for the page
+  count. The migrated credits hide "Copyright" inside the text and name lone
+  photographers; APOD says only NASA's images are public domain, so only
+  credits naming NASA are kept (about a third).
+- iNaturalist pages no deeper than the 10,000th result: that is the pool,
+  read whole each day. The text is the species' Wikipedia summary from
+  `v2/taxa`; a first photo may be non-commercial, so the first open one is
+  used. About 1 in 10 photos is a GIF, some 17 MB animations: GIFs are
+  left out.
 - Wikipedia's REST `page/summary` gives a lead extract and lead image per
   article: the shape of most Wikipedia and iNaturalist (taxon) posts.
 - "Did you know" has no API: hooks come from the "Recent additions" archive

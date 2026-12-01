@@ -9,8 +9,10 @@ import { featuredPictures } from "./commons.ts";
 import { PORT } from "./config.ts";
 import { didYouKnow } from "./dyk.ts";
 import { DAY, type Pull, refresh } from "./fetcher.ts";
+import { mostFaved } from "./inaturalist.ts";
 import { Media } from "./media.ts";
 import { highlights } from "./met.ts";
+import { pictures } from "./nasa.ts";
 import { Posts } from "./posts.ts";
 import { polite } from "./upstream.ts";
 import { featured } from "./wikipedia.ts";
@@ -24,6 +26,10 @@ const wikimedia = polite(fetch, 350);
 const met = polite(fetch, 1000);
 // the Art Institute names no limit, and a daily run is three requests
 const aic = aicFetch(polite(fetch, 100));
+// NASA Science's WordPress takes about 10 s a page anyway
+const nasa = polite(fetch, 1000);
+// iNaturalist asks for about one request a second
+const inaturalist = polite(fetch, 1000);
 const media = new Media(
   db,
   "media",
@@ -32,6 +38,8 @@ const media = new Media(
     ["thumb.wikimedia.org", wikimedia],
     ["images.metmuseum.org", met],
     ["www.artic.edu", aic],
+    ["assets.science.nasa.gov", nasa],
+    ["inaturalist-open-data.s3.amazonaws.com", inaturalist],
   ]),
 );
 
@@ -41,6 +49,8 @@ const pulls: Record<string, Pull> = {
   commons: (kept) => featuredPictures(wikimedia, kept, new Date()),
   met: (kept) => highlights(met, kept),
   aic: (kept) => boosted(aic, (url) => kept.has(url)),
+  nasa: (kept) => pictures(nasa, kept),
+  inaturalist: (kept) => mostFaved(inaturalist, kept),
 };
 const daily = () =>
   refresh(posts, pulls, Date.now).then((added) => console.log("fetched", JSON.stringify(added)));
