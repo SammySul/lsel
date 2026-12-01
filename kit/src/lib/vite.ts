@@ -1,4 +1,4 @@
-// Every app's Vite plugins: lselSvelte() compiles its components, lselFonts() preloads the kit's fonts from the page's head.
+// Every app's Vite plugins: lselSvelte() compiles its components, lselFonts() inlines the title face and preloads the rest from the page's head.
 
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -16,6 +16,12 @@ export function lselFonts(): Plugin {
   return {
     name: "lsel-fonts",
     apply: "build",
+    // the app's name can't miss start()'s wait and show in a fallback face: 13 KB, so it comes inside the CSS
+    config: () => ({
+      build: {
+        assetsInlineLimit: (file: string) => (file.endsWith("mrrobot.woff2") ? true : undefined),
+      },
+    }),
     transformIndexHtml: {
       order: "post",
       handler: (_html, ctx) =>

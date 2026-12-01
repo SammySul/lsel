@@ -101,7 +101,7 @@ Layout) and checked: `lselLayout()` in every app's browser tests fails on a
 page that scrolls at 1280×800 or 390×844, or on anything that moves by itself.
 What it found everywhere was the kit's: fonts swapping in after the first
 paint (now `font-display: optional` and `start()`, which mounts once they
-are in, capped at 1.5 s, with `lselFonts()` preloading them from the page's head: over the tunnel each takes about a second, and a font that misses the wait is not used for that page view), `Status` and an empty `List` taking no height
+are in, capped at 1.5 s, with `lselFonts()` preloading them from the page's head: over the tunnel each takes about a second, and a font that misses the wait is not used for that page view, so MrRobot, the one face whose fallback looks broken, comes inlined in the CSS), `Status` and an empty `List` taking no height
 until they had something to say, and `List` drawn at ten rows before it
 fitted. A move the user caused (a key, a click) is allowed; Chromium marks
 those. _Rejected:_ checking only for scrolling (the jumps were the complaint),

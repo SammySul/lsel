@@ -121,6 +121,23 @@ eachBrowser((browser, name) => {
     expect(await problems()).toEqual([]);
   });
 
+  test("the app's name is set in MrRobot even when no font file arrives: the face comes inside the CSS", async () => {
+    const page = await browser().newPage();
+    await page.route("**/*.woff2", (route) => route.abort());
+    await page.goto(url());
+    await mounted(page);
+    const faces = await page.evaluate(() =>
+      [...document.fonts].map((f) => `${f.family} ${f.status}`).sort(),
+    );
+    expect(faces).toEqual([
+      "Cantarell error",
+      "Cantarell error",
+      "DejaVu Sans Mono error",
+      "DejaVu Sans Mono error",
+      "MrRobot loaded",
+    ]);
+  });
+
   test("K folds the key hints away and back, and the page remembers it", async () => {
     const { page, problems } = await open();
     const hints = page.locator(".top .hints");

@@ -3,9 +3,9 @@
 import { isAbsolute, join, resolve, sep } from "node:path";
 import * as v from "valibot";
 
-// blob: images are the page's own: Picture shows a download it streamed itself
+// blob: images are the page's own (Picture streams them itself); the data: font is the title face, inlined by lselFonts()
 const CSP =
-  "default-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "default-src 'self'; img-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Content-Security-Policy": CSP,

@@ -34,10 +34,36 @@ export function browsers(): string[] {
   return names;
 }
 
-export function launch(name: string): Promise<Browser> {
+/** Every page's sound goes to a gain of zero: headless Firefox and WebKit play it aloud, and neither has a mute switch. */
+function silence(): void {
+  const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "destination")?.get;
+  if (real === undefined) return;
+  const silent = new WeakMap<BaseAudioContext, GainNode>();
+  Object.defineProperty(BaseAudioContext.prototype, "destination", {
+    get(this: BaseAudioContext) {
+      let gain = silent.get(this);
+      if (gain === undefined) {
+        gain = new GainNode(this, { gain: 0 });
+        gain.connect(real.call(this));
+        silent.set(this, gain);
+      }
+      return gain;
+    },
+  });
+}
+
+export async function launch(name: string): Promise<Browser> {
   const type = TYPES[name];
   if (type === undefined) throw new Error(`unknown browser ${name}`);
-  return type.launch({ headless: true });
+  const browser = await type.launch({ headless: true });
+  // newPage opens its context through newContext, so this covers both
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await open(options);
+    await context.addInitScript(silence);
+    return context;
+  };
+  return browser;
 }
 
 /** A describe block per browser in browsers(), the browser launched once for it; `browser()` returns it. */

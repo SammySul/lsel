@@ -103,7 +103,9 @@ every app's browser tests, at 1280×800 and 390×844 (`LAYOUT_SIZES`).
   `--space-3`, sections with the page's gap; prose that would wrap on a phone
   is cut short instead.
 - `tokens.css` does its part: fonts load with `font-display: optional` (a late
-  font would move every line it sets).
+  font would move every line it sets). A face that misses the first paint
+  stays a fallback for that page view, so `lselFonts()` inlines MrRobot, whose
+  fallback looks broken.
 
 ## Elements
 
