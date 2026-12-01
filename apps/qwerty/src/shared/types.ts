@@ -3,7 +3,16 @@
 /** Posts of the shuffle per answer; a shorter answer means the shuffle is done. */
 export const PAGE = 10;
 
-export const SOURCES = ["wikipedia", "commons", "met", "aic", "nasa", "inaturalist"] as const;
+export const SOURCES = [
+  "wikipedia",
+  "commons",
+  "met",
+  "aic",
+  "cma",
+  "nasa",
+  "earth",
+  "inaturalist",
+] as const;
 export type Source = (typeof SOURCES)[number];
 
 /** Each source as the credit line names it, and the license of its words where they aren't public domain. */
@@ -12,7 +21,9 @@ export const SOURCE_NAMES: Readonly<Record<Source, { name: string; text?: string
   commons: { name: "Wikimedia Commons", text: "CC BY-SA 4.0" },
   met: { name: "The Met" },
   aic: { name: "Art Institute of Chicago", text: "CC BY 4.0" },
+  cma: { name: "The Cleveland Museum of Art" },
   nasa: { name: "NASA APOD" },
+  earth: { name: "NASA Earth Observatory" },
   inaturalist: { name: "iNaturalist", text: "text from Wikipedia, CC BY-SA 4.0" },
 };
 

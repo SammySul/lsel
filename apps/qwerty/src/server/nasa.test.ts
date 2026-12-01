@@ -1,8 +1,9 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { fakeNasa } from "./fakeNasa.ts";
-import { BACKFILLED, pictures, related, stillThere, titleWords } from "./nasa.ts";
+import { BACKFILLED, pictures, related, stillThere } from "./nasa.ts";
 import { Posts } from "./posts.ts";
+import { titleWords } from "./science.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
   const out: T[] = [];

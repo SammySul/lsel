@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { fakeWikipedia } from "./fakeWikipedia.ts";
 import { refresh } from "./fetcher.ts";
 import { Posts } from "./posts.ts";
-import { featured, related, stillThere } from "./wikipedia.ts";
+import { boldLinks, featured, related, stillThere, unusual } from "./wikipedia.ts";
 
 const all = async <T>(xs: AsyncIterable<T>) => {
   const out: T[] = [];
@@ -91,4 +91,45 @@ test("an article is still there under its own title with a free lead image; a mo
   expect([...(await stillThere(fakeWikipedia().fetch, urls))]).toEqual([
     "https://en.wikipedia.org/wiki/Octopus",
   ]);
+});
+
+test("an unusual-articles section's entries are its bold links, not the links in their quips or other namespaces", () => {
+  expect(
+    boldLinks(
+      "| '''[[Bacon ice cream]]'''\n| The [[ice cream|world's]] greatest.\n| {{icon|GA}} '''[[Balut (food)|Balut]]'''\n| '''[[Talk:Talk]]'''\n| '''[[:Category:Cats]]'''\n| '''[[Bacon ice cream]]'''",
+    ),
+  ).toEqual(["Bacon ice cream", "Balut (food)"]);
+});
+
+test("the unusual articles are every section's entries with a free lead image, those kept skipped", async () => {
+  const { fetch, asked } = fakeWikipedia();
+  expect(await all(unusual(fetch, () => false))).toEqual([
+    {
+      source: "wikipedia",
+      url: "https://en.wikipedia.org/wiki/Octopus",
+      title: "Octopus",
+      text: "An octopus is a soft-bodied, eight-limbed mollusc of the order Octopoda.",
+      image:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Octopus2.jpg/1280px-Octopus2.jpg",
+      credit: "Albert Kok",
+      license: "CC BY-SA 3.0",
+    },
+    {
+      source: "wikipedia",
+      url: "https://en.wikipedia.org/wiki/Hokusai",
+      title: "Hokusai",
+      text: "Katsushika Hokusai was a Japanese ukiyo-e artist of the Edo period.",
+      image:
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Hokusai_as_an_old_man.jpg/1280px-Hokusai_as_an_old_man.jpg",
+      credit: "Unknown",
+      license: "Public domain",
+    },
+  ]);
+  expect(asked.map((u) => new URL(u).searchParams.get("titles"))).toContain(
+    "Octopus|Hokusai sketch|No picture",
+  );
+  const later = await all(
+    unusual(fakeWikipedia().fetch, (url) => url === "https://en.wikipedia.org/wiki/Octopus"),
+  );
+  expect(later.map((p) => p.title)).toEqual(["Hokusai"]);
 });

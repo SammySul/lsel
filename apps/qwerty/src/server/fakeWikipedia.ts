@@ -53,6 +53,34 @@ export const ARCHIVES: Record<string, string> = {
 </p><p>See <a href="/wiki/Edo" title="Edo">Edo</a>, <a href="/wiki/No_picture" title="No picture">no picture</a> and <a href="/wiki/Hokusai_sketch" title="Hokusai sketch">Hokusai</a> again.</p></div>`,
 };
 
+// the unusual articles' sections, as their wikitext writes them: each entry bold in a table, its quip after
+export const UNUSUAL: Record<string, string> = {
+  "Wikipedia:Unusual articles/Food": `==Food==
+[[File:Biáng.svg|thumb|150px|Think this character is threatening? See [[Octopus|this]].]]
+{| class="wikitable"
+|-
+| width="30%" | '''[[Octopus]]'''
+| width="70%" | Three hearts, and the [[Mollusca|mollusc]] has blue blood.
+|-
+| {{icon|GA}} '''[[Hokusai sketch|Hokusai]]'''
+| A wave printed over 5,000 times.
+|-
+| '''[[No picture]]'''
+| Not even one.
+|}`,
+  "Wikipedia:Unusual articles/Other pages": `{| class="wikitable"
+|-
+| '''[[Talk:Talk]]'''
+| The talk page of talk.
+|-
+| '''[[:Category:Cats]]'''
+| A category.
+|-
+| '''[[Octopus]]'''
+| Listed twice.
+|}`,
+};
+
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
 
@@ -82,6 +110,12 @@ export function fakeWikipedia(): { fetch: Fetch; asked: string[] } {
       }
       return json({ parse: { title: q.get("page"), pageid: 2, text: html } });
     }
+    if (q.get("action") === "parse" && q.get("prop") === "wikitext") {
+      const wikitext = UNUSUAL[q.get("page") ?? ""];
+      return wikitext === undefined
+        ? json({ error: { code: "missingtitle", info: "The page you specified doesn't exist." } })
+        : json({ parse: { title: q.get("page"), pageid: 3, wikitext } });
+    }
     if (q.get("action") === "parse") {
       const links = [
         ...Object.keys(ARTICLES).map((title) => ({ ns: 0, title, exists: true })),
@@ -90,6 +124,14 @@ export function fakeWikipedia(): { fetch: Fetch; asked: string[] } {
       return json({ parse: { title: "Wikipedia:Featured articles", pageid: 1, links } });
     }
     const titles = (q.get("titles") ?? "").split("|");
+    if (q.get("prop") === "templates") {
+      // the sections it pulls in; a template from another namespace isn't asked for
+      const templates = Object.keys(UNUSUAL).map((title) => ({ ns: 4, title }));
+      return json({
+        batchcomplete: true,
+        query: { pages: [{ pageid: 4, ns: 4, title: titles[0], templates }] },
+      });
+    }
     if (q.get("prop") === "extracts|pageimages") {
       const pages = titles.map((t, i) => {
         const title = (q.get("redirects") && REDIRECTS[t]) || t;

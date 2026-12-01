@@ -1,4 +1,4 @@
-// Wikipedia's featured articles as posts: each article's intro, under its lead image when that image is free on Commons.
+// Wikipedia's featured and unusual articles as posts: each article's intro, under its lead image when that image is free on Commons.
 
 import * as v from "valibot";
 import { plain } from "./html.ts";
@@ -131,6 +131,58 @@ export async function* featured(fetch: Fetch, has: (url: string) => boolean) {
   yield* articles(
     fetch,
     list.parse.links.filter((l) => l.ns === 0 && !has(pageUrl(l.title))).map((l) => l.title),
+  );
+}
+
+const Transcluded = v.object({
+  query: v.object({
+    pages: v.array(v.object({ templates: v.optional(v.array(v.object({ title: v.string() }))) })),
+  }),
+});
+const Wikitext = v.object({ parse: v.object({ wikitext: v.string() }) });
+const UNUSUAL = "Wikipedia:Unusual articles";
+
+/** The articles a list's tables name in bold, its entries; links to other namespaces left out. */
+export const boldLinks = (wikitext: string) => [
+  ...new Set(
+    [...wikitext.matchAll(/'''\[\[([^\]|#]+)/g)]
+      .map(([, t = ""]) => t.trim())
+      .filter(
+        (t) => !/^:|^(Special|Talk|Category|File|Wikipedia|Portal|Template|Help|User):/.test(t),
+      ),
+  ),
+];
+
+/** The unusual articles not yet kept, as posts: the entries of every section the list pulls in. */
+export async function* unusual(fetch: Fetch, has: (url: string) => boolean) {
+  const list = await getJson(
+    fetch,
+    SOURCE,
+    query({
+      action: "query",
+      prop: "templates",
+      titles: UNUSUAL,
+      tlnamespace: "4",
+      tllimit: "max",
+    }),
+    Transcluded,
+  );
+  const sections = (list.query.pages[0]?.templates ?? [])
+    .map((t) => t.title)
+    .filter((t) => t.startsWith(`${UNUSUAL}/`));
+  const titles = new Set<string>();
+  for (const page of sections) {
+    const r = await getJson(
+      fetch,
+      SOURCE,
+      query({ action: "parse", page, prop: "wikitext" }),
+      Wikitext,
+    );
+    for (const t of boldLinks(r.parse.wikitext)) titles.add(t);
+  }
+  yield* articles(
+    fetch,
+    [...titles].filter((t) => !has(pageUrl(t))),
   );
 }
 

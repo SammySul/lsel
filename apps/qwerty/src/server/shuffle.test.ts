@@ -38,3 +38,18 @@ test("a seed always deals the same order, and another seed another", () => {
   expect(deal(posts, "abcdefgh")).toEqual([2, 4, 5, 7, 1, 6, 3]);
   expect(deal(posts, "zyxwvuts")).toEqual([2, 4, 5, 7, 3, 6, 1]);
 });
+
+test("Cleveland takes the museums' turn and the Earth Observatory NASA's, so no new turn moves a reader's place", () => {
+  const turnOf = (s: Source) =>
+    s === "met" || s === "aic" || s === "cma" ? "museum" : s === "earth" ? "nasa" : s;
+  const mixed: { id: number; source: Source }[] = [
+    { id: 1, source: "wikipedia" },
+    { id: 2, source: "cma" },
+    { id: 3, source: "earth" },
+    { id: 4, source: "aic" },
+    { id: 5, source: "nasa" },
+  ];
+  expect(
+    deal(mixed, "abcdefgh").map((id) => turnOf(mixed.find((p) => p.id === id)?.source ?? "met")),
+  ).toEqual(["wikipedia", "museum", "nasa", "museum", "nasa"]);
+});

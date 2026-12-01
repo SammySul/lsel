@@ -2,12 +2,12 @@
 
 import type { Source } from "../shared/types.ts";
 
-// The two museums share a turn: their pools are small and alike.
+// Alike sources share a turn: the museums, and NASA's two. A new turn would move every reader's place in their shuffle.
 const TURNS: readonly (readonly Source[])[] = [
   ["wikipedia"],
   ["commons"],
-  ["met", "aic"],
-  ["nasa"],
+  ["met", "aic", "cma"],
+  ["nasa", "earth"],
   ["inaturalist"],
 ];
 

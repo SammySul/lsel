@@ -79,6 +79,8 @@ const more = new More(posts, {
   met: none,
   aic: none,
   nasa: none,
+  cma: none,
+  earth: none,
   inaturalist: none,
 });
 const url = serveBuilt(join(import.meta.dir, "../dist"), api(posts, media, more));

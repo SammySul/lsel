@@ -1,4 +1,4 @@
-// A stand-in for NASA Science's WordPress API over APOD, its page markup trimmed from real pages (checked Dec 1, 2026), for tests only.
+// A stand-in for NASA Science's WordPress API over APOD and the Earth Observatory, its page markup trimmed from real pages (checked Dec 1, 2026), for tests only.
 
 import type { Fetch } from "./upstream.ts";
 
@@ -109,6 +109,63 @@ export const APOD = [
   ),
 ];
 
+const eoImage = (path: string) =>
+  `<div id="" class="hds-media hds-module wp-block-image"><div class="margin-left-auto margin-right-auto nasa-block-align-wide"><div class="hds-media-wrapper margin-left-auto margin-right-auto"><figure class="hds-media-inner hds-cover-wrapper hds-media-ratio-fit "><a href="https://assets.science.nasa.gov/content/dam/science/esd/eo/images/iotd/${path}" target="_blank" rel="noopener noreferrer"><img fetchpriority="high" decoding="async" width="1440" height="1199" src="https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/images/iotd/${path}?w=1440&amp;h=1199&amp;fit=clip" class="attachment-2048x2048 size-2048x2048" alt="" /></a></figure><figcaption class="hds-caption padding-y-2"><div class="hds-caption-text p-sm margin-0">A caption under the image.</div><div class="hds-credits">NASA Earth Observatory</div></figcaption></div></div></div>`;
+const eoVideo = (path: string) =>
+  `<div id="" class="hds-media hds-module wp-block-video"><figure class="hds-media-inner"><video controls src="https://assets.science.nasa.gov/content/dam/science/esd/eo/images/iotd/${path}"></video></figure></div>`;
+const paragraph = (html: string) => `<p class="wp-block-paragraph">${html}</p>\n\n\n\n`;
+// the site's own navigation comes first in every page, with no image in it
+const NAV = `<div id="" class="hds-module hds-module-full alignfull wp-block-nasa-blocks-secondary-navigation"><nav class="usa-breadcrumb" aria-label="Breadcrumbs"><a href="https://science.nasa.gov/earth/earth-observatory">Earth Observatory</a></nav></div>`;
+
+const story = (slug: string, title: string, media: string, paragraphs: readonly string[]) => ({
+  link: `https://science.nasa.gov/earth/earth-observatory/${slug}/`,
+  title: { rendered: title },
+  content: {
+    rendered: `${NAV} ${media}\n\n\n${paragraphs.map(paragraph).join("")}<div class="hds-featured-file-list"><h2 class="heading-22"> Downloads </h2></div>`,
+  },
+});
+
+/** Oldest first, as the backfill asks for them. */
+export const EARTH = [
+  story(
+    "georgias-pecan-belt",
+    "Georgia&#8217;s Pecan Belt",
+    eoImage("2026/georgias-pecan-belt/georgiapecans_oli_20261023.jpg"),
+    [
+      "From the star of its namesake pie, the pecan hangs from the branches of <em>Carya illinoinensis</em>.",
+      "<em>Pecan orchards share the landscape with fields of peanuts.</em>",
+      'The <a href="https://science.nasa.gov/mission/landsat/oli/">OLI</a> on Landsat 8 captured this image.',
+      '<em>NASA Earth Observatory images by Lauren Dauphin, using Landsat data from the <a href="http://earthexplorer.usgs.gov/" rel="noopener">U.S. Geological Survey</a>. Story by Kathryn Hansen.</em>',
+    ],
+  ),
+  story(
+    "alpenglow-bathes-himalayas-in-gold",
+    "Alpenglow Bathes Himalayas in Gold",
+    eoImage("2026/alpenglow/iss075e267074.jpg"),
+    [
+      "An astronaut photographed the peaks at sunset.",
+      "<em>Astronaut photograph ISS075-E-267074&nbsp;was acquired on November 13, 2026, with an iPhone 17 Pro Max. It is provided by the ISS Crew Earth Observations Facility. Caption by Sara Schmidt.</em>",
+    ],
+  ),
+  story(
+    "el-nino-rains-paint-the-atacama",
+    "El Niño Rains Paint the Atacama",
+    eoImage("2026/atacama/atacamabloom_oli_20260914.jpg"),
+    [
+      "Parts of the Atacama Desert turned red-purple.",
+      "<em>NASA Earth Observatory images by Michala Garrison, using Landsat data from the U.S. Geological Survey. Photos by Matías Pérez-Evens, Universidad Católica de Valparaíso. Story by Adam Voiland.</em>",
+    ],
+  ),
+  story("a-port-from-above", "A Port From Above", eoImage("2026/port/port_wv3_20260101.jpg"), [
+    "Ships crowd a harbor.",
+    "<em>NASA Earth Observatory image by Wanmei Liang, using data &copy; 2026 Maxar Technologies. Story by Emily Cassidy.</em>",
+  ]),
+  story("a-storm-in-motion", "A Storm in Motion", eoVideo("2026/storm/storm.mp4"), [
+    "Clouds swirl over the Pacific.",
+    "<em>NASA Earth Observatory video by Lauren Dauphin. Story by Adam Voiland.</em>",
+  ]),
+];
+
 /** Counts every request; answers in `_envelope`'s shape, a page past the end as WordPress does. */
 export function fakeNasa(): { fetch: Fetch; asked: URL[] } {
   const asked: URL[] = [];
@@ -116,9 +173,11 @@ export function fakeNasa(): { fetch: Fetch; asked: URL[] } {
     const url = new URL(input);
     asked.push(url);
     const q = url.searchParams;
+    // APOD is the image-article type; the Earth Observatory is plain posts
+    const pages = url.pathname.endsWith("/posts") ? EARTH : APOD;
     const slugs = q.get("slug")?.split(",");
     if (slugs !== undefined) {
-      const found = APOD.filter((a) => slugs.some((s) => a.link.endsWith(`/${s}/`)));
+      const found = pages.filter((a) => slugs.some((s) => a.link.endsWith(`/${s}/`)));
       return new Response(JSON.stringify(found), {
         headers: { "Content-Type": "application/json" },
       });
@@ -127,26 +186,28 @@ export function fakeNasa(): { fetch: Fetch; asked: URL[] } {
     if (search !== null) {
       // WordPress finds posts with every word in their title or content
       const words = search.toLowerCase().split(/\s+/);
-      const found = APOD.toReversed().filter((a) =>
-        words.every((w) => `${a.title.rendered} ${a.content.rendered}`.toLowerCase().includes(w)),
-      );
+      const found = pages
+        .toReversed()
+        .filter((a) =>
+          words.every((w) => `${a.title.rendered} ${a.content.rendered}`.toLowerCase().includes(w)),
+        );
       return new Response(JSON.stringify(found.slice(0, Number(q.get("per_page") ?? 10))), {
         headers: { "Content-Type": "application/json" },
       });
     }
     const per = Number(q.get("per_page") ?? 10);
     const page = Number(q.get("page") ?? 1);
-    const all = q.get("order") === "asc" ? APOD : APOD.toReversed();
-    const pages = Math.ceil(all.length / per);
+    const all = q.get("order") === "asc" ? pages : pages.toReversed();
+    const last = Math.ceil(all.length / per);
     const body =
-      page > pages
+      page > last
         ? { code: "rest_post_invalid_page_number", data: { status: 400 } }
         : all.slice((page - 1) * per, page * per);
     return new Response(
       JSON.stringify({
         body,
-        status: page > pages ? 400 : 200,
-        headers: { "X-WP-Total": all.length, "X-WP-TotalPages": pages, Allow: "GET" },
+        status: page > last ? 400 : 200,
+        headers: { "X-WP-Total": all.length, "X-WP-TotalPages": last, Allow: "GET" },
       }),
       { headers: { "Content-Type": "application/json" } },
     );
