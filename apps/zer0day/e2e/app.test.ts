@@ -1,0 +1,659 @@
+// The built game in real browsers on the real server: `bun run build` first; BROWSERS=chromium,firefox,webkit picks.
+
+import { expect, test } from "bun:test";
+import { join } from "node:path";
+import {
+  eachBrowser,
+  LSEL_LAYOUT,
+  LSEL_LOOK,
+  lselLayout,
+  lselLook,
+  serveBuilt,
+  watchPage,
+} from "@sammysul/lsel/testing";
+import type { Page } from "playwright-core";
+import { toDocument } from "../src/save/document.ts";
+import { openSaves } from "../src/server/saves.ts";
+import { syncRoutes } from "../src/server/sync.ts";
+import { newGame } from "../src/sim/state.ts";
+
+const TIMEOUT = 30_000;
+const address = serveBuilt(join(import.meta.dir, "../dist"), syncRoutes(openSaves(":memory:")));
+
+type AudioSpy = { contexts: AudioContext[]; shots: number[]; calls: string[] };
+
+/** Records the game's audio calls: a context with no audio device (the CI runner) stays suspended, so tests assert those. */
+function spyOnAudio(): void {
+  const spy: AudioSpy = { contexts: [], shots: [], calls: [] };
+  Object.assign(window, { audioSpy: spy });
+  const Real = window.AudioContext;
+  window.AudioContext = class extends Real {
+    constructor(options?: AudioContextOptions) {
+      super(options);
+      spy.contexts.push(this);
+    }
+  };
+  for (const method of ["resume", "suspend"] as const) {
+    const real = AudioContext.prototype[method];
+    AudioContext.prototype[method] = function () {
+      spy.calls.push(method);
+      return real.call(this);
+    };
+  }
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    if (!this.loop) spy.shots.push(Math.round((this.buffer?.duration ?? 0) * 1000));
+    start.apply(this, args);
+  };
+}
+
+/** What the page has done with audio so far. */
+function audio(page: Page) {
+  return page.evaluate(() => {
+    const { contexts, shots, calls } = (window as unknown as { audioSpy: AudioSpy }).audioSpy;
+    return { contexts: contexts.length, shots, calls: [...calls] };
+  });
+}
+
+/** The page's name, once start() has mounted the game. */
+const mounted = (page: Page) => page.getByRole("heading", { level: 1 }).waitFor();
+
+/** Opens the game with its clock stopped, so a test moves time by exact amounts. `query` can fix the seed. */
+async function open(page: Page, query = ""): Promise<() => Promise<string[]>> {
+  const watch = watchPage(page);
+  await page.addInitScript(spyOnAudio);
+  await page.clock.install({ time: 0 });
+  await page.goto(address() + query);
+  await mounted(page);
+  await page.evaluate(() => document.fonts.ready);
+  await page.clock.pauseAt(60_000);
+  return () => watch.take();
+}
+
+/** The scene's lines of text, once it has measured its box and drawn. */
+async function scene(page: Page): Promise<string[]> {
+  // the scene sizes its screen from a ResizeObserver, which may land after the first frames; polled from here, as the page's clock is stopped
+  for (let i = 0; i < 50; i++) {
+    const lines = await page
+      .locator(".scene pre > div")
+      .evaluateAll((rows) => rows.map((row) => row.textContent ?? ""));
+    if (lines.some((line) => line.trim() !== "")) return lines;
+    await Bun.sleep(50);
+  }
+  throw new Error("the scene drew nothing");
+}
+
+/** The texts of these places on the page, with whitespace collapsed. */
+async function texts(page: Page, ...selectors: string[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const selector of selectors) {
+    for (const text of await page.locator(selector).allTextContents()) {
+      out.push(text.replace(/\s+/g, " ").trim());
+    }
+  }
+  return out;
+}
+
+const seconds = (page: Page, s: number) => page.clock.fastForward(s * 1000);
+
+/** A saved game, at the stopped clock's start, with these coin and what Build-out needs to build Lockers I. */
+function holdReady(coin: number): string {
+  const state = newGame(7);
+  state.items = { coin, chips: 15, water: 10 };
+  state.xp = { buildout: 60 };
+  return JSON.stringify(toDocument(state, 0));
+}
+
+/** Where each top bar button and count sits. */
+const topBar = (page: Page) =>
+  page
+    .locator("main header button, .stock li")
+    .evaluateAll((all) =>
+      all.map((e) => [e.getBoundingClientRect().x, e.getBoundingClientRect().y]),
+    );
+
+eachBrowser((browser) => {
+  test(
+    "the page is in lsel's look under the strict CSP, with a quiet console",
+    async () => {
+      const page = await browser().newPage();
+      const problems = await open(page);
+      expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe("zer0day");
+      expect(await lselLook(page)).toEqual(LSEL_LOOK);
+      expect(await lselLayout(page)).toEqual(LSEL_LAYOUT);
+      expect(await problems()).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "Enter puts Ana on the e-waste dump: an e-waste every 3 s, level 2 after 12, and x stops her",
+    async () => {
+      const page = await browser().newPage();
+      const problems = await open(page);
+      const read = () =>
+        texts(page, ".stock li >> nth=1", "section > header", ".facts span >> nth=0", ".crew");
+      const idle = "Ana Petrov everything +3% › idle";
+      const scavenging = "Ana Petrov everything +3% › Scavenging";
+      expect(await texts(page, "nav button")).toEqual([
+        "1 Scavenging 1",
+        "5 Cleaning 1",
+        "7 Build-out 1",
+        "m Map 1",
+      ]);
+      expect(await read()).toEqual(["E-waste 0", "Scavenging Lv 1", "xp 0 / 60", idle]);
+
+      await page.keyboard.press("Enter");
+      await page.clock.fastForward(2800);
+      expect(await read()).toEqual(["E-waste 0", "Scavenging Lv 1", "xp 0 / 60", scavenging]);
+      await page.clock.fastForward(200);
+      expect(await read()).toEqual(["E-waste 1", "Scavenging Lv 1", "xp 5 / 60", scavenging]);
+      await page.clock.fastForward(33_000);
+      expect(await read()).toEqual(["E-waste 12", "Scavenging Lv 2", "xp 60 / 126", scavenging]);
+
+      await page.keyboard.press("x");
+      await page.clock.fastForward(6000);
+      expect(await read()).toEqual(["E-waste 12", "Scavenging Lv 2", "xp 60 / 126", idle]);
+      expect(await problems()).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "the top bar holds still on a phone while a count grows from 0 to 500 and the lockers fills",
+    async () => {
+      const page = await browser().newPage({ viewport: { width: 390, height: 844 } });
+      const problems = await open(page);
+      const first = await topBar(page);
+      expect(first.length).toBe(8);
+      await page.keyboard.press("Enter");
+      await seconds(page, 3);
+      expect(await texts(page, ".stock li")).toEqual([
+        "Coin 0",
+        "E-waste 1",
+        "Runoff 0",
+        "Meals 0",
+      ]);
+      expect(await topBar(page)).toEqual(first);
+
+      await seconds(page, 33);
+      expect(await texts(page, ".stock li")).toEqual([
+        "Coin 0",
+        "E-waste 12",
+        "Runoff 0",
+        "Meals 0",
+      ]);
+      expect(await topBar(page)).toEqual(first);
+      // a gap this long is caught up on behind a progress bar, with no timer to wait on
+      await seconds(page, 2 * 60 * 60);
+      await page.locator(".stock li", { hasText: "full" }).waitFor();
+      expect(await texts(page, ".stock li")).toEqual([
+        "Coin 0",
+        "E-waste 500 full",
+        "Runoff 0",
+        "Meals 0",
+      ]);
+      expect(await topBar(page)).toEqual(first);
+      expect(await problems()).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "the top bar holds still on a phone as Lockers I is built, and sits the same with 999,999 coin",
+    async () => {
+      const opened = async (coin: number) => {
+        const page = await browser().newPage({ viewport: { width: 390, height: 844 } });
+        await page.addInitScript(
+          (save) => localStorage.setItem("zer0day.save", save),
+          holdReady(coin),
+        );
+        const problems = await open(page, "#/buildout");
+        return { page, problems };
+      };
+      const { page, problems } = await opened(5);
+      const hold = page.locator("section li", {
+        has: page.locator(".line >> nth=0", { hasText: /^Lockers I(?!I)/ }),
+      });
+      const rest = [
+        "Parts 0",
+        "Meals 0",
+        "Implants 0",
+        "Stash kits 0",
+        "Relay kits 0",
+        "Fiber 0",
+        "Drives 0",
+      ];
+      expect(await texts(page, ".stock li")).toEqual(["Coin 5", "Chips 15", "Water 10", ...rest]);
+      const first = await topBar(page);
+      expect(first.length).toBe(14);
+
+      await hold.getByRole("button", { name: /Assign/ }).click();
+      await seconds(page, 10 * 60);
+      await page.getByRole("progressbar").waitFor({ state: "detached" });
+      expect([await hold.count(), await texts(page, ".stock li", ".crew")]).toEqual([
+        0,
+        ["Coin 5", "Chips 0", "Water 0", ...rest, "Ana Petrov everything +3% › idle"],
+      ]);
+      expect(await topBar(page)).toEqual(first);
+
+      const { page: rich, problems: richProblems } = await opened(999_999);
+      expect(await texts(rich, ".stock li")).toEqual([
+        "Coin 999,999",
+        "Chips 15",
+        "Water 10",
+        ...rest,
+      ]);
+      expect([await topBar(rich), await problems(), await richProblems()]).toEqual([first, [], []]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "e-waste is cleaned until it runs out, Bunks are built from chips and water, and Ines joins",
+    async () => {
+      const page = await browser().newPage({ viewport: { width: 1280, height: 800 } });
+      const problems = await open(page);
+      const key = (k: string) => page.keyboard.press(k);
+      const selected = async () => (await texts(page, "li[aria-current=true]"))[0] ?? "";
+
+      // enough e-waste and runoff for 20 chips and 10 water
+      await key("Enter");
+      await seconds(page, 130);
+      await key("x");
+      await key("j");
+      await key("Enter");
+      await seconds(page, 70);
+      await key("x");
+
+      // cleaning stops by itself when the e-waste is gone, and says what it waits for
+      await key("5");
+      await key("Enter");
+      await seconds(page, 120);
+      expect(await selected()).toMatch(
+        /^Chips 4\.0 s 2 e-waste → 1 chip .*Ana Petrov, waiting for [12] e-waste Stop x/,
+      );
+      await key("x");
+      await key("j");
+      await key("Enter");
+      await seconds(page, 60);
+      expect(await selected()).toMatch(/Ana Petrov, waiting for [12] runoff Stop x/);
+      await key("x");
+
+      // the project is paid for at once and shows in the scene while it is built
+      await key("7");
+      expect(await selected()).toBe(
+        "Bunks I 10:00 20 chips, 10 water Built once. One more job at a time, and a new crew member to work it. Stopping keeps the progress. Assign Ana Petrov Enter",
+      );
+      await key("Enter");
+      await seconds(page, 300);
+      const scene = page.getByRole("img");
+      expect([
+        await selected(),
+        await page
+          .locator("li[aria-current=true] [role=progressbar]")
+          .getAttribute("aria-valuenow"),
+        await scene.getAttribute("aria-label"),
+      ]).toEqual([
+        "Bunks I 10:00 20 chips, 10 water Built once. One more job at a time, and a new crew member to work it. Stopping keeps the progress. Ana Petrov Stop x",
+        "52",
+        "The floor plan. Bunks I is being built.",
+      ]);
+
+      // finished while watching: the room, the recruit and the level are announced and sounded
+      await seconds(page, 280);
+      await page.clock.runFor(3000);
+      expect(await texts(page, ".notices p")).toEqual([
+        "Bunks I built",
+        "Ines Duarte joined the crew",
+        "Build-out level 5",
+      ]);
+      expect((await audio(page)).shots.slice(-3)).toEqual([680, 500, 440]);
+      // what is left over after the Bunks depends on the seed's mastery rolls
+      const rows = await texts(page, "section li");
+      expect(rows[0]).toMatch(
+        /^Workbench I 12:00 25 chips, 10 water Built once. Opens Hardware. Stopping keeps the progress. Short of \d+ chips, \d+ water Assign Ana Petrov Enter$/,
+      );
+      expect(rows[1]).toMatch(
+        /^Lockers I 10:00 15 chips, 10 water Short of \d+ chips, \d+ water Assign Ana Petrov$/,
+      );
+      expect(rows.slice(3)).toEqual([
+        "Grow room I 15:00 10 parts, 20 chips, 20 water Build-out level 6",
+        "Antenna I 20:00 20 parts, 30 chips Build-out level 8",
+        "Dev desk I 25:00 30 parts, 30 chips, 10 water Build-out level 10",
+        "Faraday cage I 30:00 40 parts, 40 chips Build-out level 12",
+        "Dead drop I 30:00 30 parts, 40 chips Build-out level 14",
+        "Implant 10:00 10 parts, 20 chips → 1 implant Build-out level 8",
+        "Stash kit 8:00 15 parts, 20 chips → 1 stash kit Build-out level 10",
+        "Relay kit 8:00 20 parts, 10 chips → 1 relay kit Build-out level 12",
+        "Server closet II 2:00:00 60 fiber, 30 drives Build-out level 15",
+        "Bunks II 1:00:00 40 fiber, 20 drives Build-out level 15",
+      ]);
+      expect(await texts(page, ".crew li")).toEqual([
+        "Ana Petrov everything +3% › idle",
+        "Ines Duarte scavenging +10% › idle",
+      ]);
+
+      // two slots: the faster miner is offered first, then whoever is left
+      await key("1");
+      await key("Enter");
+      await key("j");
+      await key("Enter");
+      expect(await texts(page, ".crew li")).toEqual([
+        "Ana Petrov everything +3% › Scavenging",
+        "Ines Duarte scavenging +10% › Scavenging",
+      ]);
+      expect(await scene.getAttribute("aria-label")).toBe(
+        "The floor plan. Ana Petrov waits by the freight elevator. Ines Duarte waits by the freight elevator.",
+      );
+      expect(await problems()).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "a Workbench opens Hardware, its badge cloner opens Break-ins, and a Grow room bed grows greens by itself",
+    async () => {
+      const page = await browser().newPage({ viewport: { width: 1280, height: 800 } });
+      const problems = await open(page);
+      const row = (name: string) =>
+        page
+          .locator("section li", { has: page.locator(".line >> nth=0", { hasText: name }) })
+          .first();
+      const rowText = async (name: string) =>
+        (await texts(page, "section li")).find((t) => t.startsWith(name));
+      /** Puts whoever is free on a row for a while, then takes them off if they are still on it. */
+      const work = async (department: string, name: string, s: number) => {
+        await page.keyboard.press(department);
+        await row(name)
+          .getByRole("button", { name: /Assign/ })
+          .click();
+        await seconds(page, s);
+        const stop = row(name).getByRole("button", { name: /Stop/ });
+        if ((await stop.count()) > 0) await stop.first().click();
+      };
+
+      // 291 and 96 bars of scavenging, then 144 and 45 of cleaning: less than was scavenged, whatever was rolled
+      await work("1", "E-waste dump", 850);
+      await work("1", "Rain barrels", 280);
+      await work("5", "Chips", 560);
+      await work("5", "Water", 175);
+      await work("7", "Bunks I", 590);
+      expect(await texts(page, "nav button")).toEqual([
+        "1 Scavenging 16",
+        "5 Cleaning 14",
+        "7 Build-out 5",
+        "m Map 1",
+      ]);
+
+      await work("7", "Workbench I", 705);
+      expect((await texts(page, "nav button")).slice(-3)).toEqual([
+        "6 Hardware 1",
+        "7 Build-out 8",
+        "m Map 1",
+      ]);
+
+      // parts, then the tug, which is made once and stays
+      await work("6", "Parts", 130);
+      expect(await rowText("Badge cloner")).toMatch(
+        /^Badge cloner 8:00 15 parts, 10 chips → Opens Break-ins Assign (Ana Petrov|Ines Duarte)$/,
+      );
+      await page.keyboard.press("6");
+      await row("Badge cloner")
+        .getByRole("button", { name: /Assign/ })
+        .click();
+      // a job takes its inputs on the next tick, and shows from then on
+      await seconds(page, 1);
+      expect(await page.getByRole("img").getAttribute("aria-label")).toBe(
+        "The floor plan. The workbench is in use.",
+      );
+      await seconds(page, 463);
+      await page.clock.runFor(3000);
+      expect(
+        await texts(page, ".notices p >> nth=0", "[aria-label=Done] li", "nav button >> nth=1"),
+      ).toEqual(["Badge cloner ready", "Badge cloner Opens Break-ins", "2 Break-ins 1"]);
+      expect((await audio(page)).shots.at(-2)).toBe(500);
+      await page.keyboard.press("2");
+      expect(await texts(page, "section li")).toEqual([
+        "Office park 5.0 s one of chips, water, parts, handsets mastery 1 Repeats until you stop it. Each haul is one of these, at random, and it waits while the lockers are full of any. Assign Ana Petrov Enter",
+      ]);
+
+      // a bed is planted with a key and harvested with nobody on it
+      await work("7", "Grow room I", 880);
+      await page.keyboard.press("4");
+      expect(await texts(page, "[aria-label=Beds] li")).toEqual([
+        "Bed 1, empty Plant greens for 2 water b",
+        "Bed 2, empty Plant greens for 2 water",
+      ]);
+      await page.keyboard.press("b");
+      expect([
+        await texts(page, "[aria-label=Beds] li"),
+        await page.getByRole("img").getAttribute("aria-label"),
+      ]).toEqual([
+        ["Bed 1, greens 5:00", "Bed 2, empty Plant greens for 2 water b"],
+        "The floor plan. 1 bed is growing.",
+      ]);
+      await seconds(page, 300);
+      expect([
+        (await texts(page, "[aria-label=Beds] li"))[0],
+        (await texts(page, ".stock li")).find((t) => t.startsWith("Greens")),
+      ]).toEqual(["Bed 1, empty Plant greens for 2 water b", "Greens 4"]);
+      expect(await problems()).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "on seed 7 a link is traced, Block 2 is claimed as Scrappers, and the Commons buys chips",
+    async () => {
+      const page = await browser().newPage({ viewport: { width: 1280, height: 800 } });
+      const problems = await open(page, "?seed=7");
+      const key = (k: string) => page.keyboard.press(k);
+      const row = (name: string) =>
+        page
+          .locator("section li", { has: page.locator(".line >> nth=0", { hasText: name }) })
+          .first();
+      const work = async (department: string, name: string, s: number) => {
+        await key(department);
+        await row(name)
+          .getByRole("button", { name: /Assign/ })
+          .click();
+        await seconds(page, s);
+        const stop = row(name).getByRole("button", { name: /Stop/ });
+        if ((await stop.count()) > 0) await stop.first().click();
+      };
+      const scene = () => page.getByRole("img").getAttribute("aria-label");
+
+      // the map starts with home alone
+      await key("m");
+      expect([
+        new URL(page.url()).hash,
+        await texts(page, "section > header", "section li"),
+        await scene(),
+      ]).toEqual([
+        "#/map",
+        ["Map 1 of 36 traced", "Home The block, yours Your floor."],
+        "The node map: 1 node traced, 1 yours. Selected: Home, yours.",
+      ]);
+
+      await work("1", "E-waste dump", 700);
+      await work("1", "Rain barrels", 150);
+      await work("5", "Chips", 420);
+      await work("5", "Water", 80);
+      await work("7", "Bunks I", 590);
+      await key("1");
+      await row("E-waste dump")
+        .getByRole("button", { name: /Assign/ })
+        .click();
+      await work("7", "Workbench I", 705);
+      await work("5", "Chips", 800);
+      await work("6", "Parts", 300);
+      await work("7", "Antenna I", 1180);
+      await work("8", "Scan the block", 40);
+      await work("8", "Trace a link", 480);
+      await key("m");
+      expect(await texts(page, "section li > .row > .line:first-child")).toEqual([
+        "Home The block, yours",
+        "Block 1 The block, gangs",
+        "Block 2 The block, unclaimed",
+        "Block 3 The block, unclaimed",
+        "Block 4 The block, unclaimed",
+      ]);
+
+      // an implant claims the selected node with Enter, and the cell is set up as Scrappers
+      await work("7", "Implant", 590);
+      await key("m");
+      await key("j");
+      await key("j");
+      expect((await texts(page, "li[aria-current=true]"))[0]).toBe(
+        "Block 2 The block, unclaimed Claim with an implant Enter",
+      );
+      await key("Enter");
+      await page.getByRole("button", { name: "Scrappers", exact: true }).click();
+      await page.clock.runFor(3000);
+      expect([
+        (await texts(page, "li[aria-current=true]"))[0],
+        await texts(page, ".notices p"),
+        await scene(),
+      ]).toEqual([
+        // grouped buttons are laid out by CSS, with no text between them
+        "Block 2 The block, yours ScrappersStallGrow op A trickle of e-waste and runoff. A change costs 200 coin. Install a stash (0)Install a relay (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Kits come from Build-out. 0 of 3 add-ons",
+        ["Block 2 is yours"],
+        "The node map: 5 nodes traced, 2 yours. Selected: Block 2, yours.",
+      ]);
+
+      // tracing from Block 2 finds the Commons, whose market buys plate once there is a Dead drop
+      await work("8", "Trace a link", 360);
+      await work("7", "Dead drop I", 1790);
+      await key("0");
+      expect((await texts(page, "section li"))[0]).toBe(
+        "Sell 10 chips 30.0 s 10 chips → 40 coin mastery 1 A run to the market and back. Each sale of a good pays 3% less, down to 30% less, and each step comes back in 5 minutes. Assign Ana Petrov Enter",
+      );
+      await key("Enter");
+      await seconds(page, 31);
+      expect(await texts(page, ".stock li >> nth=0")).toEqual(["Coin 40"]);
+      // coin stay in the top bar on every view
+      await key("1");
+      expect([await texts(page, ".stock li >> nth=0"), await problems()]).toEqual([
+        ["Coin 40"],
+        [],
+      ]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "a department's address survives a reload",
+    async () => {
+      const page = await browser().newPage();
+      await open(page);
+      await page.keyboard.press("5");
+      expect([new URL(page.url()).hash, await texts(page, "section > header")]).toEqual([
+        "#/cleaning",
+        ["Cleaning Lv 1"],
+      ]);
+      await page.reload();
+      await mounted(page);
+      expect(await texts(page, "section > header")).toEqual(["Cleaning Lv 1"]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "the scene is a screen of text: the floor plan, with a runner out while a job runs",
+    async () => {
+      const page = await browser().newPage({ viewport: { width: 1280, height: 800 } });
+      await open(page);
+      const label = () => page.getByRole("img").getAttribute("aria-label");
+      const elevator = async () => {
+        const lines = await scene(page);
+        const title = lines.findIndex((line) => line.includes("Elevator I"));
+        // the plan's first column: the room's name, then its first line inside
+        return [lines[title - 1], lines[title], lines[title + 1]].map((line) =>
+          line?.split(/[┌┬│]/)[1]?.replace(/─+/, "─").replace(/ +/g, " ").trimEnd(),
+        );
+      };
+      expect([await label(), await elevator()]).toEqual([
+        "The floor plan.",
+        ["─", "Elevator I", ""],
+      ]);
+
+      await page.keyboard.press("Enter");
+      await page.clock.fastForward(1500);
+      // halfway through the bar Ana is away, which leaves a dot at the door
+      expect([await label(), await elevator()]).toEqual([
+        "The floor plan. Ana Petrov is out at the e-waste dump.",
+        ["─", "Elevator I", " ·"],
+      ]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "with reduced motion the scene holds still while the game runs",
+    async () => {
+      const page = await browser().newPage({ reducedMotion: "reduce" });
+      await open(page);
+      await page.keyboard.press("Enter");
+      await page.clock.fastForward(1000);
+      const before = await scene(page);
+      await page.clock.fastForward(4000);
+      const after = await scene(page);
+      expect(await texts(page, ".stock li >> nth=1")).toEqual(["E-waste 1"]);
+      // the runner stands at the door for as long as the job runs
+      expect([before.filter((line) => line.includes(">")).length, after]).toEqual([1, before]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "sound starts with the first key press, plays what happens live, and stays off once muted",
+    async () => {
+      const page = await browser().newPage();
+      const problems = await open(page);
+      const soundOn = () =>
+        page.getByRole("button", { name: "Sound" }).getAttribute("aria-pressed");
+      expect([await audio(page), await soundOn()]).toEqual([
+        { contexts: 0, shots: [], calls: [] },
+        "true",
+      ]);
+
+      // the key press makes and starts the one context; the assign blip, then the bar finishing 3 s later
+      await page.keyboard.press("Enter");
+      await page.clock.runFor(3000);
+      expect(await audio(page)).toEqual({ contexts: 1, shots: [106, 114], calls: ["resume"] });
+
+      // ten more bars and a level-up, caught up in one jump: silence
+      await page.clock.fastForward(33_000);
+      expect(await texts(page, ".stock li >> nth=1")).toEqual(["E-waste 12"]);
+      expect((await audio(page)).shots).toEqual([106, 114]);
+
+      await page.keyboard.press("s");
+      await page.clock.runFor(3000);
+      // a context the browser could not start is asked again on every key press, so count only the end
+      const muted = await audio(page);
+      expect([muted.contexts, muted.shots, muted.calls.at(-1), await soundOn()]).toEqual([
+        1,
+        [106, 114],
+        "suspend",
+        "false",
+      ]);
+
+      // the setting is kept on this device, and a muted game never opens audio
+      await page.reload();
+      await mounted(page);
+      await page.keyboard.press("Enter");
+      expect([await audio(page), await soundOn()]).toEqual([
+        { contexts: 0, shots: [], calls: [] },
+        "false",
+      ]);
+      await page.keyboard.press("s");
+      expect([await audio(page), await soundOn()]).toEqual([
+        { contexts: 1, shots: [], calls: ["resume"] },
+        "true",
+      ]);
+      expect(await problems()).toEqual([]);
+    },
+    TIMEOUT,
+  );
+});

@@ -20,7 +20,7 @@ export const RELEASE_LIST = [
   release("grab-v0.7.5", "2026-11-28T10:00:00+01:00"),
   release("yank-wars-v1.7.7", "2026-11-27T23:19:03+01:00"),
   release("sammysul-v0.2.5", "2026-11-27T20:00:00+01:00"),
-  release("lsel-station-v0.7.5", "2026-11-26T23:19:03+01:00"),
+  release("zer0day-v0.7.5", "2026-11-26T23:19:03+01:00"),
   release("dajaj-v1.4.5", "2026-11-25T23:19:03+01:00"),
 ];
 

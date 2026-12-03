@@ -1,0 +1,78 @@
+// What a cell on a node of yours can be set up to do, and its add-ons.
+
+import type { ItemId, Stack } from "./items.ts";
+import { idsOf } from "./table.ts";
+
+/** What a cell is set up to do. It works with nobody assigned. */
+export type Specialization = {
+  readonly name: string;
+  readonly gives: string;
+  /** Per trickle: one of each, every 20 seconds at the base rate. */
+  readonly yields: readonly ItemId[];
+  /** Extra Grow room beds. */
+  readonly beds: number;
+  /** Extra Fencing runs. */
+  readonly runs: number;
+};
+
+const specs = {
+  scrappers: {
+    name: "Scrappers",
+    gives: "A trickle of e-waste and runoff",
+    yields: ["e-waste", "runoff"],
+    beds: 0,
+    runs: 0,
+  },
+  stall: {
+    name: "Stall",
+    gives: "A trickle of coin and one more run",
+    yields: ["coin"],
+    beds: 0,
+    runs: 1,
+  },
+  "grow-op": { name: "Grow op", gives: "Two more grow beds", yields: [], beds: 2, runs: 0 },
+} as const satisfies Record<string, Specialization>;
+
+export type SpecId = keyof typeof specs;
+export const SPECS: Readonly<Record<SpecId, Specialization>> = specs;
+export const SPEC_IDS = idsOf(specs);
+
+/** A cell's add-on, installed from a kit that Build-out makes. */
+export type CellAddon = {
+  readonly name: string;
+  readonly gives: string;
+  readonly kit: ItemId;
+  /** Added to this cell's output. */
+  readonly own: number;
+  /** Added to the output of each cell of yours a link away. */
+  readonly neighbors: number;
+};
+
+const addons = {
+  stash: {
+    name: "Stash",
+    gives: "Half again its output",
+    kit: "stash-kit",
+    own: 0.5,
+    neighbors: 0,
+  },
+  relay: {
+    name: "Relay",
+    gives: "A quarter more output for neighboring cells",
+    kit: "relay-kit",
+    own: 0,
+    neighbors: 0.25,
+  },
+} as const satisfies Record<string, CellAddon>;
+
+export type CellAddonId = keyof typeof addons;
+export const CELL_ADDONS: Readonly<Record<CellAddonId, CellAddon>> = addons;
+export const CELL_ADDON_IDS = idsOf(addons);
+
+export const CELL_SLOTS = 3;
+
+/** Ticks between two trickles at the base rate: 20 seconds. */
+export const TRICKLE_TICKS = 100;
+
+/** The first specialization is free; changing it costs this. */
+export const RESPEC_COST: readonly Stack[] = [{ item: "coin", amount: 200 }];

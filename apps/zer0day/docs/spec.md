@@ -1,0 +1,824 @@
+# zer0day: game specification
+
+A single-player idle game in the browser about a hacker crew in a decaying
+city. You squat a dead office floor, train departments, build the floor out
+room by room, send botnets to take the city's networks node by node, and manage
+standing with four factions.
+
+Status: design agreed in five question rounds on 2026-11-16, defaults confirmed
+on 2026-11-18, as a space station game (lsel-station). Rethemed on 2026-12-03:
+the mechanics and numbers stayed, the world, the names, the scene and the app's
+name changed (lsel's `docs/decisions.md` has the why). Steps 0 to 4 of the build
+order (section 15) and sound are built.
+
+How to read this document:
+
+- **Locked** items were chosen by the user and are not to be changed without asking.
+- **Default** items were decided by Claude without a question and confirmed
+  afterwards. They are listed together in section 16.
+- Stack and look follow lsel's `STACK.md` and `DESIGN.md`; where this document
+  is silent, they decide.
+- Every number is **tunable** unless marked fixed. Structure is fixed; numbers
+  get adjusted by the balance simulator (section 14.7) and by play.
+
+---
+
+## 1. Pillars
+
+1. **Something is always finishing.** Action bars complete every few seconds, a
+   room every few hours, a node every few days.
+2. **Progress is visible.** The floor plan fills in as rooms are built and the
+   node map fills in with your color.
+3. **Being away is never punished.** Nothing starves, expires, or is taken while
+   the game is closed.
+4. **Plain-spoken.** Names are what people working there would call things.
+   No lore dumps.
+
+Locked decisions:
+
+| Area             | Decision                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------- |
+| Players          | Single-player, AI factions                                                                            |
+| Role of conquest | The gate between resource tiers, not the whole game                                                   |
+| World            | A quiet dystopia: a hacker crew in a decaying city, years after the crash. Paranoid and dry, not neon |
+| Homage           | Mr. Robot's voice and look, in its own world: no names, characters or plot from the show (section 13) |
+| Premise          | You squat a dead office floor and build a crew that takes the city's networks, node by node           |
+| Scene            | Text only, as a terminal draws it: the floor plan; the node map when Map is picked in the rail        |
+| Parallelism      | Crew slots: one job at first, more crew means more jobs at once                                       |
+| Departments      | Ten (section 5), plus botnets                                                                         |
+| Crew             | Named, each with one specialty; no crew levels                                                        |
+| Territory        | Never lost; hostile neighbors can raid a node and cut its output                                      |
+| Cells            | Each node of yours gets a small specialized cell                                                      |
+| Fights           | Automatic, on timers, watched in the scene                                                            |
+| Factions         | The Conglomerate, the Bureau, the Archivists, the Commons; gangs and rogue bots are always hostile    |
+| Faction endgame  | Conquer or absorb                                                                                     |
+| Rivalries        | Sides matter: Conglomerate against Commons, Bureau against Archivists                                 |
+| Events           | Queued choice events that never expire                                                                |
+| Length           | About three months of real time to finish everything                                                  |
+| Audience         | Personal on twelve, built so it could be opened to anyone later                                       |
+| Saves            | Local saves plus a sync service from the first deployed version                                       |
+| Folder           | `lsel/apps/zer0day` (`lsel` is the home base)                                                         |
+
+---
+
+## 2. Core loops
+
+| Loop    | Length        | What happens                                                                              |
+| ------- | ------------- | ----------------------------------------------------------------------------------------- |
+| Action  | 2 to 15 s     | A job's bar fills: inputs are consumed, outputs, department XP and mastery XP are granted |
+| Session | minutes       | Collect, reassign crew, queue a room, send a botnet, answer an event                      |
+| Unlock  | hours         | A level or room opens a new item, recipe, crew slot or department                         |
+| Tier    | days to weeks | A node falls or a faction grants access; a new resource tier opens                        |
+| Arc     | months        | Four factions resolved, the dead net cleared, completion log filled                       |
+
+---
+
+## 3. Time and simulation
+
+- The game is a deterministic simulation advanced in fixed ticks of 200 ms.
+- All randomness comes from a seeded generator stored in the save.
+- **Offline progress:** on load, the time since the last save is simulated, up to
+  a cap of 24 hours. Everything runs offline, including fights, except that
+  raids and events are not generated (events already queued stay queued).
+- After catching up, a "While you were away" summary lists resources gained,
+  levels gained, rooms finished and fights won or lost.
+- The live game and the offline catch-up use the same tick function, so the
+  result is identical whether the tab was open or closed.
+
+---
+
+## 4. Crew and jobs
+
+- A **job** is one crew member assigned to one action in one department, such as
+  Scavenging the e-waste dump. It repeats until reassigned.
+- If a job's inputs run out it idles, shows why, and resumes by itself when
+  inputs return.
+- **Crew slots** set how many jobs run at once.
+
+| Slot   | Source                        |
+| ------ | ----------------------------- |
+| 1      | Start                         |
+| 2 to 6 | Bunks levels I to V           |
+| 7      | Dev: `sh1ft-r0ta.ics`         |
+| 8      | Commons capstone: Open hiring |
+
+- The roster can hold more crew than there are slots (a bench of 4), so
+  specialists can be swapped in.
+- Each crew member has a name, a one-line bio, a home faction or none, and one
+  specialty: a bonus to speed, yield or XP in one department.
+- You start with one generalist. Others are hired for coin when a faction's
+  standing reaches the required rank. The Commons offers the most.
+- Until hiring is built (step 6), each Bunks level brings the next crew
+  member for free. After that only Bunks I does.
+- A job that is taken off a started bar gets its inputs back. A room project
+  is paid for once and keeps its progress while nobody is on it.
+- About 24 crew exist in total. Sample roster in appendix A.
+- **Meals:** each working crew member eats one meal an hour if any are in
+  stock, giving the Fed buff (+10% job speed, more for better meals). With no
+  meals there is no buff and no penalty.
+
+Botnets do not use crew slots (section 7).
+
+---
+
+## 5. Departments
+
+Each department has levels 1 to 99. Items unlock at levels 1, 15, 30, 45, 60
+and 75, matching the six resource tiers; level 90 unlocks a capstone item.
+
+XP needed for the next level is `round(60 × 1.1^(level − 1))`, about 6.8 million
+in total to reach 99. Target: about 500 crew-hours of a department's jobs to
+reach 99.
+
+### 5.1 Resource tiers
+
+Raw resources of tier N exist only in tier N nodes. You get access by owning
+a node there, by holding a protectorate, or through scavenging rights from the
+faction that owns it (rank Trusted).
+
+Tier 1 is built, and tier 2's fiber and drives can be bought. The other names
+are working names until their content is built (step 7).
+
+| Tier | Network       | Scavenged              | Lifted    | Break-ins      | Crop      | Cleaned                | Component      | Rig class |
+| ---- | ------------- | ---------------------- | --------- | -------------- | --------- | ---------------------- | -------------- | --------- |
+| 1    | The block     | E-waste, runoff        | Handsets  | Office parks   | Greens    | Chips, water, burners  | Parts          | Board     |
+| 2    | City grid     | Cable ends, dead disks | Tablets   | Phone shops    | Beans     | Fiber, drives          | Circuits       | Laptop    |
+| 3    | Corporate net | Server scrap           | Laptops   | Branch offices | Grain     | Server boards, coolant | Controllers    | Tower     |
+| 4    | State net     | Shielded scrap         | Radios    | Depots         | Peppers   | Shielding, filters     | Power supplies | Rack      |
+| 5    | Deep net      | Tape reels             | Terminals | Old exchanges  | Fruit     | Tape, clean terminals  | Processors     | Cluster   |
+| 6    | Dead net      | Bot shells             | Bot cores | Dead farms     | Mushrooms | Bot alloy, wiped cores | Core arrays    | Mainframe |
+
+Coin is the currency. It comes from fencing, loot and contracts, and is
+spent on hiring, market purchases, tribute and some room costs.
+
+The Lockers limit how much of each item the floor keeps: 500 at first, then
+1,000, 2,500, 5,000, 10,000 and 25,000 with Lockers I to V. A job whose output has
+no space waits, as one short of inputs does; so do grown beds and cells.
+Nothing already held is taken, even above the limit. Coin has no limit.
+(Changed from "no storage caps" on 2026-11-19: a night away paid for everything.)
+
+### 5.2 The ten departments
+
+| #   | Department  | Needs                          | Job                                                                                            | Special mechanic                                                                                    | Seen in the scene as                                      |
+| --- | ----------- | ------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 1   | Scavenging  | Freight elevator               | A run to a dump, or the rain barrels; yields e-waste and runoff                                | Small chance of a sealed drive (sell, or give to Dev)                                               | A runner leaves by the elevator and comes back            |
+| 2   | Break-ins   | Freight elevator, badge cloner | Walk into a kind of place after hours; each action rolls a loot table                          | Rare zero-days unlock recipes found nowhere else; very rare tapes for the Archivists                | A second runner at the elevator                           |
+| 3   | Lifting     | Faraday cage                   | Lift handsets from kiosks and pockets                                                          | Handsets become burners, which botnets burn a hop at a time                                         | A runner leaves the cage and comes back                   |
+| 4   | Hydroponics | Grow room                      | Grow beds run on timers with no crew; the crew job cooks crops into meals                      | Beds per Grow room level; auto-replant from Dev                                                     | Each bed grows from `.` to `Y`; steam while someone cooks |
+| 5   | Cleaning    | Cleanroom                      | E-waste, runoff and handsets into chips, water and burners                                     | Mastery gives a chance to keep the input                                                            | The cleanroom's fans turn                                 |
+| 6   | Hardware    | Workbench                      | Components, tools (the tool tier for gathering), payloads, defenses, patches                   | Mastery gives a chance of a double                                                                  | Sparks at the workbench                                   |
+| 7   | Build-out   | Server closet                  | Long projects: the floor's rooms, cell kits, rigs, implants                                    | One project per assigned crew; 10 minutes to 12 hours                                               | A bar in the room being built, then the room is lit       |
+| 8   | Recon       | Antenna                        | Scan a node: reveals nodes, resource sites, targets, vaults; yields data                       | Per-node mastery raises that node's yields                                                          | The antenna pings                                         |
+| 9   | Dev         | Dev desk                       | Spend data on tools (about 60 in four branches: industry, floor, botnets, diplomacy)           | Kept for good, for example auto-replant, the shift rota, a third botnet, an extra cell slot         | A prompt types at the dev desk                            |
+| 10  | Fencing     | Dead drop                      | A run through a faction's market: sell what they want for coin and standing; buy what you lack | Selling one good repeatedly lowers its price by up to 30%, recovering over time; delivery contracts | A runner leaves by the dead drop and comes back           |
+
+As built so far (tier 1), with what was decided on the way:
+
+- **Break-ins** opens with a badge cloner, made once in Hardware from parts,
+  not with Freight elevator II: level II needs tier 2 materials and office
+  parks are tier 1.
+- **Recon** scans the block for data until the map exists (step 4).
+- **Only what has a use is built:** botnet gear and the burning of burners
+  arrive with botnets (step 5), tool tiers with tier 2, and Dev has the eight
+  tools that affect systems that exist. Lifting and burners are built, though
+  nothing burns them yet.
+- **Hydroponics:** a bed is planted for 2 water, grows greens in 5 minutes and
+  empties when harvested; a meal is 2 greens and 1 water. Crops have no
+  mastery yet.
+- **Things made once** (a room level, the badge cloner, one of Dev's tools)
+  share one mechanism: paid for once, one crew member, progress kept while
+  paused.
+- **What Dev writes is named as the file it is** (`dump-m4p.kml`, `j1gs.stl`,
+  `repl4nt.cron`), spelled the way the show names its episodes; what it gives
+  is said in plain words beside it.
+- **The top bar** shows the items the selected department works with, and
+  meals; pinning four comes later.
+
+Opening order: Scavenging, Cleaning and Build-out are available from the start.
+The rest open as their rooms are built, in roughly this order: Hardware,
+Break-ins, Hydroponics, Recon, Fencing, Dev, botnets, Lifting.
+
+### 5.3 The floor's rooms
+
+Fourteen rooms, each with levels I to V. A level-up is a Build-out project.
+Each room has a fixed place on the floor plan, so there is no placement puzzle.
+
+Level N of a room is built from tier N materials, so crew slots and the
+other room bonuses arrive with the tiers. The Server closet's level caps every
+other room's.
+
+| Room             | Effect per level                                     |
+| ---------------- | ---------------------------------------------------- |
+| Server closet    | Present at start; gates the level cap of other rooms |
+| Bunks            | +1 crew slot                                         |
+| Freight elevator | Opens Scavenging; raises the tool tier limit         |
+| Cleanroom        | Opens Cleaning tiers                                 |
+| Workbench        | Opens Hardware tiers                                 |
+| Grow room        | Opens Hydroponics; +2 grow beds                      |
+| Faraday cage     | Opens Lifting tiers                                  |
+| Antenna          | Opens Recon; raises scan range                       |
+| Dev desk         | Opens Dev branches                                   |
+| Dead drop        | Opens Fencing; +1 concurrent run                     |
+| Uplink           | Opens botnets; levels III and V give botnets 2 and 3 |
+| Rack room        | Raises the rig class that can be built               |
+| Generator        | +2% speed to all jobs                                |
+| Lockers          | Raises how much of each item is kept (section 5.1)   |
+
+---
+
+## 6. Mastery
+
+- Every item (each dump, recipe, break-in target, run and so on) has its
+  own mastery level, 1 to 99, raised by doing that action.
+- Mastery thresholds at 10, 25, 50, 75 and 99 give that item bonuses in the
+  department's style: faster, more yield, cheaper, or better rolls.
+- A share of all mastery XP also fills the **department pool**. Pool checkpoints
+  at 10%, 25%, 50% and 95% give department-wide bonuses, and pool XP can be
+  spent to raise any item's mastery in that department.
+- Numbers, all tunable: a second of an action is one mastery XP; the next
+  mastery level costs `round(6 × 1.08^(level − 1))`, about 141,000 to reach
+  99. The thresholds give a 5, 10, 15, 20 and 30% chance: of double output in
+  Scavenging, of keeping the input in Cleaning, of double coin on a Fencing sale
+  (buy runs have no mastery, decided 2026-11-18). Half of all mastery XP also goes
+  to the pool, which is full at half of its items' mastery to 99; its
+  checkpoints give +3% speed, +5% chance, +5% speed and +10% chance.
+- Things built once, such as rooms, have no mastery.
+
+---
+
+## 7. Botnets and ops
+
+Rethemed from fleets and battles on 2026-12-03, before any of it was built: the
+structure and numbers are the fleet design's, the nouns are the network's.
+
+### 7.1 Rigs, bots and botnets
+
+- A **bot** is a rig of yours running out on the net. Rigs are Build-out
+  projects; payloads and defenses come from Hardware.
+- Six rig classes, one per tier: board, laptop, tower, rack, cluster,
+  mainframe. Each has uptime, firewall, hardening, stealth, speed and slots for
+  payloads, defenses and utilities.
+- Up to three botnets (Uplink levels). Bots per botnet grow with Command level:
+  1 bot at level 1, then +1 at 10, 25, 45, 65 and 85, to a maximum of 6.
+- An op is routed link by link, taking seconds to minutes, and each hop burns
+  a burner: a hop that is used twice gets traced. A botnet without burners
+  cannot go out; nothing else is affected.
+
+### 7.2 Payloads and defenses
+
+Three payload types and three defense types. Every hostile leans on one
+defense, so you read the target and fit accordingly.
+
+| Payload  | Strong against (×1.5) | Weak against (×0.75) |
+| -------- | --------------------- | -------------------- |
+| Floods   | Firewalls             | Stealth              |
+| Exploits | Hardening             | Firewalls            |
+| Lures    | Stealth               | Hardening            |
+
+Each payload tier has a rapid and a heavy variant. Twelve unique pieces drop
+from vaults.
+
+### 7.3 How a fight runs
+
+- Each bot attacks on its own timer (2 to 4 s). A hit is rolled from accuracy
+  against stealth, then damage is rolled in a range and multiplied by the table
+  above.
+- Damage hits the firewall first, then uptime. A firewall comes back up;
+  uptime does not.
+- **Patches** are applied automatically when a bot's uptime falls below a
+  threshold you set (default 40%).
+- A bot at zero uptime is knocked offline and leaves the fight. Bots are never
+  lost. If all are offline the botnet comes home and needs time to rebuild.
+- Targets are taken in formation order, which you arrange.
+
+Ops levels, 1 to 99: **Floods**, **Exploits** and **Lures** (from damage dealt
+with that type), **Defense** (from damage absorbed) and **Command** (from
+wins).
+
+### 7.4 Where botnets fight
+
+| Type     | What it is                                                         | Reward                                |
+| -------- | ------------------------------------------------------------------ | ------------------------------------- |
+| Sweep    | Endless hostile groups on a node you can reach                     | Steady loot and XP                    |
+| Vault    | A fixed run of waves ending in a boss; twelve in total, two a tier | First-clear reward and a unique piece |
+| Garrison | The waves defending a node                                         | The node becomes yours                |
+| Raid     | Hostiles hitting one of your nodes                                 | Restores the cell's output            |
+
+Vaults: the Pawn shop, the Tollbooth (tier 1); Substation 9, the Arcade (2);
+the Paywall, Dead Exchange (3); Checkpoint, the Wire room (4); Quiet Stacks,
+the Mirror (5); the Swarm, Root (6, the final fight).
+
+Hostiles: gangs run from lookout to kingpin across the tiers; rogue bots run
+from crawler to root process. Faction forces appear only if you go to war with
+them.
+
+### 7.5 Bounties
+
+Each faction offers takedown contracts: knock a number of a named hostile
+offline on a named node. One bounty is active at a time; rerolling costs coin.
+Rewards are standing, coin and bounty tokens spent in that faction's shop.
+
+### 7.6 Raids
+
+- A raid can start only while the game is open, and only one is active at a
+  time.
+- It targets a cell bordering gang, rogue bot or at-war faction nodes, and
+  halves that cell's output until a botnet repels it.
+- Tripwires on the cell lower the chance and repel weak raids alone.
+- The floor itself is never raided.
+
+---
+
+## 8. Map, nodes and cells
+
+### 8.1 The map
+
+36 nodes joined by links. Nodes not yet traced are hidden until Recon traces a
+link from a neighboring node you own or have visited.
+
+As built in step 4:
+
+- **The map is generated per game** from its seed: a column per tier, the
+  table's holders shuffled within each tier, links mostly between neighboring
+  tiers, and every node reachable from home. Only the seed is stored.
+  `?seed=<n>` in the address fixes the seed, for tests and for sharing a map.
+- **Tracing** is a 2-minute Recon job, from level 2, that puts the
+  lowest-numbered hidden node next to one of yours on the map.
+- **Tier 2 materials** are bought at the Commons' market until a tier 2 node
+  is taken (botnets, step 5). A faction's market opens once one of its nodes
+  is traced.
+- **Fencing** runs earn coin only; standing and contracts come with factions
+  (step 6). Each sale of a good lowers its price 3%, to at most 30%, and it
+  recovers 3% every 5 minutes. One run at a time per Dead drop level and
+  Stall.
+- The map scene marks each holder with its own character as well as color, and
+  brackets the selected node.
+
+| Tier | Network       | Nodes | Held by                    |
+| ---- | ------------- | ----- | -------------------------- |
+| 1    | The block     | 5     | Home, 3 unclaimed, 1 gang  |
+| 2    | City grid     | 6     | 4 Commons, 2 gang          |
+| 3    | Corporate net | 6     | 4 Conglomerate, 2 gang     |
+| 4    | State net     | 6     | 4 Bureau, 2 gang           |
+| 5    | Deep net      | 6     | 4 Archivists, 2 rogue bots |
+| 6    | Dead net      | 7     | 6 rogue bots, plus Root    |
+
+Every tier has at least two nodes that belong to no faction, so progress
+never requires going to war with one.
+
+### 8.2 Taking a node
+
+| Node is           | How it becomes yours                                                          |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Unclaimed         | Plant an implant (Build-out)                                                  |
+| Gang or rogue bot | Beat its garrison                                                             |
+| Faction           | Beat its garrison, which means war; or absorb the whole faction (section 9.4) |
+
+The map is complete when every node is owned or is a protectorate.
+
+### 8.3 Cells
+
+Every node of yours has a cell with three add-on slots (a fourth and fifth
+from Dev) and one specialization, changeable for coin. Cells produce
+without crew, so passive income grows as you expand, while crew jobs stay the
+fastest source.
+
+| Specialization | Gives                                                 |
+| -------------- | ----------------------------------------------------- |
+| Scrappers      | A steady trickle of the node's raw resources          |
+| Repair bench   | Faster rebuilds and a second Build-out queue for rigs |
+| Stall          | Passive coin and one more run                         |
+| Listening post | Data trickle, faster Recon, raid warning              |
+| Grow op        | Extra grow beds                                       |
+
+As built in step 4: Scrappers (1 e-waste and 1 runoff every 20 s), Stall (a
+coin every 20 s and a run) and Grow op (two beds). The repair bench comes with
+botnets and the listening post with raids. A stash adds half again, a relay a
+quarter to each neighboring cell; kits are Build-out jobs. The first set-up is
+free, a change costs 200 coin.
+
+Cell add-ons: tripwire (raid defense), stash (more output), relay (bonus to
+neighboring cells).
+
+---
+
+## 9. Factions and relations
+
+### 9.1 Who they are
+
+| Faction          | Who                                                            | Values                       | Offers                                 | Rival            |
+| ---------------- | -------------------------------------------------------------- | ---------------------------- | -------------------------------------- | ---------------- |
+| The Conglomerate | The company that owns the debt, the grid and most of the wires | Trade volume, kept contracts | Components, market access, best prices | The Commons      |
+| The Bureau       | State security, still holding its old networks                 | Bounties, shows of strength  | Payloads, rig blueprints               | The Archivists   |
+| The Archivists   | Leakers and hoarders keeping what was online before the crash  | Data and tapes               | Dev tools, rare tech                   | The Bureau       |
+| The Commons      | Squatters, mesh networks and independents                      | Supplies, mutual aid         | Crew, basic goods                      | The Conglomerate |
+
+Gangs and rogue bots (left running since the crash) are always hostile and
+have no standing.
+
+### 9.2 Standing
+
+Standing runs from −100 to +100 for each faction.
+
+| Rank    | Range       | Opens                                                                     |
+| ------- | ----------- | ------------------------------------------------------------------------- |
+| Hostile | −100 to −50 | Nothing; they raid you if you share a link                                |
+| Wary    | −49 to −10  | Market at poor prices                                                     |
+| Neutral | −9 to 24    | Market, contracts, bounties                                               |
+| Trusted | 25 to 69    | Crew recruits, blueprints, scavenging rights, passage through their links |
+| Allied  | 70 to 100   | Best prices, the capstone, the charter contracts                          |
+
+| Action                            | Effect                                       |
+| --------------------------------- | -------------------------------------------- |
+| Fencing run, contract, bounty     | Small to medium gain                         |
+| Gift of goods they value          | Small gain, with diminishing returns per day |
+| Event choices                     | Stated on the choice                         |
+| Attacking their node              | Large loss and war                           |
+| Gaining standing with their rival | Lose a quarter of what the rival gained      |
+
+**Sides matter:** standing with a faction cannot rise above 69 while you are
+Allied with its rival. In each pair you end up with at most one ally.
+
+### 9.3 Capstones
+
+| Faction          | Capstone at Allied                            |
+| ---------------- | --------------------------------------------- |
+| The Conglomerate | Trade charter: every run pays double          |
+| The Bureau       | Black site blueprint: a mainframe variant     |
+| The Archivists   | Bot decoder: rogue bot garrisons are weakened |
+| The Commons      | Open hiring: the eighth crew slot             |
+
+If a faction is conquered instead, its capstone can drop as a blueprint from its
+home garrison, so nothing is locked out of the completion log.
+
+### 9.4 War, peace and absorbing
+
+- **War** starts when you attack a faction's node. Their market closes and
+  they raid bordering nodes. It ends by paying tribute or completing a peace
+  contract.
+- **Conquer:** take all four of their nodes. The home node's garrison is the
+  hardest. The faction is gone; crew you already hired from it stay.
+- **Absorb:** at Allied, a chain of five charter contracts makes the faction a
+  protectorate. Its nodes count as yours for completion, give resource access
+  and pay passive income. Standing is then fixed.
+
+A typical run resolves each rival pair by absorbing one and conquering the
+other. Conquering all four is also possible.
+
+### 9.5 Contracts
+
+Each faction offers three at a time, refreshed daily or when completed:
+deliveries (Fencing), bounties (botnets), scan requests (Recon) and build
+requests (Build-out).
+
+### 9.6 Events
+
+- About 40 written events, arriving every 2 to 4 hours of open play.
+- They wait in an inbox of up to five; no new ones arrive while it is full.
+  They never expire.
+- Each has two or three choices, and every choice states its effect up front.
+- Samples in appendix B.
+
+---
+
+## 10. Progression and pacing
+
+Target timeline for a player who checks in a few times a day:
+
+| When         | Where the player is                                    |
+| ------------ | ------------------------------------------------------ |
+| 10 minutes   | First room built, second department open               |
+| 1 hour       | Second crew slot, first board, first sweep             |
+| Days 1 to 3  | Tier 1 well under way, first node claimed, tier 2 open |
+| Weeks 1 to 2 | Tiers 2 to 3, first faction at Trusted, second botnet  |
+| Month 1      | Tier 4, first faction absorbed or first war            |
+| Month 2      | Tier 5, both rival pairs resolved                      |
+| Month 3      | Tier 6, the dead net cleared, Root, completion         |
+
+- No prestige or reset.
+- A **completion log** tracks items found, masteries, hostiles beaten, nodes,
+  events seen and crew hired, as one overall percentage.
+- No tutorial screens. The first ten minutes teach by having only one thing
+  available at a time.
+
+---
+
+## 11. Interface
+
+### 11.1 Layout (desktop)
+
+```
++------------------------------------------------------------------------------+
+| ZER0DAY   coin 12,480   chips 1,284   burners 96          saved 2:02 PM ✓    |
++--------------+-----------------------------+---------------------------------+
+| Scavenging 14| Scavenging           Lv 14  | ┌─────────┬─────────┬─────────┐ |
+| Break-ins   6| xp 62,300 / 74,000          | │Elevator │Closet   │Generator│ |
+| Lifting     -| pool 31%                    | │   >     │.::.:..: │~~--~~-- │ |
+| Hydroponics 4|                             | ├─────────┼─────────┼─────────┤ |
+| Cleaning    9| E-waste dump        3.0 s   | │Cleanroom│Workbench│Dev desk │ |
+| Hardware    6| [=======>      ]   Ines     | │ ~  ~  ~ │         │> make_  │ |
+| Build-out   8| Cable ends          4.5 s   | └─────────┴─────────┴─────────┘ |
+| Recon       3| mastery 22    [assign]      |                                 |
+| Dev         2| Server scrap        locked  | $ ps                            |
+| Fencing     5|                             | ines   E-waste dump  [####....] |
+| ------------ |                             | tomas  Bunks II      [#.......] |
+| Map          |                             |                                 |
+| Botnets      |                             |                                 |
+| Factions     |                             |                                 |
+| Log          |                             |                                 |
++--------------+-----------------------------+---------------------------------+
+| Ines > Scavenging   Tomas > Build-out   (free slot)       |  Inbox (2)       |
++------------------------------------------------------------------------------+
+```
+
+- **Left rail:** departments with level and a marker for running jobs, then
+  Map, Botnets, Factions and Log.
+- **Middle:** the selected department. All information lives here.
+- **Right:** the scene, which follows the middle: the floor for a
+  department, the map for Map, a botnet for that botnet (decided 2026-11-18, in
+  place of tabs). Nothing is shown only in the scene.
+- **Bottom:** who is doing what, and the event inbox.
+- **Top:** coin, up to four pinned resources, save and sync state. As
+  built: coin once there is any, then what the selected view works with.
+
+### 11.2 Phone
+
+The scene sits on top as a strip; the department panel is below; the rail
+becomes a drawer.
+
+### 11.3 Conventions
+
+- US spelling, 12-hour clock, metric units, thousands separated by commas.
+- Level-ups and finished rooms show as short toasts that clear themselves.
+  The offline summary is a panel in the middle column, not a dialog; the only
+  dialog is an event the player opened.
+- Keyboard: `1` to `0` select departments, `j` and `k` move through the list,
+  `Enter` assigns whoever is free and fastest, `x` stops, `p` raises mastery
+  from the pool, `b` plants an empty bed, `m` opens the map (`j`, `k` and `Enter` move
+  and claim there), `0` is Fencing, `i` opens the inbox, `s` turns sound on or
+  off, `Esc` backs out, `?` opens help: how the game works, the keys and the
+  volumes. Every key is shown next to its action.
+- Nothing is left to guess: each department and the map open with one line on
+  what they are for and how they work, and the selected job says how it runs.
+- With `prefers-reduced-motion` the scene is drawn as still frames; there is no
+  setting for it.
+- Factions are told apart by their mark as well as color.
+- The interface is lsel's `tokens.css`: its variables, its elements, its two
+  faces. The app's name is in the title face, as in every lsel app.
+
+---
+
+## 12. Art direction
+
+Text only since the retheme of 2026-12-03, in place of the pixel art ("Deep
+Field": a planet, a starfield and a station of sprites) the game began with.
+
+### 12.1 Style rules
+
+- The scene is a screen of characters in the interface's mono face, sized from
+  its box: more room shows more around the picture, never larger letters.
+- Colors are the interface's own: walls and what is not built in `--muted`,
+  names in `--text`, what is yours or moving in the accent, and a terminal
+  color (`--term-2` to `--term-6`) per faction. No color outside them.
+- Walls and wires are box-drawing characters; everything else is ASCII.
+- Nothing is drawn that is not text: no images, no canvas, no icons.
+
+### 12.2 What is made, and how
+
+| Piece      | How                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------- |
+| Floor plan | A cell per room, four to a row, each room in its fixed place: its name, its level, and what happens inside      |
+| Crew list  | Under the plan where there are lines for it: each crew member's job and its bar, as a process list (`$ ps`)     |
+| Node map   | Each node by its holder's mark (`@` yours, `o` unclaimed, `x` gangs, `*` rogue bots, `+ # ^ &` the factions)    |
+| Links      | Wires that turn in the channel before the farther column and join where they meet; dashed into what is untraced |
+| Botnets    | Two lines of bots trading packets, with firewall and uptime bars mirrored from the text panel (step 5)          |
+
+### 12.3 What moves on the floor
+
+Every running job shows up, and only running jobs do:
+
+- A runner (`>` out, `<` back) leaves by the freight elevator for a dump or a
+  break-in, by the Faraday cage to lift handsets, by the dead drop on a fencing
+  run. While they are away a dot stays at the door.
+- A project is a bar in the room it builds; when it finishes, the room is lit.
+- The cleanroom's fans, sparks at the workbench, the antenna's pings, a prompt
+  typing at the dev desk, steam in the grow room while someone cooks.
+- Each bed grows from `.` to `Y`, and turns red when it is ready.
+- Whoever has no job sleeps in the bunks.
+- The server closet's lights flicker and the generator hums. This is the one
+  decorative motion, which `DESIGN.md` allows inside a game's scene; like all
+  scene motion it stops under `prefers-reduced-motion` (section 11.3).
+
+### 12.4 Sound
+
+- Everything is synthesized in code on the Web Audio API: no audio files and no
+  framework (`docs/research-sound.md` has the why).
+- **Effects** are short, low and soft: sine and triangle tones under 400 Hz,
+  low-passed, with no echo (high, thin blips were tried and rejected on
+  2026-11-18). A finished job is a muted knock; a milestone is two notes.
+  Each is a list of ZzFX parameters, tuned by ear in ZzFX's designer. Every
+  step of the build order adds the sounds for what it adds.
+- **Ambience** is a deep, quiet rumble that drifts, and nothing else: no
+  notes (rejected on 2026-11-18). It is generated, so it never loops audibly.
+  It was made for a station; retuning it toward a server room's hum is open.
+- Sound starts with the first key press or click, as browsers require, and is on
+  by default at a low level. `s` mutes everything; effects and ambience have
+  their own volumes. The settings are kept per device, not in the save.
+- Only what happens live is heard: nothing plays while the tab is hidden, and
+  what is caught up on afterwards is silent.
+- Sound never draws from the game's seeded generator.
+
+---
+
+## 13. Tone and writing
+
+- Dry and brief. Flavour is a single line, never a paragraph.
+- Names are plain working names: chips, the freight elevator, the Bureau,
+  Substation 9. Nothing grand, mystical or invented-sounding.
+- The game speaks to you, quietly, as the machine in the header does ("hello,
+  friend."). You are never a chosen one. You are squatting.
+- **Homage, not a copy.** The voice, the title face and the file-style names of
+  Dev's tools are Mr. Robot's; the world is the game's own. No name, character,
+  company or event from the show appears in the game: the crash is "the crash".
+- "zer0day" is written as the show writes its episode files (`zer0-day.avi`).
+  The rarest find in the game is a zero-day.
+
+---
+
+## 14. Technical design
+
+### 14.1 Stack
+
+- lsel's `web` template (`STACK.md`): TypeScript, Svelte 5, Vite, Biome, Bun
+  for install, run and tests. The scene is text in a `pre`, drawn from a grid of
+  characters. No game engine.
+- `bun test` for unit tests, Playwright for browser tests.
+- Packaged with Nix: the flake provides the dev shell and the package;
+  `squares` runs it on twelve behind cloudflared.
+- No requests to outside hosts at run time. Fonts are self-hosted.
+
+### 14.2 Structure
+
+```
+src/
+  sim/       pure, deterministic game logic: state, tick, formulas. No DOM.
+  content/   data: items, actions, rooms, rigs, hostiles, the networks,
+             factions, crew, events, Dev's tools. Typed, with ids.
+  save/      schema, migrations, export/import, local store, sync client.
+  web/       the Vite root.
+    scene/   the text screen, the floor plan, the node map.
+    ui/      Svelte components.
+  server/    Bun.serve: the built game, /healthz and the sync API.
+tools/       balance simulator.
+```
+
+- `sim` knows nothing about rendering. `ui` and `scene` read a snapshot of the
+  state and send commands (assign crew, start project, send a botnet).
+- Everything in the game is data in `content`. Adding an item means adding a
+  record, not code.
+- Ids are literal types derived from the content tables, so a reference to a
+  record that does not exist fails to compile. Variants (job kinds, node
+  owners, event effects) are discriminated unions handled exhaustively. Saves and imports are parsed and
+  validated at the boundary with Valibot.
+
+### 14.3 Tick and offline catch-up
+
+- `tick(state, 200 ms)` is the only function that advances the game.
+- The interface updates text about five times a second and the scene about
+  eight.
+- On load, missed time (up to 24 hours) is run through the same tick in chunks
+  that yield to the browser, behind a progress bar, then summarized.
+- A second tab opens read-only.
+
+### 14.4 Saves
+
+- One versioned document with a migration per version. The retheme started the
+  format over at version 1 under the game's new name: saves of the station game
+  are not read.
+- Autosave to the browser every 30 seconds, after every command, on milestones
+  (a room, an unlock, a recruit, a node, a level) and when the page is put
+  away. Never during catch-up.
+- Export and import as a text string: `zer0day:` and the document in
+  base64. Importing replaces the game after showing its play time and date.
+- A save that cannot be read is moved aside (`zer0day.save.unreadable`,
+  then `.2`, `.3` and so on),
+  never overwritten, and a new game starts with a notice.
+- One tab runs the game (a Web Lock); another shows it read-only and takes over
+  when the first closes.
+- On load, up to 24 hours away is caught up on behind a progress bar, then
+  summed up in a "While you were away" panel. So is a gap of over an hour while
+  the page stayed open (a sleeping laptop), and a hidden tab that comes back
+  after a minute or more gets the summary of what happened meanwhile.
+
+### 14.5 Sync
+
+- Part of the one `Bun.serve` process that serves the game. Saves are rows in
+  `bun:sqlite` in the service's state directory, backed up by `squares`.
+- No accounts. The game generates a **save key**; entering it on another device
+  links that device. The key is the only credential.
+- `GET` and `PUT` on `/save/<key id>`, with a revision counter. If the server's
+  revision is newer than the one the client started from, the client shows both
+  saves (play time and last saved) and asks which to keep. Nothing is merged.
+- Limits on save size and request rate.
+- The game works fully without the service; sync state is shown in the top bar.
+
+As built:
+
+- The key is 24 random bytes in base64url and travels only in the
+  `Authorization` header; the address carries its SHA-256, which is all the
+  service stores.
+- The service validates every save it is sent with the game's own schema, and
+  refuses bodies over 128 KB. Requests: 30 a minute per save and 120 a minute
+  per address (`CF-Connecting-IP` from the tunnel).
+- A device sends its save every 5 minutes while open and when the page is put
+  away. On load, a device whose save has not moved since it last synced takes a
+  newer synced save without asking; otherwise it asks. A save sent as the page
+  closes gets no answer, so on its next load the device asks the service
+  whether it arrived; the service remembers the last 20 saves it stored.
+- Saves, sync and the key are in the Saves panel (`o`).
+
+### 14.6 Tests
+
+- Tests call the sim as the game does and assert on resulting state: a job
+  yields the stated output, a level unlocks the stated item, a save round-trips.
+- Determinism: the same seed and commands always give the same state.
+- Offline equivalence: catching up N hours equals ticking live for N hours.
+- The scene is text, so its tests assert the screen's lines as written.
+- Playwright loads the built game in Chromium, Firefox and WebKit.
+
+### 14.7 Balance simulator
+
+A headless tool that plays the game with a simple policy for a given number of
+days and reports when each milestone in section 10 is reached. This is how the
+three-month target is checked without three months of play.
+
+---
+
+## 15. Build order
+
+Each step ends with something playable. Steps 0 to 4 were built as the station
+game and rethemed in place.
+
+| Step | Contents                                                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Project from lsel's `web` template, tick loop, one job (Scavenging e-waste), the floor scene                                    |
+| 1    | Save format, local saves, export and import, offline catch-up and summary, sync API, the app's entry in `squares`, first deploy |
+| 2    | Crew slots, Cleaning, Build-out with rooms appearing in the scene, mastery                                                      |
+| 3    | Hardware, Break-ins, Hydroponics and meals, Lifting, Recon, Dev                                                                 |
+| 4    | Node map, implants, cells, Fencing and coin                                                                                     |
+| 5    | Rigs, botnets, fights, sweeps, garrisons, vaults, the botnet scene                                                              |
+| 6    | Factions: standing, contracts, bounties, recruits, events, war, raids, absorbing                                                |
+| 7    | Content filled out to tier 6, balance pass with the simulator, completion log, phone layout, polish                             |
+
+---
+
+## 16. Confirmed defaults
+
+These were decided without a question and confirmed on 2026-11-18.
+
+1. Sound is on by default at a low level, synthesized in code (changed from "no sound" on 2026-11-18).
+2. Rooms have fixed positions; the player does not place them.
+3. A per-item storage limit set by the Lockers (changed 2026-11-19), and no power system.
+4. Botnets do not use crew slots and have no named operators.
+5. Offline cap of 24 hours; fights continue offline; raids and new events do not.
+6. Meals give a speed buff and nothing is lost without them.
+7. Level cap 99; six tiers at levels 1, 15, 30, 45, 60, 75.
+8. 36 nodes, 12 vaults, about 24 crew, about 40 events, about 60 Dev tools.
+9. Keyboard shortcuts as in section 11.3.
+10. US spelling and a 12-hour clock, with metric units (lsel's rule).
+11. Sync is part of the game's own `Bun.serve` process with saves in `bun:sqlite`, and the save key is the only credential.
+12. No prestige, no tutorial screens.
+
+---
+
+## Appendix A: sample crew
+
+| Name          | From               | Specialty                               |
+| ------------- | ------------------ | --------------------------------------- |
+| Ines Duarte   | Commons            | Scavenging speed +10%                   |
+| Tomas Greer   | Commons            | Build-out speed +10%                    |
+| Bea Lindqvist | Commons            | Hydroponics yield +15%                  |
+| Sam Oyelaran  | Commons            | Break-ins: better loot rolls            |
+| Yusra Haddad  | Conglomerate       | Fencing prices +8%                      |
+| Dev Malhotra  | Conglomerate       | Hardware: +5% chance of a double        |
+| Carla Voss    | Conglomerate       | Cleaning speed +10%                     |
+| Jun Sato      | Bureau             | Build-out: rigs 15% faster              |
+| Marek Bilal   | Bureau             | Hardware: payloads 15% faster           |
+| Ruth Adeyemi  | Archivists         | Dev speed +10%                          |
+| Leo Fontaine  | Archivists         | Recon data +15%                         |
+| Nadia Khoury  | Archivists         | Break-ins: tape chance doubled          |
+| Olu Bright    | None (event)       | Lifting yield +15%                      |
+| Pat Hollis    | None (event)       | Scavenging: sealed drive chance doubled |
+| Kit Moreno    | None (bounty shop) | Cleaning: +5% chance to keep input      |
+| Ana Petrov    | None (start)       | Generalist: +3% to everything           |
+
+## Appendix B: sample events
+
+| Event                                                                       | Choices                                                                                                                                 |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Outage.** A Conglomerate relay near you has lost power.                   | Bring it back up: Conglomerate +6, one crew member busy for 30 minutes. Strip it: chips and parts, Conglomerate −10. Leave it: nothing. |
+| **Asylum.** A Bureau analyst asks to stay.                                  | Take her in: gain crew member Jun Sato, Bureau −8. Send her back: Bureau +5.                                                            |
+| **Short harvest.** The Commons is low on food.                              | Send 200 meals: Commons +8. Sell them at double price: coin, Commons −4, Conglomerate +2. Decline: nothing.                             |
+| **Reading room.** The Archivists want to copy your scan logs.               | Share: Archivists +6, lose 100 data. Sell: coin, Archivists +2. Refuse: Bureau +2.                                                      |
+| **Toll.** A gang wants payment for a link.                                  | Pay: coin lost, no raids from that node for a day. Refuse: a raid starts.                                                               |
+| **Stray signal.** A bot that went quiet in the crash is transmitting again. | Recover it: a tape. Report it to the Bureau: Bureau +5. Report it to the Archivists: Archivists +5.                                     |

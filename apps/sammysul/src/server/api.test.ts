@@ -24,7 +24,7 @@ test("projects come newest release first, each with its latest release's date; l
     ["grab", "2026-11-29T23:19:03+01:00"],
     ["typ", "2026-11-28T23:19:03+01:00"],
     ["yank-wars", "2026-11-27T23:19:03+01:00"],
-    ["lsel-station", "2026-11-26T23:19:03+01:00"],
+    ["zer0day", "2026-11-26T23:19:03+01:00"],
     ["dajaj", "2026-11-25T23:19:03+01:00"],
     ["lsel", null],
   ]);
@@ -56,7 +56,7 @@ test("with Forgejo down the hand-kept order is listed, and it is asked again fiv
   expect((await get()).map(([name]) => name)).toEqual([
     "typ",
     "yank-wars",
-    "lsel-station",
+    "zer0day",
     "dajaj",
     "grab",
     "qwerty",

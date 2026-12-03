@@ -27,7 +27,7 @@ eachBrowser((browser) => {
       "grab",
       "typ",
       "yank-wars",
-      "lsel-station",
+      "zer0day",
       "dajaj",
       "lsel",
     ]);
@@ -36,7 +36,7 @@ eachBrowser((browser) => {
       "https://grab.sammysul.com",
       "https://typ.sammysul.com",
       "https://yankwars.app",
-      "https://lsel-station.sammysul.com",
+      "https://zer0day.sammysul.com",
       "https://dajaj.sammysul.com",
       "https://git.sammysul.com/SammySul/lsel",
     ]);

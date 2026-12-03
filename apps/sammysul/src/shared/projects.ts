@@ -32,9 +32,9 @@ export const projects: readonly Project[] = [
     url: "https://yankwars.app",
   },
   {
-    name: "lsel-station",
-    what: "An idle game about running a salvage station on the frontier",
-    url: "https://lsel-station.sammysul.com",
+    name: "zer0day",
+    what: "An idle game about a hacker crew taking a city's networks, node by node",
+    url: "https://zer0day.sammysul.com",
   },
   {
     name: "dajaj",

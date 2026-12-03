@@ -25,7 +25,7 @@ kit grows. `lsel-check` fails an app that rolls its own keys, storage, date
 formats, server or styling, so the copies don't come back. How it grows is
 `DESIGN.md`'s rule. Layout doesn't wait for a second app: a fitted grid or a
 stable label built inside one app drifted from the kit's and broke the layout
-rules (lsel-station's hand-built counts, typ's rows forced from outside).
+rules (zer0day's hand-built counts, typ's rows forced from outside).
 Anything else waits, so the kit holds only what is shared, and it loses what
 none uses any more.
 
@@ -50,7 +50,7 @@ starting point like any app.
 ## Chromium by default, all three browsers where code differs
 
 The dev shell carries all three browsers, since the kit and three apps have
-code for one browser's quirks (typ, lsel-station, yank-wars). An app without
+code for one browser's quirks (typ, zer0day, yank-wars). An app without
 any runs its browser tests in Chromium only (`BROWSERS=chromium` in its
 `test:e2e`): Firefox and WebKit would add time and flaky runs and test nothing
 of its own.
@@ -163,3 +163,33 @@ The board ranks one score either way (`better: "lower"` for keystrokes,
 `"higher"` for points); yank-wars' `keys` column was renamed to `score` in
 place on its first start. _Rejected:_ a shared `/api/me` with a sync per app
 (a game that keeps its progress on the server has nothing to sync).
+
+## zer0day: the station game became a hacker crew
+
+lsel-station was a space station: a planet, a starfield and pastel hulls in
+pixel art, the one app that did not look like a terminal in a dystopia. On
+2026-12-03 it was rethemed in place as zer0day: a hacker crew squatting a dead
+office floor, taking a city's networks node by node. The mechanics and numbers
+stayed; the names, the text, the scene and the app's name changed.
+
+- **The name** drops `lsel-`, which no other app carries and which says nothing
+  in this world, and is written as Mr. Robot writes its episode files
+  (`zer0-day.avi`). _Rejected:_ keeping `lsel-station` (a station is also a
+  workstation), and names with nothing of the show in them (nohup, daemon).
+- **Homage, not a copy:** the show's voice, title face and file-style names
+  (what Dev writes: `dump-m4p.kml`, `j1gs.stl`), in the game's own world. No
+  name, company or event from the show is in the game. _Rejected:_ the show's
+  own names as factions and nodes (a public repo full of someone else's
+  world), and a game text with nothing of the show at all.
+- **The scene is text**, a floor plan and a node map drawn as a terminal would,
+  in the interface's own colors, in place of a canvas of sprites. It is a
+  `pre`, not text painted on a canvas: the font, its size and the palette are
+  the page's, and its lines can be asserted as written. _Rejected:_ a side
+  view of the building in pixel art (most of the work, and a second palette),
+  an abstract network graph (the map already is one).
+- **Fleets became botnets before they were built** (spec 7): rigs for hulls,
+  floods, exploits and lures against firewalls, hardening and stealth, and a
+  burner burned per hop where a fuel cell was burned per jump.
+- **Saves start over** at version 1 under the new name, on a new domain with an
+  empty sync service: every id changed, and a migration would have carried a
+  station's save into a world it does not describe.

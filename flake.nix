@@ -34,7 +34,7 @@
       apps = pkgs: {
         typ.dir = "apps/typ";
         dajaj.dir = "apps/dajaj";
-        lsel-station.dir = "apps/lsel-station";
+        zer0day.dir = "apps/zer0day";
         # sammysul.com: what the others are and where they run
         sammysul.dir = "apps/sammysul";
         grab = {
@@ -220,7 +220,7 @@
       );
 
       devShells = forEachSystem (pkgs: {
-        # Firefox and WebKit too: the kit and typ, lsel-station and yank-wars have code for their quirks
+        # Firefox and WebKit too: the kit and typ, zer0day and yank-wars have code for their quirks
         default = pkgs.mkShellNoCC (
           {
             packages = [

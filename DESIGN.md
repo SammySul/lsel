@@ -32,8 +32,9 @@ changes nothing.
 
 Readable pairs are pinned by `theme/contrast.test.ts` (WCAG AA, 4.5:1). Text on a filled `--accent` button is `--base`.
 
-An app may add a content palette for its art (lsel-station's pixel art);
-the interface around it still uses these variables.
+An app may add a content palette for its art; the interface around it still
+uses these variables. A scene of text (zer0day's) needs none: it is drawn in
+these.
 
 ## Type
 
@@ -149,8 +150,8 @@ button).
   The header's prompt types a character every 22 ms, its cursor blinking once a
   second; waiting words decrypt in over 600 ms; a picture that kept the reader
   waiting scans in top to bottom behind a red line (300 ms).
-  Nothing moves for decoration, except inside a game's scene (lsel-station's
-  stars) and the terminal's glitch: when the app opens, the screen changes
+  Nothing moves for decoration, except inside a game's scene (zer0day's
+  server lights) and the terminal's glitch: when the app opens, the screen changes
   (`route.path`) or the tab comes back, `Page` puts the shader's glitch on
   the frame (`main`) as an SVG filter for 150 ms, redrawn every frame with a
   strength k falling from 1 to 0: of the window's 18-device-pixel bands, those
