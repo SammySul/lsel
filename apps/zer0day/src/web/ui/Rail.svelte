@@ -1,8 +1,10 @@
 <!-- The rail: every open department with its level, then the map, the botnets, the factions and the inbox. -->
 <script lang="ts">
+import { percent } from "@sammysul/lsel";
 import { DEPARTMENTS, type DepartmentId } from "../../content/departments.ts";
 import { FACTION_IDS } from "../../content/factions.ts";
 import { skillLevel } from "../../sim/botnets.ts";
+import { completion } from "../../sim/completion.ts";
 import { departmentLevel, met as isMet, ownedNodes, working } from "../../sim/rules.ts";
 import type { Game } from "../game.svelte.ts";
 import type { View } from "./views.ts";
@@ -37,6 +39,11 @@ const OTHERS: Partial<Record<View, { key: string; name: string; note: () => stri
   },
   factions: { key: "f", name: "Factions", note: () => `${met}` },
   inbox: { key: "i", name: "Inbox", note: () => `${waiting}` },
+  log: {
+    key: "l",
+    name: "Log",
+    note: () => percent(Math.floor(completion(game.snapshot) * 100) / 100),
+  },
 };
 
 const longNote = (v: View) =>
@@ -46,7 +53,9 @@ const longNote = (v: View) =>
       ? `Command ${skillLevel(game.snapshot, "command")}${out ? " · out" : ""}`
       : v === "factions"
         ? `${met} met`
-        : `${waiting} waiting`;
+        : v === "inbox"
+          ? `${waiting} waiting`
+          : `${OTHERS.log?.note()} complete`;
 </script>
 
 <nav aria-label="Departments">

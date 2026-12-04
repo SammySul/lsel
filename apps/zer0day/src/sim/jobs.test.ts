@@ -46,6 +46,7 @@ describe("scavenging the e-waste dump", () => {
       mastery: { "ewaste-dump": 9 },
       pool: { scavenging: 4.5 },
       jobs: { "ana-petrov": { action: "ewaste-dump", progressMs: 1300, phase: "working" } },
+      found: ["e-waste"],
     });
   });
 
@@ -78,6 +79,8 @@ describe("cleaning", () => {
       mastery: { chips: 8 },
       pool: { cleaning: 4 },
       jobs: { "ana-petrov": { action: "chips", progressMs: 0, phase: "waiting" } },
+      // the e-waste was put in the lockers by hand, not found
+      found: ["chips"],
     });
     expect(events.at(-1)).toEqual({
       kind: "job-waiting",

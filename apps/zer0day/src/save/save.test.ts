@@ -19,7 +19,7 @@ describe("a save", () => {
     const text = exportString(toDocument(state, 1_800_000_000_000));
     expect([text.startsWith("zer0day:"), importString(text)]).toEqual([
       true,
-      { ok: true, doc: { game: "zer0day", version: 3, savedAt: 1_800_000_000_000, state } },
+      { ok: true, doc: { game: "zer0day", version: 4, savedAt: 1_800_000_000_000, state } },
     ]);
   });
 
@@ -62,6 +62,8 @@ describe("a save", () => {
     state.storyMs = 1234.5;
     state.raid = { node: 2 as never, tier: 1 };
     state.raidMs = 99;
+    state.found = ["e-waste", "line-surge"];
+    state.beaten = ["lookout", "owner"];
     const doc = toDocument(state, 5);
     expect(parseDocument(JSON.parse(JSON.stringify(doc)))).toEqual({ ok: true, doc });
   });
@@ -97,7 +99,7 @@ describe("a save", () => {
       importString("hello"),
       importString("zer0day:%%%"),
       broken((d) => {
-        d.version = 4;
+        d.version = 5;
       }),
       broken((d) => {
         delete d.savedAt;
@@ -139,7 +141,7 @@ describe("a save", () => {
     ]).toEqual([
       { ok: false, reason: "not a zer0day save" },
       { ok: false, reason: "the text is damaged" },
-      { ok: false, reason: "version: Invalid type: Expected 3 but received 4" },
+      { ok: false, reason: "version: Invalid type: Expected 4 but received 5" },
       { ok: false, reason: "savedAt is missing" },
       {
         ok: false,
@@ -168,7 +170,7 @@ describe("a save", () => {
     ]);
   });
 
-  test("a version 1 save, from before botnets and factions, is read as a game with none of either", () => {
+  test("a version 1 save, from before botnets and factions, is read as a game with none of either, and what it holds as found", () => {
     const {
       botnets,
       ops,
@@ -186,15 +188,19 @@ describe("a save", () => {
       storyMs,
       raid,
       raidMs,
+      found,
+      beaten,
       ...old
     } = played();
     const read = parseDocument({ game: "zer0day", version: 1, savedAt: 7, state: old });
-    expect([botnets, ops, vaults, patchAt, read]).toEqual([
+    expect([botnets, ops, vaults, patchAt, found, beaten, read]).toEqual([
       [],
       {},
       [],
       0.4,
-      { ok: true, doc: { game: "zer0day", version: 3, savedAt: 7, state: played() } },
+      ["e-waste"],
+      [],
+      { ok: true, doc: { game: "zer0day", version: 4, savedAt: 7, state: played() } },
     ]);
   });
 });

@@ -165,6 +165,10 @@ export type GameState = {
   raid: Raid | null;
   /** Ms of open play until a raid may start. */
   raidMs: number;
+  /** Every item ever had, in the order first found: the completion log's. */
+  found: ItemId[];
+  /** Every kind of hostile ever knocked offline, in the order first beaten. */
+  beaten: HostileId[];
 };
 
 // primitives first: a branded number is also an object type, and must stay a number
@@ -231,5 +235,7 @@ export function newGame(seed: number): GameState {
     vaults: [],
     patchAt: PATCH_DEFAULT,
     ...freshFactions(),
+    found: [],
+    beaten: [],
   };
 }

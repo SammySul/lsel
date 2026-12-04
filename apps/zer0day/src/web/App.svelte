@@ -1,6 +1,6 @@
 <!-- The game screen: the rail, the selected view, the scene, and the save and help panels. -->
 <script lang="ts">
-import { clock, count, go, keys, Page, percent, route, Swap, tear, when } from "@sammysul/lsel";
+import { clock, count, go, keys, Page, percent, route, Swap } from "@sammysul/lsel";
 import { onDestroy, untrack } from "svelte";
 import { version } from "../../package.json";
 import { ACTIONS } from "../content/actions.ts";
@@ -19,11 +19,12 @@ import { loadSave, writeSave } from "./storage.ts";
 import { createSync, type SyncStatus } from "./sync.svelte.ts";
 import Away from "./ui/Away.svelte";
 import Botnets from "./ui/Botnets.svelte";
+import Conflict from "./ui/Conflict.svelte";
 import Department from "./ui/Department.svelte";
 import Factions from "./ui/Factions.svelte";
-import { span } from "./ui/format.ts";
 import Guide from "./ui/Guide.svelte";
 import Inbox from "./ui/Inbox.svelte";
+import Log from "./ui/Log.svelte";
 import MapView from "./ui/MapView.svelte";
 import { createNotices } from "./ui/notices.svelte.ts";
 import Rail from "./ui/Rail.svelte";
@@ -124,6 +125,7 @@ const others = $derived<View[]>([
   ...(botnets ? (["botnets"] as const) : []),
   ...(factions ? (["factions"] as const) : []),
   ...(inbox ? (["inbox"] as const) : []),
+  "log",
 ]);
 const view: View = $derived(
   [...others, ...DEPARTMENT_IDS].find((id) => route.path === `/${id}`) ?? "scavenging",
@@ -154,6 +156,7 @@ keys(() => [
   ...(botnets ? [{ key: "n", label: "Botnets", run: () => select("botnets") }] : []),
   ...(factions ? [{ key: "f", label: "Factions", run: () => select("factions") }] : []),
   ...(inbox ? [{ key: "i", label: "Inbox", run: () => select("inbox") }] : []),
+  { key: "l", label: "Log", run: () => select("log") },
   { key: "o", label: "Saves and sync", run: () => (savesOpen = !savesOpen) },
   { key: "s", label: "Sound on or off", run: sound.toggle },
   { key: "h", label: "How it works, and volume", run: () => (guideOpen = !guideOpen) },
@@ -219,23 +222,7 @@ keys(() => [
         </aside>
       {/if}
       <Away {game} {map} />
-      {#if sync.status.kind === "conflict"}
-        {@const { mine, theirs } = sync.status}
-        <aside class="panel" aria-label="Choose a save" {@attach tear()}>
-          <h2>Two saves</h2>
-          <p>This device and the synced save have both moved on. Which one continues?</p>
-          <dl>
-            <dt>This device</dt>
-            <dd>Played {span(mine.playedMs)}, saved {when(mine.savedAt)}</dd>
-            <dt>Synced</dt>
-            <dd>Played {span(theirs.playedMs)}, saved {when(theirs.savedAt)}</dd>
-          </dl>
-          <div class="line">
-            <button type="button" onclick={sync.useTheirs}>Use the synced one</button>
-            <button type="button" onclick={sync.keepMine}>Keep this device's</button>
-          </div>
-        </aside>
-      {/if}
+      <Conflict {sync} />
       {#if savesOpen}
         <SavePanel
           latest={() => latest}
@@ -257,6 +244,8 @@ keys(() => [
         <Factions {game} />
       {:else if view === "inbox"}
         <Inbox {game} />
+      {:else if view === "log"}
+        <Log {game} />
       {:else}
         {#key view}
           <Department {game} department={view} />
@@ -339,16 +328,6 @@ keys(() => [
     border-right: var(--border);
     overflow-y: auto;
   }
-  dl {
-    margin: 0;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-  }
-  dd {
-    margin: 0;
-  }
   .panel {
     padding: var(--space-4);
     border-bottom: var(--border);
@@ -358,11 +337,6 @@ keys(() => [
   }
   .panel p {
     margin: 0;
-  }
-  .panel .line {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
   .note {
     color: var(--warning);

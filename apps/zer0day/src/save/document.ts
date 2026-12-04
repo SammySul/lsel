@@ -26,7 +26,7 @@ import { freshFactions, type GameState } from "../sim/state.ts";
 import { TICK_MS } from "../sim/tick.ts";
 
 /** The save format's version. A change to GameState bumps it and adds a step to MIGRATIONS. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** Saves larger than this are refused, here and by the sync service. */
 export const MAX_SAVE_BYTES = 64 * 1024;
@@ -155,6 +155,8 @@ const State = v.pipe(
     storyMs: v.pipe(v.number(), v.finite()),
     raid: v.nullable(v.object({ node, tier: v.pipe(whole, v.minValue(1), v.maxValue(6)) })),
     raidMs: v.pipe(v.number(), v.finite()),
+    found: v.array(v.picklist(ITEM_IDS)),
+    beaten: v.array(v.picklist(HOSTILE_IDS)),
   }),
   v.check(
     (state) => Object.keys(state.jobs).every((crew) => state.crew.some((c) => c === crew)),
@@ -214,6 +216,18 @@ const MIGRATIONS: Readonly<
     ...doc,
     state: { ...(typeof doc["state"] === "object" ? doc["state"] : {}), ...freshFactions() },
   }),
+  // the completion log (step 7): what the lockers hold now counts as found, no hostile yet as beaten
+  3: (doc) => {
+    const state = typeof doc["state"] === "object" && doc["state"] !== null ? doc["state"] : {};
+    const items =
+      "items" in state && typeof state.items === "object" && state.items !== null
+        ? state.items
+        : {};
+    const found = Object.entries(items).flatMap(([item, n]) =>
+      typeof n === "number" && n > 0 ? [item] : [],
+    );
+    return { ...doc, state: { ...state, found, beaten: [] } };
+  },
 };
 
 export function toDocument(state: GameState, savedAt: number): SaveDocument {

@@ -33,6 +33,9 @@ traps.
 - **Events and raids happen only in live ticks** (`tick(state, true)`, which
   only the page's own clock passes): a sim test of either passes `true`, and
   catch-up never does.
+- **`give` records the first of an item in `found`** (the completion log): a
+  test that compares a whole state lists what the run found, and items put in
+  the lockers by a test's setup are not found.
 - A change to `GameState` needs `SAVE_VERSION` + 1 and a step in
   `MIGRATIONS` (`src/save/document.ts`): players' saves and the sync service's
   rows are all at the old version.

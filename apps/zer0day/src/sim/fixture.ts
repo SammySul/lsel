@@ -43,6 +43,8 @@ export const FRESH: GameState = {
   storyMs: 7_200_000,
   raid: null,
   raidMs: 1_200_000,
+  found: [],
+  beaten: [],
 };
 
 /** Ticks `n` times and returns everything that happened. */

@@ -154,7 +154,13 @@ eachBrowser((browser) => {
         await texts(early, "nav option"),
         await early.locator("nav button").first().isVisible(),
       ]).toEqual([
-        ["Scavenging · Lv 1", "Cleaning · Lv 1", "Build-out · Lv 1", "Map · 1 yours"],
+        [
+          "Scavenging · Lv 1",
+          "Cleaning · Lv 1",
+          "Build-out · Lv 1",
+          "Map · 1 yours",
+          "Log · 1% complete",
+        ],
         false,
       ]);
       const panel = await frames(early);
@@ -180,6 +186,7 @@ eachBrowser((browser) => {
         "Fencing · Lv 99",
         "Map · 1 yours",
         "Botnets · Command 99",
+        "Log · 11% complete",
       ]);
       expect(await frames(late)).toEqual(panel);
       await pick(late).selectOption("map");

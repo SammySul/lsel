@@ -610,6 +610,14 @@ Target timeline for a player who checks in a few times a day:
 - No tutorial screens. The first ten minutes teach by having only one thing
   available at a time.
 
+As built in 0.12.0: the Log view (`l`) lists seven parts, each out of what the
+game has so far, and their average as the one percentage: items found (all
+but coin), masteries at 99, kinds of hostile beaten, nodes held (yours or a
+protectorate's), vaults cleared, events seen and crew. An item is found the
+first time any of it arrives; a save from before counts what its lockers held.
+The parts grow as content is added, so the percentage can fall with an
+update.
+
 ---
 
 ## 11. Interface
@@ -666,7 +674,7 @@ becomes a drawer.
   from the pool, `b` plants an empty bed, `m` opens the map (`j`, `k` and `Enter` move
   and claim there), `n` opens Botnets (`Enter` sends the botnet to the selected
   target, `x` calls it home), `f` opens Factions, `0` is Fencing, `i` opens
-  the inbox, `s` turns sound on or
+  the inbox, `l` the completion log, `s` turns sound on or
   off, `Esc` backs out, `?` opens help: how the game works, the keys and the
   volumes. Every key is shown next to its action.
 - Nothing is left to guess: each department and the map open with one line on
@@ -816,7 +824,8 @@ tools/       balance simulator.
   format over at version 1 under the game's new name: saves of the station game
   are not read. Version 2 added botnets, which a version 1 save is read as
   having none of. Version 3 added factions, contracts, the inbox and raids,
-  read as none met and nothing waiting.
+  read as none met and nothing waiting. Version 4 added the completion log's
+  items found and hostiles beaten.
 - Autosave to the browser every 30 seconds, after every command, on milestones
   (a room, an unlock, a recruit, a node, a level) and when the page is put
   away. Never during catch-up.

@@ -5,14 +5,14 @@ import { CROP_IDS, CROPS } from "../../content/crops.ts";
 import type { DepartmentId } from "../../content/departments.ts";
 import type { ItemId } from "../../content/items.ts";
 
-export type View = DepartmentId | "map" | "botnets" | "factions" | "inbox";
+export type View = DepartmentId | "map" | "botnets" | "factions" | "inbox" | "log";
 
 /** Every item a view works with: what its jobs take or make, and meals, which everyone eats. */
 export function touchedBy(view: View): Set<ItemId> {
   if (view === "map") return new Set<ItemId>(["implant", "stash-kit", "relay-kit", "tripwire-kit"]);
   if (view === "botnets") return new Set<ItemId>(["burner", "patch", "board"]);
   if (view === "factions") return new Set<ItemId>(["meal", "chips", "parts", "data"]);
-  if (view === "inbox") return new Set<ItemId>();
+  if (view === "inbox" || view === "log") return new Set<ItemId>();
   const items = new Set<ItemId>(["meal"]);
   for (const id of ACTION_IDS) {
     const { department, inputs, result } = ACTIONS[id];

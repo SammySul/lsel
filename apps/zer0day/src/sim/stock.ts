@@ -5,8 +5,10 @@ import type { ItemId, Stack } from "../content/items.ts";
 import { bedCount, missing, space } from "./rules.ts";
 import type { Bed, GameState } from "./state.ts";
 
+/** Adds to or takes from the lockers, with no limit; the first of an item goes in the completion log. */
 export function give(state: GameState, item: ItemId, amount: number): void {
   state.items[item] = (state.items[item] ?? 0) + amount;
+  if (amount > 0 && !state.found.includes(item)) state.found.push(item);
 }
 
 /** Adds what was made, up to the lockers's limit; refunds use `give`, which has none. */

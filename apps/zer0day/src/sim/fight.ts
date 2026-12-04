@@ -89,6 +89,7 @@ function won(state: GameState, index: number, op: Op, events: GameEvent[]): void
     store(state, item, amount);
     xp += HOSTILES[foe.kind].xp;
     countBounty(state, foe.kind, op.node, events);
+    if (!state.beaten.includes(foe.kind)) state.beaten.push(foe.kind);
   }
   gainSkill(state, "command", xp, events);
   op.wave++;

@@ -162,6 +162,7 @@ eachBrowser((browser) => {
         "5 Cleaning 1",
         "7 Build-out 1",
         "m Map 1",
+        "l Log 1%",
       ]);
       expect(await read()).toEqual(["E-waste 0", "Scavenging Lv 1", "xp 0 / 60", idle]);
 
@@ -412,13 +413,15 @@ eachBrowser((browser) => {
         "5 Cleaning 14",
         "7 Build-out 5",
         "m Map 1",
+        "l Log 3%",
       ]);
 
       await work("7", "Workbench I", 705);
-      expect((await texts(page, "nav button")).slice(-3)).toEqual([
+      expect((await texts(page, "nav button")).slice(-4)).toEqual([
         "6 Hardware 1",
         "7 Build-out 8",
         "m Map 1",
+        "l Log 3%",
       ]);
 
       // parts, then the tug, which is made once and stays
@@ -625,7 +628,7 @@ eachBrowser((browser) => {
       await fresh.keyboard.press("n");
       expect([new URL(fresh.url()).hash, await texts(fresh, "nav button")]).toEqual([
         "",
-        ["1 Scavenging 1", "5 Cleaning 1", "7 Build-out 1", "m Map 1"],
+        ["1 Scavenging 1", "5 Cleaning 1", "7 Build-out 1", "m Map 1", "l Log 1%"],
       ]);
 
       const page = await browser().newPage();
@@ -742,6 +745,19 @@ eachBrowser((browser) => {
         await texts(page, ".stock li >> nth=0"),
         await problems(),
       ]).toEqual(["+ The Commons Trusted · 38", ["Coin 100"], []]);
+
+      // meals found, one event seen, two of the crew: 2% of the game
+      await page.keyboard.press("l");
+      expect(await texts(page, "section > header", "section dl dt")).toEqual([
+        "Log 2%",
+        "Items found",
+        "Masteries at 99",
+        "Hostiles beaten",
+        "Nodes held",
+        "Vaults cleared",
+        "Events seen",
+        "Crew",
+      ]);
     },
     TIMEOUT,
   );
