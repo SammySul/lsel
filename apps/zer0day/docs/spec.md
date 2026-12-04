@@ -389,8 +389,9 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   so the table of section 7.2 works against your bots as it does for them.
 - **Hostiles:** lookout (stealth), tagger (firewall) and bruiser (hardening) on
   tier 1; dealer, jammer and enforcer on tier 2; fixer, spoofer and heavy on
-  tier 3. Deeper tiers have no gangs yet, so only their factions' nodes offer a
-  botnet anything (section 9.7).
+  tier 3; courier, jammer crew and bruiser crew on tier 4. Deeper tiers have no
+  gangs or rogue bots yet, so only their factions' nodes offer a botnet
+  anything (section 9.7).
 - **Going out:** a burner for each link between home and the node, taken as
   the botnet leaves, and 5 seconds a hop each way. The way back is free.
 - **Sweeps** run on any traced node no faction holds, your own included, so
@@ -447,11 +448,23 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
 - **Towers:** tier 3's rig, built at Build-out 30 with Rack room III from 10
   controllers and 30 parts. Uptime 300, firewall 90, stealth 5%, two payloads
   and two defenses, each slot with its own select.
+- **Tier 4's fights:** the State net's gangs are the courier (stealth 45%), the
+  jammer crew (firewall 270) and the bruiser crew (hardening 18, exploits of 63
+  to 96). Checkpoint ends with the Sergeant (a hardening boss; 4,000 coin and
+  the forged pass, a lure of 66 to 90 every 4 s, 90%); the Wire room with the
+  Handler (a stealth boss; 5,000 coin and the scrambler, a stealth defense with
+  firewall +60 and stealth +35%). Two racks fitted for either win about half
+  their tries (20 and 22 in 40), two towers never, three towers rarely (0 and 5
+  in 40). A tier 4 gang garrison: one rack never, two 17 times in 40, three
+  always.
+- **Racks:** tier 4's rig, built at Build-out 45 with Rack room IV from 10
+  power supplies and 40 parts. Uptime 450, firewall 135, stealth 5%, three
+  payloads and two defenses.
 - **More than one botnet:** the panel shows one at a time, picked with a
   button per botnet or `v` for the next; its targets, recall and the scene
   follow the pick. With one botnet there is no picker.
 - **Not built yet:** utilities, formation beyond the order of the bots, rigs
-  past the tower, and the fifth cell slot.
+  past the rack, and the fifth cell slot.
 
 ---
 

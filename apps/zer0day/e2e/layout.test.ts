@@ -201,7 +201,7 @@ eachBrowser((browser) => {
         "Fencing · Lv 99",
         "Map · 1 yours",
         "Botnets · Command 99",
-        "Log · 8% complete",
+        "Log · 7% complete",
       ]);
       expect(await frames(late)).toEqual(panel);
       await pick(late).selectOption("map");
@@ -276,6 +276,7 @@ eachBrowser((browser) => {
           "Boards 24,000",
           "Laptops 24,000",
           "Towers 24,000",
+          "Racks 24,000",
           "Patches 24,000",
         ],
         game,

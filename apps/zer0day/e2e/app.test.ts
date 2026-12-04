@@ -322,13 +322,14 @@ eachBrowser((browser) => {
         "Shielding 0",
         "Filters 0",
         "Power supplies 0",
+        "Racks 0",
         "Tape 0",
         "Clean terminals 0",
         "Processors 0",
       ];
       expect(await texts(page, ".stock li")).toEqual(["Coin 5", "Chips 15", "Water 10", ...rest]);
       const first = await topBar(page);
-      expect(first.length).toBe(29);
+      expect(first.length).toBe(30);
 
       await lockers.getByRole("button", { name: /Assign/ }).click();
       await seconds(page, 10 * 60);
@@ -723,6 +724,7 @@ eachBrowser((browser) => {
           "Boards 1",
           "Laptops 0",
           "Towers 0",
+          "Racks 0",
           "Patches 0",
         ],
         ["Botnet 1: home, no bots yet"],
@@ -751,6 +753,7 @@ eachBrowser((browser) => {
           "Boards 0",
           "Laptops 0",
           "Towers 0",
+          "Racks 0",
           "Patches 0",
         ],
         "spam-run",
