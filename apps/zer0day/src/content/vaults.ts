@@ -74,7 +74,7 @@ const vaults = {
     waves: [
       ["heavy", "heavy"],
       ["heavy", "fixer", "spoofer"],
-      ["auditor", "heavy"],
+      ["chief-auditor", "heavy"],
     ],
     reward: [
       { item: "coin", amount: 1500 },
@@ -118,6 +118,32 @@ const vaults = {
     reward: [
       { item: "coin", amount: 5000 },
       { item: "scrambler", amount: 1 },
+    ],
+  },
+  "quiet-stacks": {
+    name: "Quiet Stacks",
+    tier: 5,
+    waves: [
+      ["crawler", "crawler"],
+      ["crawler", "daemon", "spammer"],
+      ["librarian", "crawler"],
+    ],
+    reward: [
+      { item: "coin", amount: 4000 },
+      { item: "bookworm", amount: 1 },
+    ],
+  },
+  mirror: {
+    name: "The Mirror",
+    tier: 5,
+    waves: [
+      ["daemon", "daemon"],
+      ["daemon", "spammer", "crawler"],
+      ["twin", "daemon"],
+    ],
+    reward: [
+      { item: "coin", amount: 5000 },
+      { item: "reflector", amount: 1 },
     ],
   },
 } as const satisfies Record<string, Vault>;

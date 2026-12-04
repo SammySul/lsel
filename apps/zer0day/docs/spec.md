@@ -389,9 +389,9 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   so the table of section 7.2 works against your bots as it does for them.
 - **Hostiles:** lookout (stealth), tagger (firewall) and bruiser (hardening) on
   tier 1; dealer, jammer and enforcer on tier 2; fixer, spoofer and heavy on
-  tier 3; courier, jammer crew and bruiser crew on tier 4. Deeper tiers have no
-  gangs or rogue bots yet, so only their factions' nodes offer a botnet
-  anything (section 9.7).
+  tier 3; courier, jammer crew and bruiser crew on tier 4; the rogue bots
+  crawler, spammer and daemon on tier 5. Tier 6 has none yet, so only its
+  factions' nodes offer a botnet anything (section 9.7).
 - **Going out:** a burner for each link between home and the node, taken as
   the botnet leaves, and 5 seconds a hop each way. The way back is free.
 - **Sweeps** run on any traced node no faction holds, your own included, so
@@ -460,11 +460,27 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
 - **Racks:** tier 4's rig, built at Build-out 45 with Rack room IV from 10
   power supplies and 40 parts. Uptime 450, firewall 135, stealth 5%, three
   payloads and two defenses.
+- **Tier 5's fights:** the Deep net's rogue bots, left running since the
+  crash, are the crawler (stealth 45%), the spammer (firewall 380) and the
+  daemon (hardening 14, exploits of 90 to 140); they sweep, hold and raid from
+  the bots' nodes. Quiet Stacks ends with the Librarian (a stealth boss; 4,000
+  coin and the bookworm, a lure of 84 to 108 every 4 s, 90%); the Mirror with
+  the Twin (a hardening boss; 5,000 coin and the reflector, a hardening
+  defense with hardening 14 and firewall +120). Two clusters fitted for either
+  win about half their tries (20 and 22 in 40); two or three towers never. A
+  rogue bot garrison: one cluster never, two 14 times in 40, three always,
+  three towers never.
+- **Clusters:** tier 5's rig, built at Build-out 60 with Rack room V from 10
+  processors and 50 parts. Uptime 675, firewall 200, stealth 5%, three
+  payloads and three defenses.
 - **More than one botnet:** the panel shows one at a time, picked with a
   button per botnet or `v` for the next; its targets, recall and the scene
   follow the pick. With one botnet there is no picker.
 - **Not built yet:** utilities, formation beyond the order of the bots, rigs
   past the rack, and the fifth cell slot.
+- **Not built yet:** utilities, formation beyond the order of the bots, Uplink
+  V and the third botnet (waiting for Server closet V), the rack and the
+  mainframe, and the fifth cell slot.
 
 ---
 

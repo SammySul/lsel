@@ -214,7 +214,7 @@ const hostiles = {
     ],
     xp: 80,
   },
-  auditor: {
+  "chief-auditor": {
     name: "The Auditor",
     tier: 3,
     lean: "hardening",
@@ -310,10 +310,85 @@ const hostiles = {
     loot: [{ item: "coin", amount: 550, weight: 1 }],
     xp: 560,
   },
+  crawler: {
+    name: "Crawler",
+    tier: 5,
+    lean: "stealth",
+    uptime: 420,
+    firewall: 0,
+    hardening: 0,
+    stealth: 0.45,
+    attack: { type: "lure", everyMs: 3000, min: 42, max: 66, accuracy: 0.8 },
+    loot: [
+      { item: "coin", amount: 120, weight: 40 },
+      { item: "controllers", amount: 1, weight: 30 },
+      { item: "burner", amount: 6, weight: 30 },
+    ],
+    xp: 140,
+  },
+  spammer: {
+    name: "Spammer",
+    tier: 5,
+    lean: "firewall",
+    uptime: 300,
+    firewall: 380,
+    hardening: 0,
+    stealth: 0.05,
+    attack: { type: "flood", everyMs: 2000, min: 30, max: 54, accuracy: 0.85 },
+    loot: [
+      { item: "coin", amount: 120, weight: 40 },
+      { item: "server-boards", amount: 3, weight: 30 },
+      { item: "data", amount: 20, weight: 30 },
+    ],
+    xp: 140,
+  },
+  daemon: {
+    name: "Daemon",
+    tier: 5,
+    lean: "hardening",
+    uptime: 560,
+    firewall: 0,
+    hardening: 14,
+    stealth: 0,
+    attack: { type: "exploit", everyMs: 4000, min: 90, max: 140, accuracy: 0.75 },
+    loot: [
+      { item: "coin", amount: 160, weight: 40 },
+      { item: "coolant", amount: 3, weight: 30 },
+      { item: "controllers", amount: 1, weight: 30 },
+    ],
+    xp: 180,
+  },
+  librarian: {
+    name: "The Librarian",
+    tier: 5,
+    lean: "stealth",
+    uptime: 1300,
+    firewall: 0,
+    hardening: 0,
+    stealth: 0.45,
+    attack: { type: "lure", everyMs: 3000, min: 60, max: 90, accuracy: 0.85 },
+    loot: [{ item: "coin", amount: 700, weight: 1 }],
+    xp: 700,
+  },
+  twin: {
+    name: "The Twin",
+    tier: 5,
+    lean: "hardening",
+    uptime: 1800,
+    firewall: 0,
+    hardening: 16,
+    stealth: 0,
+    attack: { type: "exploit", everyMs: 4000, min: 96, max: 144, accuracy: 0.8 },
+    loot: [{ item: "coin", amount: 800, weight: 1 }],
+    xp: 800,
+  },
 } as const satisfies Record<string, Hostile>;
 
 // the factions' forces live in their own table
 const all = { ...hostiles, ...FORCES };
+// a force named as a hostile would replace it in the spread above: this fails to compile if one is
+const noClash: [keyof typeof hostiles & keyof typeof FORCES] extends [never] ? true : never = true;
+void noClash;
 
 export type HostileId = keyof typeof all;
 export const HOSTILES: Readonly<Record<HostileId, Hostile>> = all;

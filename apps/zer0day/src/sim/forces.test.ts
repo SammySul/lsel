@@ -22,7 +22,7 @@ const cell = (setup: Partial<GameState> = {}) =>
   );
 
 describe("faction forces", () => {
-  test("hold a faction's nodes, even on a tier with no rogue bots yet", () => {
+  test("hold a faction's nodes with their own forces, beside the rogue bots of the same tier", () => {
     const state = squat({}, { revealed: [HOME, GRID_3, CORP_2, STATE_1, DEEP_1, DEEP_2] });
     const garrison = (node: NodeId) => hostilesAt(state, "garrison", node);
     expect([
@@ -33,7 +33,7 @@ describe("faction forces", () => {
       garrison(STATE_1),
     ]).toEqual([
       ["garrison"],
-      [],
+      ["sweep", "garrison", "vault"],
       ["mesh-runner", "repeater", "warden"],
       ["auditor", "gatekeeper", "contractor"],
       ["field-agent", "wiretap", "response-team"],

@@ -223,6 +223,17 @@ export const PROJECTS = {
     xp: 850,
     result: one("rack"),
   },
+  cluster: {
+    name: "Cluster",
+    department: "buildout",
+    level: 60,
+    room: "rack-room",
+    roomLevel: 5,
+    durationMs: 30 * MINUTE,
+    inputs: of([10, "processors"], [50, "parts"]),
+    xp: 1300,
+    result: one("cluster"),
+  },
   "closet-2": build({
     room: "closet",
     tier: 2,

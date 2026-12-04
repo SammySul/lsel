@@ -11,7 +11,7 @@ export type View = DepartmentId | "map" | "botnets" | "factions" | "inbox" | "lo
 export function touchedBy(view: View): Set<ItemId> {
   if (view === "map") return new Set<ItemId>(["implant", "stash-kit", "relay-kit", "tripwire-kit"]);
   if (view === "botnets")
-    return new Set<ItemId>(["burner", "patch", "board", "laptop", "tower", "rack"]);
+    return new Set<ItemId>(["burner", "patch", "board", "laptop", "tower", "rack", "cluster"]);
   if (view === "factions") return new Set<ItemId>(["meal", "chips", "parts", "data"]);
   if (view === "inbox" || view === "log") return new Set<ItemId>();
   const items = new Set<ItemId>(["meal"]);

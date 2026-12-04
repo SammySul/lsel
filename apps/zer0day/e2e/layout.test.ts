@@ -277,6 +277,7 @@ eachBrowser((browser) => {
           "Laptops 24,000",
           "Towers 24,000",
           "Racks 24,000",
+          "Clusters 24,000",
           "Patches 24,000",
         ],
         game,
