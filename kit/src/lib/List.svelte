@@ -68,7 +68,8 @@ const s = selection(
 // an empty fitted list keeps its height: the empty line takes one row, fillers the rest
 const fillers = $derived(fit ? fitted - s.visible.length - (items.length === 0 ? 1 : 0) : 0);
 
-const rows: HTMLElement[] = $state([]);
+// a row's bind:this is set back to null when it unmounts
+const rows: (HTMLElement | null)[] = $state([]);
 let list: HTMLUListElement | undefined = $state();
 
 /** The room inside `box` its children leave empty, negative when they overflow it. */
@@ -123,8 +124,31 @@ $effect(() => {
   };
 });
 
+/** The nearest box that scrolls `el` vertically, or the page. */
+function scroller(el: HTMLElement): Element {
+  for (let box = el.parentElement; box !== null; box = box.parentElement) {
+    const { overflowY } = getComputedStyle(box);
+    if ((overflowY === "auto" || overflowY === "scroll") && box.scrollHeight > box.clientHeight)
+      return box;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
+let shownIndex = -1;
 $effect(() => {
-  rows[s.index - s.start]?.scrollIntoView({ block: "nearest" });
+  const row = rows[s.index - s.start];
+  if (row === undefined || row === null) return;
+  const moved = s.index !== shownIndex;
+  shownIndex = s.index;
+  row.scrollIntoView({ block: "nearest" });
+  if (!moved || s.index !== 0) return;
+  // the first row brings back what sits above the list (a heading, a description), as far as the row stays in view
+  const box = scroller(row);
+  const page = box === document.scrollingElement;
+  const top = page ? 0 : box.getBoundingClientRect().top;
+  const height = page ? window.innerHeight : box.clientHeight;
+  const bottom = row.getBoundingClientRect().bottom - top + box.scrollTop;
+  box.scrollTop = Math.min(box.scrollTop, Math.max(0, bottom - height));
 });
 
 // the empty line's whole text, for when it is cut short
