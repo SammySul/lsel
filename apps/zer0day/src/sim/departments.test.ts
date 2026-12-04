@@ -24,7 +24,7 @@ describe("hardware", () => {
   test("the badge cloner is made once, at level 3, and opens Break-ins", () => {
     const state = squat(
       { workbench: 1 },
-      { items: { parts: 15, chips: 10 }, xp: { hardware: 125 } },
+      { items: { parts: 10, chips: 10 }, xp: { hardware: 125 } },
     );
     expect([actionLock(state, "badge-cloner"), departmentOpen(state, "breakins")]).toEqual([
       { kind: "level", level: 3 },
@@ -32,11 +32,11 @@ describe("hardware", () => {
     ]);
     state.xp.hardware = 126;
     apply(state, ana("badge-cloner"));
-    expect(run(state, 2330)).toEqual([]);
+    expect(run(state, 1456)).toEqual([]);
     expect(run(state, 1)).toEqual([
       { kind: "unlocked", unlock: "badge-cloner" },
       { kind: "action-done", crew: "ana-petrov", action: "badge-cloner" },
-      { kind: "level-up", department: "hardware", level: 5 },
+      { kind: "level-up", department: "hardware", level: 4 },
     ]);
     expect([
       state.unlocks,

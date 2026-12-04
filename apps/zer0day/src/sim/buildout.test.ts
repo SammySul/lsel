@@ -4,23 +4,23 @@ import { ana, FRESH, game, run } from "./fixture.ts";
 import { actionLock, actionShown, crewSlots } from "./rules.ts";
 
 describe("buildout", () => {
-  const stocked = { items: { chips: 20, water: 10 } } as const;
+  const stocked = { items: { chips: 25, water: 15 } } as const;
 
-  test("Bunks I takes 20 chips and 10 water and 10 minutes, then Ines joins and there are 2 slots", () => {
+  test("Bunks I takes 25 chips and 15 water and 8 minutes, then Ines joins and there are 2 slots", () => {
     const state = game({ items: { ...stocked.items } }, ana("bunks-1"));
-    expect([run(state, 2912), state.rooms.bunks, crewSlots(state)]).toEqual([[], undefined, 1]);
+    expect([run(state, 2330), state.rooms.bunks, crewSlots(state)]).toEqual([[], undefined, 1]);
     expect(run(state, 1)).toEqual([
       { kind: "room-built", room: "bunks", level: 1 },
       { kind: "crew-joined", crew: "ines-duarte" },
       { kind: "action-done", crew: "ana-petrov", action: "bunks-1" },
-      { kind: "level-up", department: "buildout", level: 5 },
+      { kind: "level-up", department: "buildout", level: 4 },
     ]);
     expect([state, crewSlots(state)]).toEqual([
       {
         ...FRESH,
-        ticks: 2913,
+        ticks: 2331,
         items: { chips: 0, water: 0 },
-        xp: { buildout: 300 },
+        xp: { buildout: 240 },
         rooms: { closet: 1, "freight-elevator": 1, cleanroom: 1, bunks: 1 },
         crew: ["ana-petrov", "ines-duarte"],
       },

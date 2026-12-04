@@ -230,7 +230,7 @@ const OP: Op = {
 describe("the away summary", () => {
   test("lists what changed: items, levels, rooms, crew and nodes", () => {
     const before = newGame(7);
-    before.items = { chips: 20, water: 10 };
+    before.items = { chips: 25, water: 15 };
     before.xp.buildout = 0;
     const after = structuredClone(before);
     apply(after, { kind: "assign", crew: "ana-petrov", action: "bunks-1" });
@@ -239,10 +239,10 @@ describe("the away summary", () => {
     expect(summarize(before, after, 600_000)).toEqual({
       awayMs: 600_000,
       items: [
-        { item: "chips", change: -20 },
-        { item: "water", change: -10 },
+        { item: "chips", change: -25 },
+        { item: "water", change: -15 },
       ],
-      levels: [{ department: "buildout", from: 1, to: 5 }],
+      levels: [{ department: "buildout", from: 1, to: 4 }],
       rooms: [{ room: "bunks", level: 1 }],
       unlocks: [],
       crew: ["ines-duarte"],

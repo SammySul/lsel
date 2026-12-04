@@ -101,7 +101,16 @@ const seconds = (page: Page, s: number) => page.clock.fastForward(s * 1000);
 function holdReady(coin: number): string {
   const state = newGame(7);
   state.items = { coin, chips: 15, water: 10 };
-  state.xp = { buildout: 60 };
+  state.xp = { buildout: 816 };
+  return JSON.stringify(toDocument(state, 0));
+}
+
+/** A saved game with a Workbench and an Antenna, Build-out at the Implant's level 18, and the parts and chips for an implant, a Dead drop and a sale. */
+function traceReady(): string {
+  const state = newGame(7);
+  state.rooms = { ...state.rooms, workbench: 1, antenna: 1 };
+  state.items = { parts: 40, chips: 70 };
+  state.xp = { buildout: 2434, recon: 60 };
   return JSON.stringify(toDocument(state, 0));
 }
 
@@ -291,13 +300,13 @@ eachBrowser((browser) => {
       const key = (k: string) => page.keyboard.press(k);
       const selected = async () => (await texts(page, "li[aria-current=true]"))[0] ?? "";
 
-      // enough e-waste and runoff for 20 chips and 10 water
+      // enough e-waste and runoff for 25 chips and 15 water
       await key("Enter");
-      await seconds(page, 130);
+      await seconds(page, 160);
       await key("x");
       await key("j");
       await key("Enter");
-      await seconds(page, 70);
+      await seconds(page, 100);
       await key("x");
 
       // cleaning stops by itself when the e-waste is gone, and says what it waits for
@@ -310,14 +319,14 @@ eachBrowser((browser) => {
       await key("x");
       await key("j");
       await key("Enter");
-      await seconds(page, 60);
+      await seconds(page, 75);
       expect(await selected()).toMatch(/Ana Petrov, waiting for [12] runoff Stop x/);
       await key("x");
 
       // the project is paid for at once and shows in the scene while it is built
       await key("7");
       expect(await selected()).toBe(
-        "Bunks I 10:00 20 chips, 10 water Built once. One more job at a time, and a new crew member to work it. Stopping keeps the progress. Assign Ana Petrov Enter",
+        "Bunks I 8:00 25 chips, 15 water Built once. One more job at a time, and a new crew member to work it. Stopping keeps the progress. Assign Ana Petrov Enter",
       );
       await key("Enter");
       await seconds(page, 300);
@@ -329,40 +338,43 @@ eachBrowser((browser) => {
           .getAttribute("aria-valuenow"),
         await scene.getAttribute("aria-label"),
       ]).toEqual([
-        "Bunks I 10:00 20 chips, 10 water Built once. One more job at a time, and a new crew member to work it. Stopping keeps the progress. Ana Petrov Stop x",
-        "52",
+        "Bunks I 8:00 25 chips, 15 water Built once. One more job at a time, and a new crew member to work it. Stopping keeps the progress. Ana Petrov Stop x",
+        "64",
         "The floor plan. Bunks I is being built.",
       ]);
 
       // finished while watching: the room, the recruit and the level are announced and sounded
-      await seconds(page, 280);
+      await seconds(page, 165);
       await page.clock.runFor(3000);
       expect(await texts(page, ".notices p")).toEqual([
         "Bunks I built",
         "Ines Duarte joined the crew",
-        "Build-out level 5",
+        "Build-out level 4",
       ]);
       expect((await audio(page)).shots.slice(-3)).toEqual([680, 500, 440]);
       // what is left over after the Bunks depends on the seed's mastery rolls
       const rows = await texts(page, "section li");
       expect(rows[0]).toMatch(
-        /^Workbench I 12:00 25 chips, 10 water Built once. Opens Hardware. Stopping keeps the progress. Short of \d+ chips, \d+ water Assign Ana Petrov Enter$/,
+        /^Workbench I 5:00 10 chips, 10 water Built once. Opens Hardware. Stopping keeps the progress. Short of \d+ chips, \d+ water Assign Ana Petrov Enter$/,
       );
-      expect(rows[1]).toMatch(
-        /^Lockers I 10:00 15 chips, 10 water Short of \d+ chips, \d+ water Assign Ana Petrov$/,
-      );
-      expect(rows.slice(3)).toEqual([
+      expect(rows.slice(1, 4)).toEqual([
+        "Lockers I 10:00 15 chips, 10 water Build-out level 10",
+        "Generator I 15:00 30 chips, 15 water Build-out level 5",
         "Grow room I 15:00 10 parts, 20 chips, 20 water Build-out level 6",
-        "Antenna I 20:00 20 parts, 30 chips Build-out level 8",
+      ]);
+      expect(rows[4]).toMatch(
+        /^Antenna I 5:00 10 parts, 15 chips Short of 10 parts, \d+ chips Assign Ana Petrov$/,
+      );
+      expect(rows.slice(5)).toEqual([
         "Dev desk I 25:00 30 parts, 30 chips, 10 water Build-out level 10",
         "Faraday cage I 30:00 40 parts, 40 chips Build-out level 12",
         "Dead drop I 30:00 30 parts, 40 chips Build-out level 14",
-        "Uplink I 25:00 30 parts, 40 chips Build-out level 11",
-        "Rack room I 30:00 40 parts, 30 chips Build-out level 13",
-        "Implant 10:00 10 parts, 20 chips → 1 implant Build-out level 8",
-        "Stash kit 8:00 15 parts, 20 chips → 1 stash kit Build-out level 10",
-        "Relay kit 8:00 20 parts, 10 chips → 1 relay kit Build-out level 12",
-        "Tripwire kit 6:00 10 parts, 10 chips, 2 burners → 1 tripwire kit Build-out level 9",
+        "Uplink I 6:00 10 parts, 20 chips Build-out level 6",
+        "Rack room I 6:00 15 parts, 15 chips Build-out level 7",
+        "Implant 10:00 10 parts, 20 chips → 1 implant Build-out level 18",
+        "Stash kit 8:00 15 parts, 20 chips → 1 stash kit Build-out level 20",
+        "Relay kit 8:00 20 parts, 10 chips → 1 relay kit Build-out level 22",
+        "Tripwire kit 6:00 10 parts, 10 chips, 2 burners → 1 tripwire kit Build-out level 19",
         "Server closet II 2:00:00 60 fiber, 30 drives Build-out level 15",
         "Bunks II 1:00:00 40 fiber, 20 drives Build-out level 15",
       ]);
@@ -410,24 +422,24 @@ eachBrowser((browser) => {
         if ((await stop.count()) > 0) await stop.first().click();
       };
 
-      // 291 and 96 bars of scavenging, then 144 and 45 of cleaning: less than was scavenged, whatever was rolled
+      // 291 and 103 bars of scavenging, then 144 and 48 of cleaning: less than was scavenged, whatever was rolled
       await work("1", "E-waste dump", 850);
-      await work("1", "Rain barrels", 280);
+      await work("1", "Rain barrels", 300);
       await work("5", "Chips", 560);
-      await work("5", "Water", 175);
+      await work("5", "Water", 190);
       await work("7", "Bunks I", 590);
       expect(await texts(page, "nav button")).toEqual([
         "1 Scavenging 16",
         "5 Cleaning 14",
-        "7 Build-out 5",
+        "7 Build-out 4",
         "m Map 1",
         "l Log 3%",
       ]);
 
-      await work("7", "Workbench I", 705);
+      await work("7", "Workbench I", 305);
       expect((await texts(page, "nav button")).slice(-4)).toEqual([
         "6 Hardware 1",
-        "7 Build-out 8",
+        "7 Build-out 6",
         "m Map 1",
         "l Log 3%",
       ]);
@@ -435,7 +447,7 @@ eachBrowser((browser) => {
       // parts, then the tug, which is made once and stays
       await work("6", "Parts", 130);
       expect(await rowText("Badge cloner")).toMatch(
-        /^Badge cloner 8:00 15 parts, 10 chips → Opens Break-ins Assign (Ana Petrov|Ines Duarte)$/,
+        /^Badge cloner 5:00 10 parts, 10 chips → Opens Break-ins Assign (Ana Petrov|Ines Duarte)$/,
       );
       await page.keyboard.press("6");
       await row("Badge cloner")
@@ -446,7 +458,7 @@ eachBrowser((browser) => {
       expect(await page.getByRole("img").getAttribute("aria-label")).toBe(
         "The floor plan. The workbench is in use.",
       );
-      await seconds(page, 463);
+      await seconds(page, 289);
       await page.clock.runFor(3000);
       expect(
         await texts(page, ".notices p >> nth=0", "[aria-label=Done] li", "nav button >> nth=1"),
@@ -487,7 +499,8 @@ eachBrowser((browser) => {
     "on seed 7 a link is traced, Block 2 is claimed as Scrappers, and the Commons buys chips",
     async () => {
       const page = await browser().newPage({ viewport: { width: 1280, height: 800 } });
-      const problems = await open(page, "?seed=7");
+      await page.addInitScript((save) => localStorage.setItem("zer0day.save", save), traceReady());
+      const problems = await open(page);
       const key = (k: string) => page.keyboard.press(k);
       const row = (name: string) =>
         page
@@ -516,20 +529,6 @@ eachBrowser((browser) => {
         "The node map: 1 node traced, 1 yours. Selected: Home, yours.",
       ]);
 
-      await work("1", "E-waste dump", 700);
-      await work("1", "Rain barrels", 150);
-      await work("5", "Chips", 420);
-      await work("5", "Water", 80);
-      await work("7", "Bunks I", 590);
-      await key("1");
-      await row("E-waste dump")
-        .getByRole("button", { name: /Assign/ })
-        .click();
-      await work("7", "Workbench I", 705);
-      await work("5", "Chips", 800);
-      await work("6", "Parts", 300);
-      await work("7", "Antenna I", 1180);
-      await work("8", "Scan the block", 40);
       await work("8", "Trace a link", 480);
       await key("m");
       expect(await texts(page, "section li > .row > .line:first-child")).toEqual([

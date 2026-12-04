@@ -174,7 +174,7 @@ Nothing already held is taken, even above the limit. Coin has no limit.
 | 4   | Hydroponics | Grow room                      | Grow beds run on timers with no crew; the crew job cooks crops into meals                      | Beds per Grow room level; auto-replant from Dev                                                     | Each bed grows from `.` to `Y`; steam while someone cooks |
 | 5   | Cleaning    | Cleanroom                      | E-waste, runoff and handsets into chips, water and burners                                     | Mastery gives a chance to keep the input                                                            | The cleanroom's fans turn                                 |
 | 6   | Hardware    | Workbench                      | Components, tools (the tool tier for gathering), payloads, defenses, patches                   | Mastery gives a chance of a double                                                                  | Sparks at the workbench                                   |
-| 7   | Build-out   | Server closet                  | Long projects: the floor's rooms, cell kits, rigs, implants                                    | One project per assigned crew; 10 minutes to 12 hours                                               | A bar in the room being built, then the room is lit       |
+| 7   | Build-out   | Server closet                  | Long projects: the floor's rooms, cell kits, rigs, implants                                    | One project per assigned crew; 5 minutes to 12 hours                                                | A bar in the room being built, then the room is lit       |
 | 8   | Recon       | Antenna                        | Scan a node: reveals nodes, resource sites, targets, vaults; yields data                       | Per-node mastery raises that node's yields                                                          | The antenna pings                                         |
 | 9   | Dev         | Dev desk                       | Spend data on tools (about 60 in four branches: industry, floor, botnets, diplomacy)           | Kept for good, for example auto-replant, the shift rota, a third botnet, an extra cell slot         | A prompt types at the dev desk                            |
 | 10  | Fencing     | Dead drop                      | A run through a faction's market: sell what they want for coin and standing; buy what you lack | Selling one good repeatedly lowers its price by up to 30%, recovering over time; delivery contracts | A runner leaves by the dead drop and comes back           |
@@ -203,7 +203,7 @@ As built so far (tier 1), with what was decided on the way:
 
 Opening order: Scavenging, Cleaning and Build-out are available from the start.
 The rest open as their rooms are built, in roughly this order: Hardware,
-Break-ins, Hydroponics, Recon, Fencing, Dev, botnets, Lifting.
+Recon, Break-ins, botnets, Hydroponics, Dev, Fencing, Lifting.
 
 ### 5.3 The floor's rooms
 
@@ -339,8 +339,8 @@ Rewards are standing, coin and bounty tokens spent in that faction's shop.
 Tier 1, with what was decided on the way. Every number is a first tuning,
 checked by playing each setup 40 times (`src/sim/balance.test.ts`).
 
-- **Rooms:** Uplink I (Build-out 11) gives the first botnet and the Botnets
-  view; Rack room I (Build-out 13) lets Build-out make boards. Hardware makes
+- **Rooms:** Uplink I (Build-out 6) gives the first botnet and the Botnets
+  view; Rack room I (Build-out 7) lets Build-out make boards. Hardware makes
   the gear once there is an Uplink.
 - **The board:** uptime 180, firewall 60, stealth 5%, one payload and one
   defense. A firewall gets 2% of itself back each second.
@@ -588,7 +588,7 @@ tuning.
   a traced gang, rogue bot or at-war node is hit from that node's tier, and
   gives half its output until a botnet repels it (two waves, a raid op in the
   Botnets view, listed first). Each tripwire on the cell turns half the raids
-  away alone; two turn away all. Tripwire kits are a Build-out job at level 9.
+  away alone; two turn away all. Tripwire kits are a Build-out job at level 19.
 - **Events:** 40 written, arriving every 2 to 4 hours of open play into an
   inbox of five (`i`). Each arrives only when the factions it names have been
   met and a crew member it offers has not joined; unseen ones come first. A
@@ -898,23 +898,29 @@ As built (`src/sim/simulator.ts`, `bun run balance [days] [seed]`): every 10
 seconds of game time the policy picks the cheapest room or tool it can start
 and whose inputs the crew can make, puts the crew on the jobs that make what
 it lacks (a few steps back), traces, claims and sets up nodes as Scrappers,
-and keeps one botnet of boards sweeping the nearest node. It plays without a
-break, as a game left open would. Its first run, on seed 7, against the
-targets of section 10:
+and keeps one botnet of boards sweeping the nearest node. It scans until
+Recon can trace, and crew with nothing planned gather instead of eating what
+the plan needs. It plays without a break, as a game left open would. On seed
+7, against the targets of section 10, its first run and the run after the
+first hours were tuned (Workbench I first and cheap; Antenna, Uplink, Rack
+room and the board at Build-out 3 to 7; implants and cell kits at 18 and up):
 
-| Milestone          | Target     | Simulated |
-| ------------------ | ---------- | --------- |
-| First room         | 10 minutes | 0:16      |
-| Second department  | 10 minutes | 0:43      |
-| Second crew slot   | 1 hour     | 0:16      |
-| First node claimed | Days 1-3   | 2:24      |
-| First board, sweep | 1 hour     | 4:41      |
-| Tier 2 open        | Days 1-3   | 10:48     |
+| Milestone          | Target     | First run | Tuned |
+| ------------------ | ---------- | --------- | ----- |
+| First room         | 10 minutes | 0:16      | 0:10  |
+| Second department  | 10 minutes | 0:43      | 0:10  |
+| Second crew slot   | 1 hour     | 0:16      | 0:40  |
+| First board        | 1 hour     | 4:41      | 1:13  |
+| First sweep        | 1 hour     | 4:58      | 1:19  |
+| First node claimed | Days 1-3   | 2:24      | 2:26  |
+| Tier 2 open        | Days 1-3   | 10:48     | 7:30  |
 
-So the first minutes and the first board are slower than the target; the
-policy never runs a vault, fits a defense, or deals with factions beyond
-Fencing, and stops finding goals once tier 2's rooms are built.
-`simulator.test.ts` pins these minutes, so a change to the numbers shows.
+Seeds 99 and 12345 land within ten minutes of these. Tier 2 comes sooner
+mostly from the policy's fixes, not the numbers: in the first run, idle crew
+turned the chips a goal needed into parts. The policy never runs a vault,
+fits a defense, or deals with factions beyond Fencing, and stops finding
+goals once tier 2's rooms are built. `simulator.test.ts` pins these minutes,
+so a change to the numbers shows.
 
 ---
 
