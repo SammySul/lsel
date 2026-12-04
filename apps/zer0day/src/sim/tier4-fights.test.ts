@@ -61,15 +61,15 @@ describe("tier 4", () => {
     ]);
   });
 
-  test("a rack is listed with Rack room IV and built from Build-out 45", () => {
+  test("a rack is listed with Rack room IV and built from Build-out 90", () => {
     const at = (room: number, level: number) =>
       squat({ "rack-room": room }, { xp: { buildout: LEVELS.toReachNext(level - 1) ?? 0 } });
     expect([
-      actionShown(at(3, 45), "rack"),
-      actionShown(at(4, 44), "rack"),
-      actionLock(at(4, 44), "rack"),
-      actionLock(at(4, 45), "rack"),
-    ]).toEqual([false, true, { kind: "level", level: 45 }, null]);
+      actionShown(at(3, 90), "rack"),
+      actionShown(at(4, 89), "rack"),
+      actionLock(at(4, 89), "rack"),
+      actionLock(at(4, 90), "rack"),
+    ]).toEqual([false, true, { kind: "level", level: 90 }, null]);
   });
 
   test("Checkpoint and the Wire room take the State net's gang nodes; the first three tiers' vaults stay where they were", () => {

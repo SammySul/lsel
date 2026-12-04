@@ -266,15 +266,17 @@ As built: every room has level I. Level II, from fiber and drives: Server
 closet (Build-out 15, 2 hours), Bunks, Generator and Lockers (15), Rack room
 and Uplink (20; Uplink II adds 10 circuits). Level III, from server boards
 and coolant: Server closet (Build-out 30, 4 hours), Bunks, Generator and
-Lockers (30, 1.5 to 3 hours), Uplink (33) and Rack room (35), the last two
+Lockers (30, 1.5 to 3 hours), Uplink (68) and Rack room (80), the last two
 with 20 controllers each. Uplink III gives the second botnet. Level IV, from
 shielding and filters: Server closet (Build-out 45, 6 hours), Bunks, Generator
-and Lockers (45, 2.25 to 4.5 hours), Uplink (48) and Rack room (50), the last
+and Lockers (45, 2.25 to 4.5 hours), Uplink (48) and Rack room (89), the last
 two with 30 power supplies each. Level V, from
 tape and clean terminals, after level IV: Server closet (Build-out 60, 8
-hours), Bunks, Generator and Lockers (60, 3 to 6 hours), Uplink (62) and Rack
-room (64), the last two with 30 processors each. Uplink V gives the third
-botnet.
+hours), Bunks, Generator and Lockers (60, 3 to 6 hours), Uplink (93) and Rack
+room (93), the last two with 30 processors each. Uplink V gives the third
+botnet. Uplink III and V and the Rack rooms from III up wait for Build-out
+levels far past their tier's: the rig classes, and with them the fights past
+tier 4, pace the game's months (section 14.7).
 
 ---
 
@@ -453,7 +455,7 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   half their tries (18 and 19 in 40), two laptops never, three laptops less
   often than two towers. A tier 3 gang garrison: one tower never, two 17 times
   in 40, three always.
-- **Towers:** tier 3's rig, built at Build-out 30 with Rack room III from 10
+- **Towers:** tier 3's rig, built at Build-out 81 with Rack room III from 10
   controllers and 30 parts. Uptime 300, firewall 90, stealth 5%, two payloads
   and two defenses, each slot with its own select.
 - **Tier 4's fights:** the State net's gangs are the courier (stealth 45%), the
@@ -465,7 +467,7 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   their tries (20 and 22 in 40), two towers never, three towers rarely (0 and 5
   in 40). A tier 4 gang garrison: one rack never, two 17 times in 40, three
   always.
-- **Racks:** tier 4's rig, built at Build-out 45 with Rack room IV from 10
+- **Racks:** tier 4's rig, built at Build-out 90 with Rack room IV from 10
   power supplies and 40 parts. Uptime 450, firewall 135, stealth 5%, three
   payloads and two defenses.
 - **Tier 5's fights:** the Deep net's rogue bots, left running since the
@@ -478,7 +480,7 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   win about half their tries (20 and 22 in 40); two or three towers never. A
   rogue bot garrison: one cluster never, two 14 times in 40, three always,
   three towers never.
-- **Clusters:** tier 5's rig, built at Build-out 60 with Rack room V from 10
+- **Clusters:** tier 5's rig, built at Build-out 94 with Rack room V from 10
   processors and 50 parts. Uptime 675, firewall 200, stealth 5%, three
   payloads and three defenses.
 - **Tier 6's fights:** the Dead net is held by rogue bots, the strongest
@@ -495,7 +497,7 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   tiers 1 to 3: a garrison is taken by one mainframe never, two 19 times in
   40, three always; two mainframes win the Swarm 19 times in 40; Root is won
   by three 12 times in 40 and by two twice (`src/sim/tier6-balance.test.ts`).
-- **Mainframes:** tier 6's rig, built at Build-out 75 with Rack room V from 10
+- **Mainframes:** tier 6's rig, built at Build-out 95 with Rack room V from 10
   core arrays and 100 parts. Uptime 1,350, firewall 400, stealth 5%, three
   payloads and three defenses: about two clusters.
 - **More than one botnet:** the panel shows one at a time, picked with a
@@ -1030,33 +1032,64 @@ A headless tool that plays the game with a simple policy for a given number of
 days and reports when each milestone in section 10 is reached. This is how the
 three-month target is checked without three months of play.
 
-As built (`src/sim/simulator.ts`, `bun run balance [days] [seed]`): every 10
-seconds of game time the policy picks the cheapest room or tool it can start
-and whose inputs the crew can make, puts the crew on the jobs that make what
-it lacks (a few steps back), traces, claims and sets up nodes as Scrappers,
-and keeps one botnet of boards sweeping the nearest node. It scans until
-Recon can trace, and crew with nothing planned gather instead of eating what
-the plan needs. It plays without a break, as a game left open would. On seed
-7, against the targets of section 10, its first run and the run after the
-first hours were tuned (Workbench I first and cheap; Antenna, Uplink, Rack
-room and the board at Build-out 3 to 7; implants and cell kits at 18 and up):
+As built (`src/sim/simulator.ts`, with the crew in `policy.ts`, the botnets
+in `fleet.ts` and the factions in `diplomacy.ts`; `bun run balance [days]
+[seed] [daily]`, the third argument printing a line a day): every 10 seconds
+of game time, and every minute once there is a second botnet, the policy:
 
-| Milestone          | Target     | First run | Tuned |
-| ------------------ | ---------- | --------- | ----- |
-| First room         | 10 minutes | 0:16      | 0:10  |
-| Second department  | 10 minutes | 0:43      | 0:10  |
-| Second crew slot   | 1 hour     | 0:16      | 0:40  |
-| First board        | 1 hour     | 4:41      | 1:13  |
-| First sweep        | 1 hour     | 4:58      | 1:19  |
-| First node claimed | Days 1-3   | 2:24      | 2:26  |
-| Tier 2 open        | Days 1-3   | 10:48     | 7:30  |
+- picks the cheapest room, tool or wanted rig it can start and whose inputs
+  the crew can make, and puts the crew on the jobs that make what it lacks (a
+  few steps back); when a department level locks the next project, one crew
+  member works that department's best-paying job, and idle crew gather;
+- makes patches and a payload and defense of each type for every slot, and
+  fits each botnet for its next op against what the target leans on (`edge`);
+- adds bots up to Command's slots, each botnet keeping to two rig classes,
+  three of each (boards and laptops, towers and racks, clusters and
+  mainframes), as a bot can't be taken out again;
+- sends a botnet to a raid, a garrison or a vault when six tries on a copy of
+  the game win three, and otherwise sweeps the hardest node its rigs match,
+  calling the sweep home every 10 minutes to ask again;
+- traces, claims and sets up nodes as Scrappers, and installs cell kits;
+- works one faction of each rival pair, the Conglomerate and the Bureau: five
+  gifts, three contracts and a charter a day; hires crew for empty job slots;
+  and takes a rival's node only when nothing is left to trace and the node
+  hides more of the map.
 
-Seeds 99 and 12345 land within ten minutes of these. Tier 2 comes sooner
-mostly from the policy's fixes, not the numbers: in the first run, idle crew
-turned the chips a goal needed into parts. The policy never runs a vault,
-fits a defense, or deals with factions beyond Fencing, and stops finding
-goals once tier 2's rooms are built. `simulator.test.ts` pins these minutes,
-so a change to the numbers shows.
+It plays without a break, as a game left open would. On seed 7, against the
+targets of section 10: the first hours as tuned before (Workbench I first and
+cheap; Antenna, Uplink, Rack room and the board at Build-out 3 to 7; implants
+and cell kits at 18 and up), then this policy on 0.19.0's numbers, then with
+Uplink III at Build-out 68, Uplink V at 93, Rack room III, IV and V at 80, 89
+and 93, and the tower, rack, cluster and mainframe at 81, 90, 94 and 95:
+
+| Milestone              | Target     | First hours | 0.19.0 | Tuned  |
+| ---------------------- | ---------- | ----------- | ------ | ------ |
+| First room             | 10 minutes | 0:10        | 0:10   | 0:10   |
+| Second department      | 10 minutes | 0:10        | 0:10   | 0:10   |
+| Second crew slot       | 1 hour     | 0:40        | 0:40   | 0:40   |
+| First board            | 1 hour     | 1:13        | 1:13   | 1:13   |
+| First sweep            | 1 hour     | 1:19        | 1:19   | 1:19   |
+| First node claimed     | Days 1-3   | 2:26        | 2:26   | 2:26   |
+| Tier 2 open            | Days 1-3   | 7:30        | 7:13   | 7:13   |
+| First faction Trusted  | Weeks 1-2  | 7:30        | 7:13   | 7:13   |
+| First vault            |            |             | 7:20   | 7:20   |
+| Tier 3 open            | Weeks 1-2  |             | 9:27   | 9:27   |
+| Tier 4 open            | Month 1    |             | Day 2  | Day 2  |
+| Second botnet          | Weeks 1-2  |             | Day 2  | Day 8  |
+| First faction absorbed | Month 1    |             | Day 38 | Day 23 |
+| Tier 5 open            | Month 2    |             | Day 3  | Day 59 |
+| Tier 6 open            | Month 3    |             | Day 6  | Day 84 |
+| Root cleared           | Month 3    |             | Day 6  | Day 84 |
+
+Seed 99 lands within three days of these from tier 5 on (days 57, 81 and
+81). The rig classes now pace tier 5, tier 6 and Root, each a few days after
+its rig: Build-out climbs about a level every five days at the top of its
+curve. Tier 3 and 4 still open on the first two days, as the Conglomerate and
+the Bureau come to trust the policy within a day of their nodes being traced,
+and a gang node next to theirs falls to boards and laptops. A 90-day run
+takes about five seconds a simulated day, nearly all of it in `tick`.
+`simulator.test.ts` pins the first day's minutes, so a change to the numbers
+shows.
 
 ---
 

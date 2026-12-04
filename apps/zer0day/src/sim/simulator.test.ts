@@ -16,6 +16,8 @@ describe("the balance simulator", () => {
       trusted: minutes(ms["first faction Trusted"]),
       tier2: minutes(ms["tier 2 open"]),
       vault: minutes(ms["first vault"]),
+      tier3: minutes(ms["tier 3 open"]),
+      tier4: minutes(ms["tier 4 open"]),
     }).toEqual({
       room: 10,
       slot: 40,
@@ -23,9 +25,20 @@ describe("the balance simulator", () => {
       node: 146,
       board: 73,
       sweep: 79,
-      trusted: 450,
-      tier2: 450,
-      vault: null,
+      trusted: 433,
+      tier2: 433,
+      vault: 440,
+      tier3: 567,
+      tier4: null,
     });
+  });
+
+  test("on seed 7 the Bureau trusts the policy as the second day's offers come, which opens tier 4; the second botnet is days off", () => {
+    const { ms } = simulate(7, 25 * 60 * 60 * 1000);
+    expect([
+      minutes(ms["tier 3 open"]),
+      minutes(ms["tier 4 open"]),
+      minutes(ms["second botnet"]),
+    ]).toEqual([567, 1440, null]);
   });
 });

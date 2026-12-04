@@ -86,15 +86,15 @@ describe("tier 5's fights", () => {
     ]);
   });
 
-  test("a cluster is built at Build-out 60 once there is a Rack room V", () => {
+  test("a cluster is built at Build-out 94 once there is a Rack room V", () => {
     const at = (rack: number, level: number) => {
       const state = squat({ workbench: 1, "rack-room": rack });
       state.xp.buildout = LEVELS.toReachNext(level - 1) ?? 0;
       return [actionShown(state, "cluster"), actionLock(state, "cluster")];
     };
-    expect([at(4, 60), at(5, 59), at(5, 60)]).toEqual([
+    expect([at(4, 94), at(5, 93), at(5, 94)]).toEqual([
       [false, null],
-      [true, { kind: "level", level: 60 }],
+      [true, { kind: "level", level: 94 }],
       [true, null],
     ]);
   });
