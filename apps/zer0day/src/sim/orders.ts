@@ -19,7 +19,8 @@ import { give, pay } from "./stock.ts";
 
 export type Order =
   | { kind: "add-bot"; botnet: number; rig: RigId }
-  | { kind: "fit"; botnet: number; bot: number; item: PayloadId | DefenseId }
+  /** Into `slot` when given, swapping what is there; else into the next free one. */
+  | { kind: "fit"; botnet: number; bot: number; item: PayloadId | DefenseId; slot?: number }
   | { kind: "unfit"; botnet: number; bot: number; item: PayloadId | DefenseId }
   | { kind: "move-bot"; botnet: number; bot: number; by: -1 | 1 }
   | { kind: "launch"; botnet: number; op: OpKind; node: NodeId }
@@ -51,10 +52,17 @@ function fit(
   index: number,
   at: number,
   item: PayloadId | DefenseId,
+  slot: number | undefined,
 ): readonly GameEvent[] {
   const bot = home(state, index)?.bots[at];
   if (bot === undefined || !pay(state, [{ item, amount: 1 }])) return NO_EVENTS;
   if (isPayload(item)) {
+    const there = slot === undefined ? undefined : bot.payloads[slot];
+    if (slot !== undefined && there !== undefined) {
+      give(state, there.id, 1);
+      bot.payloads[slot] = { id: item, cooldownMs: PAYLOADS[item].everyMs };
+      return changed(index);
+    }
     if (bot.payloads.length >= RIGS[bot.rig].payloads) {
       const out = bot.payloads.pop();
       if (out !== undefined) give(state, out.id, 1);
@@ -131,7 +139,7 @@ export function order(state: GameState, command: Order): readonly GameEvent[] {
     case "add-bot":
       return addBot(state, command.botnet, command.rig);
     case "fit":
-      return fit(state, command.botnet, command.bot, command.item);
+      return fit(state, command.botnet, command.bot, command.item, command.slot);
     case "unfit":
       return unfit(state, command.botnet, command.bot, command.item);
     case "move-bot":

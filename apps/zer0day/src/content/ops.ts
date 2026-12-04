@@ -84,6 +84,16 @@ const rigs = {
     payloads: 1,
     defenses: 1,
   },
+  laptop: {
+    name: "Laptop",
+    tier: 2,
+    uptime: 200,
+    firewall: 60,
+    hardening: 0,
+    stealth: 0.05,
+    payloads: 2,
+    defenses: 1,
+  },
 } as const satisfies Partial<Record<ItemId, Rig>>;
 
 export type RigId = keyof typeof rigs;

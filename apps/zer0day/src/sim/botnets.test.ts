@@ -394,4 +394,18 @@ describe("an op", () => {
       state.items,
     ]).toEqual([[], [], [], { burner: 0, board: 1, lockdown: 1 }]);
   });
+
+  test("a laptop carries two payloads: a select per slot swaps only its own", () => {
+    const state = net([], { items: { laptop: 1, "ping-flood": 1, fuzzer: 1, "spam-run": 1 } });
+    apply(state, { kind: "add-bot", botnet: 0, rig: "laptop" });
+    apply(state, { kind: "fit", botnet: 0, bot: 0, item: "ping-flood" });
+    apply(state, { kind: "fit", botnet: 0, bot: 0, item: "fuzzer" });
+    apply(state, { kind: "fit", botnet: 0, bot: 0, item: "spam-run", slot: 0 });
+    const bot = state.botnets[0]?.bots[0];
+    expect([bot?.payloads.map((p) => p.id), bot?.uptime, state.items]).toEqual([
+      ["spam-run", "fuzzer"],
+      200,
+      { laptop: 0, "ping-flood": 1, fuzzer: 0, "spam-run": 0 },
+    ]);
+  });
 });

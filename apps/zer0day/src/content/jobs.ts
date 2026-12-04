@@ -187,6 +187,15 @@ export const JOBS = {
     xp: 10,
     result: one("parts"),
   },
+  circuits: {
+    name: "Circuits",
+    department: "hardware",
+    level: 15,
+    durationMs: 8000,
+    inputs: of([2, "fiber"], [1, "drives"]),
+    xp: 26,
+    result: one("circuits"),
+  },
   "badge-cloner": {
     name: "Badge cloner",
     department: "hardware",

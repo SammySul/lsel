@@ -142,8 +142,8 @@ them, and Break-ins' phone shops (15: fiber, drives, data or coin). A job of
 tier 2 says what it needs until there is access: a grid node of yours, a
 protectorate there, or Trusted with a faction holding a grid node (the
 Commons). Scrappers on a grid node give cable ends and dead disks. Fiber and
-drives can still be bought from the Commons. Tablets, beans, circuits and
-laptops wait for the rigs and rooms that use them; the other names are
+drives can still be bought from the Commons. Circuits and laptops are built
+(section 7.7); tablets and beans wait for what will use them; the other names are
 working names until their content is built (step 7).
 
 | Tier | Network       | Scavenged              | Lifted    | Break-ins      | Crop      | Cleaned                | Component      | Rig class |
@@ -384,9 +384,14 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   defense with firewall +30 and stealth +30%). Three boards fitted for them,
   with tier 1's unique pieces, win about half their tries; two almost never.
   A tier 2 gang garrison is taken by three boards nearly every time.
+- **Laptops** (0.14.0): tier 2's rig, built at Build-out 20 with Rack room
+  II from 10 circuits (Hardware 15: 2 fiber and a drive each) and 20 parts.
+  Uptime 200, firewall 60, stealth 5%, two payloads and one defense; each
+  payload slot has its own select, and fitting into a slot swaps only that
+  slot's piece. Two laptops win Substation 9 38 times in 40.
 - **Not built yet:** utilities, formation beyond the order of the bots, the
   second and third botnets (Uplink III and V wait for Server closet III),
-  rigs past the board, and Dev's botnet tools.
+  rigs past the laptop, and Dev's botnet tools.
 
 ---
 

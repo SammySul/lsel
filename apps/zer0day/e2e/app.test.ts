@@ -255,10 +255,12 @@ eachBrowser((browser) => {
         "Fiber 0",
         "Drives 0",
         "Boards 0",
+        "Circuits 0",
+        "Laptops 0",
       ];
       expect(await texts(page, ".stock li")).toEqual(["Coin 5", "Chips 15", "Water 10", ...rest]);
       const first = await topBar(page);
-      expect(first.length).toBe(17);
+      expect(first.length).toBe(19);
 
       await lockers.getByRole("button", { name: /Assign/ }).click();
       await seconds(page, 10 * 60);
@@ -653,7 +655,7 @@ eachBrowser((browser) => {
         await label(),
       ]).toEqual([
         "#/botnets",
-        ["Botnets Command 1", "Coin 0", "Burners 3", "Boards 1", "Patches 0"],
+        ["Botnets Command 1", "Coin 0", "Burners 3", "Boards 1", "Laptops 0", "Patches 0"],
         ["Botnet 1: home, no bots yet"],
         [
           "Sweep Block 1 1 hop Meets lookout (stealth), tagger (firewalls), bruiser (hardening) Groups keep coming until you call it home or every bot is offline. Each one beaten pays loot and Command xp. Add a board first Send the botnet Enter",
@@ -678,6 +680,7 @@ eachBrowser((browser) => {
           "Coin 0",
           "Burners 3",
           "Boards 0",
+          "Laptops 0",
           "Patches 0",
         ],
         "spam-run",

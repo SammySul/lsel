@@ -39,8 +39,14 @@ const snapshot = $derived(game.snapshot);
 const botnet = $derived(snapshot.botnets[INDEX]);
 const home = $derived(botnet?.op === null);
 const slots = $derived(botSlots(snapshot));
-const rig = RIG_IDS[0];
-const rigs = $derived(rig === undefined ? 0 : (snapshot.items[rig] ?? 0));
+/** The rigs to add: the board always, the others once there is one. */
+const rigs = $derived(
+  RIG_IDS.filter((id) => id === "board" || (snapshot.items[id] ?? 0) > 0).map((id) => ({
+    id,
+    count: snapshot.items[id] ?? 0,
+  })),
+);
+const anyRig = $derived(rigs.some((rig) => rig.count > 0));
 const nextBot = $derived(BOT_LEVELS.find((level) => level > skillLevel(snapshot, "command")));
 
 const recall = () => game.send({ kind: "recall", botnet: INDEX });
@@ -51,10 +57,16 @@ keys(() => [{ key: "x", label: "Call the botnet home", run: recall }]);
 const choices = <T extends PayloadId | DefenseId>(ids: readonly T[], fitted: T | undefined) =>
   ids.filter((id) => id === fitted || (snapshot.items[id] ?? 0) > 0);
 
-function refit(bot: number, fitted: PayloadId | DefenseId | undefined, value: string): void {
+function refit(
+  bot: number,
+  fitted: PayloadId | DefenseId | undefined,
+  value: string,
+  slot?: number,
+): void {
   const item = [...PAYLOAD_IDS, ...DEFENSE_IDS].find((id) => id === value);
-  if (item !== undefined) game.send({ kind: "fit", botnet: INDEX, bot, item });
-  else if (fitted !== undefined) game.send({ kind: "unfit", botnet: INDEX, bot, item: fitted });
+  if (item !== undefined) {
+    game.send({ kind: "fit", botnet: INDEX, bot, item, ...(slot === undefined ? {} : { slot }) });
+  } else if (fitted !== undefined) game.send({ kind: "unfit", botnet: INDEX, bot, item: fitted });
 }
 
 const payloadLine = (id: PayloadId) => {
@@ -102,7 +114,7 @@ const defenseLine = (id: DefenseId) => {
     <ul class="bots" aria-label="Bots">
       {#each botnet.bots as bot, i (i)}
         {@const stats = botStats(bot)}
-        {@const payload = bot.payloads[0]?.id}
+        {@const slots = RIGS[bot.rig].payloads}
         {@const defense = bot.defenses[0]}
         <li>
           <div class="line">
@@ -124,17 +136,20 @@ const defenseLine = (id: DefenseId) => {
             <div style:width="{Math.min(bot.uptime / stats.uptime, 1) * 100}%"></div>
           </div>
           <div class="fits">
-            <label for="payload-{i}">Payload</label>
-            <select
-              id="payload-{i}"
-              disabled={!home}
-              onchange={(event) => refit(i, payload, event.currentTarget.value)}
-            >
-              <option value="" selected={payload === undefined}>None</option>
-              {#each choices(PAYLOAD_IDS, payload) as id (id)}
-                <option value={id} selected={id === payload}>{payloadLine(id)}</option>
-              {/each}
-            </select>
+            {#each { length: slots }, slot (slot)}
+              {@const payload = bot.payloads[slot]?.id}
+              <label for="payload-{i}-{slot}">Payload{slots > 1 ? ` ${slot + 1}` : ""}</label>
+              <select
+                id="payload-{i}-{slot}"
+                disabled={!home || (slot > bot.payloads.length)}
+                onchange={(event) => refit(i, payload, event.currentTarget.value, slot)}
+              >
+                <option value="" selected={payload === undefined}>None</option>
+                {#each choices(PAYLOAD_IDS, payload) as id (id)}
+                  <option value={id} selected={id === payload}>{payloadLine(id)}</option>
+                {/each}
+              </select>
+            {/each}
             <label for="defense-{i}">Defense</label>
             <select
               id="defense-{i}"
@@ -169,21 +184,23 @@ const defenseLine = (id: DefenseId) => {
       <span class="note">
         {#if botnet.bots.length >= slots}
           {nextBot === undefined ? "" : `Command ${nextBot} adds a bot`}
-        {:else if rigs === 0}
+        {:else if !anyRig}
           Boards come from Build-out
         {:else if !home}
           Bots are added at home
         {/if}
       </span>
-      {#if rig !== undefined}
-        <button
-          type="button"
-          disabled={!home || rigs === 0 || botnet.bots.length >= slots}
-          onclick={() => game.send({ kind: "add-bot", botnet: INDEX, rig })}
-        >
-          Add a {RIGS[rig].name.toLowerCase()} ({rigs})
-        </button>
-      {/if}
+      <span class="adds">
+        {#each rigs as rig (rig.id)}
+          <button
+            type="button"
+            disabled={!home || rig.count === 0 || botnet.bots.length >= slots}
+            onclick={() => game.send({ kind: "add-bot", botnet: INDEX, rig: rig.id })}
+          >
+            Add a {RIGS[rig.id].name.toLowerCase()} ({rig.count})
+          </button>
+        {/each}
+      </span>
     </div>
     <p class="dim">
       The first bot online is hit first. A payload or defense is changed at home; what was fitted
@@ -233,6 +250,12 @@ const defenseLine = (id: DefenseId) => {
 </section>
 
 <style>
+  .adds {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
   section {
     padding: var(--space-4);
     display: flex;

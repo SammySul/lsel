@@ -254,7 +254,7 @@ eachBrowser((browser) => {
       ]);
       await page.keyboard.press("n");
       expect([await texts(page, ".stock li"), await frames(page), await lselLayout(page)]).toEqual([
-        ["Coin 999,999", "Burners 24,000", "Boards 24,000", "Patches 24,000"],
+        ["Coin 999,999", "Burners 24,000", "Boards 24,000", "Laptops 24,000", "Patches 24,000"],
         game,
         LSEL_LAYOUT,
       ]);

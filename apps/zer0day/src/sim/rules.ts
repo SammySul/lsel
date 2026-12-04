@@ -202,7 +202,7 @@ export function yieldsOf(state: Snapshot, node: NodeId, spec: SpecId): readonly 
 export function actionShown(state: Snapshot, id: ActionId): boolean {
   const { department, result, requires, market, room } = ACTIONS[id];
   if (!departmentOpen(state, department)) return false;
-  if (room !== undefined && roomLevel(state, room) === 0) return false;
+  if (room !== undefined && roomLevel(state, room) < (ACTIONS[id].roomLevel ?? 1)) return false;
   if (requires?.some((unlock) => !owns(state, unlock))) return false;
   if (market !== undefined && !marketOpen(state, market)) return false;
   if (result.kind === "room") return roomLevel(state, result.room) === result.level - 1;

@@ -26,6 +26,8 @@ const table = {
   fiber: { name: "Fiber", tier: 2 },
   drives: { name: "Drives", one: "Drive", tier: 2 },
   board: { name: "Boards", one: "Board", tier: 1 },
+  circuits: { name: "Circuits", one: "Circuit", tier: 2 },
+  laptop: { name: "Laptops", one: "Laptop", tier: 2 },
   "ping-flood": { name: "Ping floods", one: "Ping flood", tier: 1 },
   "syn-flood": { name: "SYN floods", one: "SYN flood", tier: 1 },
   fuzzer: { name: "Fuzzers", one: "Fuzzer", tier: 1 },

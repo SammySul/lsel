@@ -11,25 +11,33 @@ const [BLOCK_1, BLOCK_2, BLOCK_4] = [1, 2, 4] as [NodeId, NodeId, NodeId];
 const [GRID_2, GRID_5] = [6, 9] as [NodeId, NodeId];
 const RUNS = 40;
 
-type Fit = readonly [PayloadId, DefenseId | null];
+/** A payload, a defense, and a laptop's second payload. */
+type Fit = readonly [PayloadId, DefenseId | null, PayloadId?];
 
 /** A botnet of boards fitted like this, at home, with patches and the Command level its size needs. */
-function fitted(rolls: number, fits: readonly Fit[], patches: number): GameState {
+function fitted(
+  rolls: number,
+  fits: readonly Fit[],
+  patches: number,
+  rig: "board" | "laptop" = "board",
+): GameState {
   const state = squat(
     { uplink: 1 },
     {
       rng: rolls,
       botnets: [{ bots: [], op: null }],
       revealed: [HOME, BLOCK_1, BLOCK_2, 3 as NodeId, BLOCK_4, GRID_2, GRID_5],
-      items: { board: fits.length, burner: 2, patch: patches },
+      items: { [rig]: fits.length, burner: 2, patch: patches },
       // Command 10 for a second bot, 25 for a third
       ops: { command: fits.length > 2 ? 5311 : fits.length > 1 ? 816 : 0 },
     },
   );
-  fits.forEach(([payload, defense], bot) => {
-    state.items[payload] = (state.items[payload] ?? 0) + 1;
-    apply(state, { kind: "add-bot", botnet: 0, rig: "board" });
-    apply(state, { kind: "fit", botnet: 0, bot, item: payload });
+  fits.forEach(([payload, defense, second], bot) => {
+    apply(state, { kind: "add-bot", botnet: 0, rig });
+    for (const item of second === undefined ? [payload] : [payload, second]) {
+      state.items[item] = (state.items[item] ?? 0) + 1;
+      apply(state, { kind: "fit", botnet: 0, bot, item });
+    }
     if (defense === null) return;
     state.items[defense] = (state.items[defense] ?? 0) + 1;
     apply(state, { kind: "fit", botnet: 0, bot, item: defense });
@@ -52,9 +60,15 @@ function play(state: GameState, op: OpKind, node: NodeId) {
 }
 
 /** How many of 40 games, each rolling differently, win the op. The counts are exact: a change to the numbers shows as its new count. */
-const wins = (fits: readonly Fit[], patches: number, op: OpKind, node: NodeId) =>
+const wins = (
+  fits: readonly Fit[],
+  patches: number,
+  op: OpKind,
+  node: NodeId,
+  rig: "board" | "laptop" = "board",
+) =>
   Array.from({ length: RUNS }, (_, run) =>
-    play(fitted(1000 + run * 7919, fits, patches), op, node),
+    play(fitted(1000 + run * 7919, fits, patches, rig), op, node),
   ).filter((game) => game.won).length;
 
 describe("the first tier's fights", () => {
@@ -139,5 +153,13 @@ describe("the second tier's fights", () => {
       wins(lurers.slice(0, 2), 10, "vault", GRID_5),
       wins(lurers, 10, "vault", GRID_5),
     ]).toEqual([0, 18, 2, 15]);
+  });
+
+  test("two laptops, a second payload each, take Substation 9 more often than three boards", () => {
+    const laptops: Fit[] = [
+      ["syn-flood", "toll-tag", "ping-flood"],
+      ["brokers-ledger", "lockdown", "syn-flood"],
+    ];
+    expect(wins(laptops, 10, "vault", GRID_2, "laptop")).toBe(38);
   });
 });
