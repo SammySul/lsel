@@ -443,6 +443,7 @@ eachBrowser((browser) => {
         "Tripwire kit 6:00 10 parts, 10 chips, 2 burners → 1 tripwire kit Build-out level 19",
         "Server closet II 2:00:00 60 fiber, 30 drives Build-out level 15",
         "Bunks II 1:00:00 40 fiber, 20 drives Build-out level 15",
+        "Scissor lift 4:00:00 2 mainframes, 50 core arrays → Rooms build in half the time Build-out level 90",
       ]);
       expect(await texts(page, ".crew li")).toEqual([
         "Ana Petrov everything +3% › idle",
@@ -538,6 +539,7 @@ eachBrowser((browser) => {
         "Depot 12.0 s one of shielding, filters, data, coin mastery 1 Break-ins level 45",
         "Old exchange 14.0 s one of tape, clean terminals, data, coin mastery 1 Break-ins level 60",
         "Dead farm 16.0 s one of bot alloy, wiped cores, data, coin mastery 1 Break-ins level 75",
+        "Master key 4:00:00 500 bot alloy, 500 wiped cores → Every break-in takes two finds Break-ins level 90",
       ]);
 
       // a bed is planted with a key and harvested with nobody on it

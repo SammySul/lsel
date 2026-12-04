@@ -20,9 +20,11 @@ import {
   fullOutputs,
   growthSpeed,
   inputsOf,
+  lootRolls,
   masterable,
   noSpace,
   outputBoost,
+  outputMultiple,
   poolCap,
   protectorate,
   replants,
@@ -73,14 +75,15 @@ function finish(state: GameState, crew: CrewId, id: ActionId, events: GameEvent[
   switch (result.kind) {
     case "items":
       for (const { item, amount } of result.outputs) {
-        store(state, item, lucky && style === "extra-output" ? amount * 2 : amount);
+        const made = Math.round(amount * outputMultiple(state, action, item));
+        store(state, item, lucky && style === "extra-output" ? made * 2 : made);
       }
       if (lucky && style === "keep-input") {
         for (const { item, amount } of action.inputs) give(state, item, amount);
       }
       break;
     case "loot":
-      for (let rolls = lucky ? 2 : 1; rolls > 0; rolls--) {
+      for (let rolls = lootRolls(state) * (lucky ? 2 : 1); rolls > 0; rolls--) {
         const { item, amount } = pick(state, result.table);
         store(state, item, amount);
       }

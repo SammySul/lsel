@@ -16,7 +16,7 @@ import {
 import type { ItemId, Stack } from "../content/items.ts";
 import { FIREWALL_REGEN, HOP_MS, PATCH_SHARE, type PayloadType } from "../content/ops.ts";
 import { LOCKER_SIZES, type RoomId } from "../content/rooms.ts";
-import { type Effect, UNLOCKS, type UnlockId } from "../content/unlocks.ts";
+import { type Effect, isWork, UNLOCKS, type UnlockId } from "../content/unlocks.ts";
 import { LEVELS } from "./levels.ts";
 import { HOME, mapOf, type NodeId, nodeOf } from "./map.ts";
 import { MASTERY, masteryChance, POOL_CHECKPOINTS, POOL_FILL } from "./mastery.ts";
@@ -43,6 +43,7 @@ function effects<K extends Effect["kind"]>(state: Snapshot, kind: K) {
 }
 
 const sum = (bonuses: readonly { bonus: number }[]) => bonuses.reduce((t, e) => t + e.bonus, 0);
+const product = (all: readonly { factor: number }[]) => all.reduce((t, e) => t * e.factor, 1);
 
 /** One job at first, one more per Bunks level, and one with the Commons' capstone. */
 export const crewSlots = (state: Snapshot) =>
@@ -128,9 +129,15 @@ export const marketOpen = (state: Snapshot, faction: FactionId) =>
   !atWar(state, faction) &&
   rankOf(state, faction) !== "hostile";
 
-/** What an action takes: a purchase costs what the market's rank with you makes it. */
+/** What an action takes: a purchase costs what the market's rank with you makes it, and a Dev tool what Dev's capstone leaves of its data. */
 export function inputsOf(state: Snapshot, action: Action): readonly Stack[] {
   const { market, result, inputs } = action;
+  if (action.department === "dev" && result.kind === "unlock") {
+    const factor = product(effects(state, "data-cost"));
+    return inputs.map((stack) =>
+      stack.item === "data" ? { item: "data", amount: Math.round(stack.amount * factor) } : stack,
+    );
+  }
   if (market === undefined || result.kind !== "items") return inputs;
   const { buy } = PRICES[rankOf(state, market)];
   return inputs.map((stack) =>
@@ -138,12 +145,22 @@ export function inputsOf(state: Snapshot, action: Action): readonly Stack[] {
   );
 }
 
-/** What a sale pays, before its glut: the market's rank, and the Conglomerate's charter doubling it. */
+/** What a sale pays, before its glut: the market's rank, the Conglomerate's charter doubling it, and Fencing's capstone. */
 export function saleCoin(state: Snapshot, action: Action, coin: number): number {
-  if (action.market === undefined) return coin;
+  const more = 1 + sum(effects(state, "sale"));
+  if (action.market === undefined) return coin * more;
   const doubled = capstone(state, "conglomerate") ? 2 : 1;
-  return coin * PRICES[rankOf(state, action.market)].sell * doubled;
+  return coin * PRICES[rankOf(state, action.market)].sell * doubled * more;
 }
+
+/** How many a bar puts in the lockers for each one its recipe makes. */
+export const outputMultiple = (state: Snapshot, action: Action, item: ItemId) =>
+  1 +
+  sum(effects(state, "yield").filter((e) => e.department === action.department)) +
+  (item === "burner" ? sum(effects(state, "burners")) : 0);
+
+/** How many times a loot table is rolled for one haul. */
+export const lootRolls = (state: Snapshot) => 1 + sum(effects(state, "rolls"));
 
 /** How much a cell's output is multiplied: its own add-ons, and relays on the cells next to it. */
 export function outputBoost(state: Snapshot, node: NodeId): number {
@@ -313,14 +330,16 @@ export function speedOf(state: Snapshot, crew: CrewId, id: ActionId): number {
   const { department } = ACTIONS[id];
   const { specialty } = CREW[crew];
   const own = specialty.department === "all" || specialty.department === department;
+  const pace = product(effects(state, "pace").filter((e) => isWork(ACTIONS[id], e.work)));
   return (
-    1 +
-    (own ? specialty.bonus : 0) +
-    ((state.fed[crew] ?? 0) > 0 ? FED_BONUS : 0) +
-    GENERATOR_BONUS * roomLevel(state, "generator") +
-    sum(effects(state, "speed").filter((e) => e.department === department)) +
-    (department === "recon" ? specTotal(state, "recon") : 0) +
-    poolBonus(state, department, "speed")
+    (1 +
+      (own ? specialty.bonus : 0) +
+      ((state.fed[crew] ?? 0) > 0 ? FED_BONUS : 0) +
+      GENERATOR_BONUS * roomLevel(state, "generator") +
+      sum(effects(state, "speed").filter((e) => e.department === department)) +
+      (department === "recon" ? specTotal(state, "recon") : 0) +
+      poolBonus(state, department, "speed")) *
+    pace
   );
 }
 
@@ -352,9 +371,10 @@ export const cellSlots = (state: Snapshot) => CELL_SLOTS + effects(state, "cell-
 /** The chance that a finished bar pays its department's mastery bonus. */
 export function bonusChance(state: Snapshot, id: ActionId): number {
   if (!masterable(id)) return 0;
-  return (
-    masteryChance(masteryLevel(state, id)) + poolBonus(state, ACTIONS[id].department, "chance")
-  );
+  const { department } = ACTIONS[id];
+  const factor = product(effects(state, "chance").filter((e) => e.department === department));
+  const chance = masteryChance(masteryLevel(state, id)) + poolBonus(state, department, "chance");
+  return Math.min(chance * factor, 1);
 }
 
 /** Pool XP it costs to raise an item's mastery by one level, or null at the cap. */

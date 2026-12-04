@@ -130,6 +130,23 @@ XP needed for the next level is `round(60 × 1.1^(level − 1))`, about 6.8 mill
 in total to reach 99. Target: about 500 crew-hours of a department's jobs to
 reach 99.
 
+As built, each department's capstone is made once in that department at level
+90, from tier 6 materials, in 4 hours (7,200 XP). Lifting and Hydroponics pay
+with handsets and meals until their tier 6 goods exist.
+
+| Department  | Capstone       | Costs                          | Gives                                     |
+| ----------- | -------------- | ------------------------------ | ----------------------------------------- |
+| Scavenging  | Hand truck     | 1,500 bot shells               | Every run brings back twice as much       |
+| Break-ins   | Master key     | 500 bot alloy, 500 wiped cores | Every haul rolls its loot table twice     |
+| Lifting     | SIM splitter   | 1,000 handsets, 50 core arrays | Burners come out double                   |
+| Hydroponics | CO2 tank       | 1,000 meals, 50 core arrays    | Beds grow 100% faster                     |
+| Cleaning    | Solvent still  | 500 bot alloy, 500 wiped cores | Twice the chance to keep the input        |
+| Hardware    | Pick-and-place | 100 core arrays                | Payloads and defenses build twice as fast |
+| Build-out   | Scissor lift   | 2 mainframes, 50 core arrays   | Rooms build in half the time              |
+| Recon       | Dish array     | 5,000 data, 50 core arrays     | Traces take half the time                 |
+| Dev         | sh4red-l1b.so  | 10,000 data, 50 core arrays    | Tools cost half the data                  |
+| Fencing     | Buyer list     | 100,000 coin, 50 core arrays   | Sales pay 25% more                        |
+
 ### 5.1 Resource tiers
 
 Raw resources of tier N exist only in tier N nodes. You get access by owning

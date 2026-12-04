@@ -15,6 +15,7 @@ import {
   canAssign,
   departmentLevel,
   fullOutputs,
+  inputsOf,
   masterable,
   masteryLevel,
   missingInputs,
@@ -71,6 +72,7 @@ const rows = $derived(
         workers,
         paused: snapshot.projects[id],
         candidate,
+        inputs: inputsOf(snapshot, action),
         short: missingInputs(snapshot, action),
         full: fullOutputs(snapshot, action),
         mastery: masterable(id) ? masteryLevel(snapshot, id) : null,
@@ -193,7 +195,7 @@ const actions = $derived([
         </div>
         <div class="line dim">
           <span>
-            {stacks(row.action.inputs)}{row.action.inputs.length > 0 && made !== "" ? " → " : ""}{made}
+            {stacks(row.inputs)}{row.inputs.length > 0 && made !== "" ? " → " : ""}{made}
           </span>
           {#if row.mastery !== null}
             <span>
