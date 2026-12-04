@@ -22,8 +22,8 @@ const capstone = (department: DepartmentId, unlock: UnlockId, inputs: Stack[]): 
 export const CAPSTONES = {
   "hand-truck": capstone("scavenging", "hand-truck", of([1500, "bot-shells"])),
   "master-key": capstone("breakins", "master-key", of([500, "bot-alloy"], [500, "wiped-cores"])),
-  "sim-splitter": capstone("lifting", "sim-splitter", of([1000, "handsets"], [50, "core-arrays"])),
-  "co2-tank": capstone("hydroponics", "co2-tank", of([1000, "meal"], [50, "core-arrays"])),
+  "sim-splitter": capstone("lifting", "sim-splitter", of([200, "bot-cores"], [50, "core-arrays"])),
+  "co2-tank": capstone("hydroponics", "co2-tank", of([200, "feast"], [50, "core-arrays"])),
   "solvent-still": capstone(
     "cleaning",
     "solvent-still",

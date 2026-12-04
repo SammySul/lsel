@@ -53,7 +53,7 @@ const table = {
   hydroponics: {
     name: "Hydroponics",
     about:
-      "Beds grow crops on their own; crew turn the harvest into meals. Crew at work eat a meal an hour and work 10% faster while fed.",
+      "Beds grow crops on their own; crew turn the harvest into meals. Crew at work eat the best meal there is and work 10% faster while fed: an hour for a meal, longer for better ones.",
     key: "4",
     needs: built("growroom"),
     mastery: "extra-output",

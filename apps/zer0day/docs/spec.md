@@ -113,9 +113,10 @@ Locked decisions:
 - A job that is taken off a started bar gets its inputs back. A room project
   is paid for once and keeps its progress while nobody is on it.
 - About 24 crew exist in total. Sample roster in appendix A.
-- **Meals:** each working crew member eats one meal an hour if any are in
-  stock, giving the Fed buff (+10% job speed, more for better meals). With no
-  meals there is no buff and no penalty.
+- **Meals:** each working crew member eats a meal whenever the last runs out,
+  if any are in stock, giving the Fed buff (+10% job speed): an hour for a
+  plain meal, longer for better ones (section 5.1). With no meals there is no
+  buff and no penalty.
 
 Botnets do not use crew slots (section 7).
 
@@ -131,8 +132,8 @@ in total to reach 99. Target: about 500 crew-hours of a department's jobs to
 reach 99.
 
 As built, each department's capstone is made once in that department at level
-90, from tier 6 materials, in 4 hours (7,200 XP). Lifting and Hydroponics pay
-with handsets and meals until their tier 6 goods exist.
+90, from tier 6 materials, in 4 hours (7,200 XP). Lifting's takes bot cores
+and Hydroponics' feasts, with core arrays.
 
 | Department  | Capstone       | Costs                          | Gives                                     |
 | ----------- | -------------- | ------------------------------ | ----------------------------------------- |
@@ -160,7 +161,20 @@ tier 2 says what it needs until there is access: a grid node of yours, a
 protectorate there, or Trusted with a faction holding a grid node (the
 Commons). Scrappers on a grid node give cable ends and dead disks. Fiber and
 drives can still be bought from the Commons. Circuits and laptops are built
-(section 7.7); tablets and beans wait for what will use them.
+(section 7.7).
+
+Each tier from 2 to 6 has a lifted good and a crop, both needing the tier's
+access. Lifting takes tablets, notebooks, radios, terminals and bot cores at
+levels 15, 30, 45, 60 and 75, in 6 to 14 s, as long as the tier's
+scavenging. Cleaning wipes 2 of them into 3, 5, 8, 12 and 20 burners (levels
+16, 31, 46, 61, 76), for the deep ops that burn many. Grow room beds take
+beans, grain, peppers, fruit and mushrooms at Hydroponics 15, 30, 45, 60 and
+75: 4 a harvest, in 10 to 30 minutes, for 3 to 8 water. Hydroponics cooks 2
+of a crop and 1 water into hearty meals, square meals, hot meals, fresh meals
+and feasts. A crew member eats the best meal in the lockers; every meal gives
+the same +10%, and a better one keeps it longer: 2 to 6 hours of work against
+a plain meal's one. (Longer, not stronger, so the save needs no record of what
+was eaten.) Tier 3's lifted good is notebooks, since laptops are the rig.
 
 Of tier 3: Scavenging's server scrap (level 30), Cleaning's server boards (30,
 from 2 server scrap) and coolant (32, from 2 server scrap and 1 water),
@@ -197,7 +211,7 @@ at V.
 | ---- | ------------- | ---------------------- | --------- | -------------- | --------- | ---------------------- | -------------- | --------- |
 | 1    | The block     | E-waste, runoff        | Handsets  | Office parks   | Greens    | Chips, water, burners  | Parts          | Board     |
 | 2    | City grid     | Cable ends, dead disks | Tablets   | Phone shops    | Beans     | Fiber, drives          | Circuits       | Laptop    |
-| 3    | Corporate net | Server scrap           | Laptops   | Branch offices | Grain     | Server boards, coolant | Controllers    | Tower     |
+| 3    | Corporate net | Server scrap           | Notebooks | Branch offices | Grain     | Server boards, coolant | Controllers    | Tower     |
 | 4    | State net     | Shielded scrap         | Radios    | Depots         | Peppers   | Shielding, filters     | Power supplies | Rack      |
 | 5    | Deep net      | Tape reels             | Terminals | Old exchanges  | Fruit     | Tape, clean terminals  | Processors     | Cluster   |
 | 6    | Dead net      | Bot shells             | Bot cores | Dead farms     | Mushrooms | Bot alloy, wiped cores | Core arrays    | Mainframe |

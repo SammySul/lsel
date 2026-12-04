@@ -1,15 +1,17 @@
 <!-- Hydroponics' beds: each grows on its own timer, and an empty one is planted from here. -->
 <script lang="ts">
 import { keys } from "@sammysul/lsel";
-import { CROP_IDS, CROPS } from "../../content/crops.ts";
-import { growthSpeed, missing } from "../../sim/rules.ts";
+import { CROP_IDS, CROPS, type CropId } from "../../content/crops.ts";
+import { cropOpen, growthSpeed, missing } from "../../sim/rules.ts";
 import type { Game } from "../game.svelte.ts";
 import { span, stacks } from "./format.ts";
 
 let { game }: { game: Game } = $props();
 
 const snapshot = $derived(game.snapshot);
-const crop = CROP_IDS[0];
+const open = $derived(CROP_IDS.filter((id) => cropOpen(snapshot, id)));
+let picked = $state<CropId>("greens");
+const crop = $derived(open.includes(picked) ? picked : open[0]);
 const beds = $derived(snapshot.beds);
 const emptyBed = $derived(beds.indexOf(null));
 
@@ -22,6 +24,21 @@ keys(() => [{ key: "b", label: "Plant an empty bed", run: () => plant(emptyBed) 
 
 {#if beds.length > 0 && crop !== undefined}
   {@const short = missing(snapshot, CROPS[crop].cost)}
+  {#if open.length > 1}
+    <div class="line">
+      <label for="crop">Crop to plant</label>
+      <select
+        id="crop"
+        onchange={(event) => {
+          picked = open.find((id) => id === event.currentTarget.value) ?? picked;
+        }}
+      >
+        {#each open as id (id)}
+          <option value={id} selected={id === crop}>{CROPS[id].name}, {span(CROPS[id].growMs)}</option>
+        {/each}
+      </select>
+    </div>
+  {/if}
   <ul aria-label="Beds">
     {#each beds as bed, index (index)}
       <li>

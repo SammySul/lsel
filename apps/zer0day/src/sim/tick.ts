@@ -7,6 +7,7 @@ import { CROPS } from "../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../content/departments.ts";
 import { FACTION_IDS, PROTECTORATE_COIN, RUN_STANDING } from "../content/factions.ts";
 import { RAIDED_OUTPUT } from "../content/ops.ts";
+import { MEALS } from "../content/tier-goods.ts";
 import { type GameEvent, NO_EVENTS } from "./events.ts";
 import { fitContracts, gainStanding } from "./factions.ts";
 import { advanceBotnets, fitBotnets } from "./fight.ts";
@@ -203,10 +204,11 @@ export function tick(state: GameState, live = false): readonly GameEvent[] {
         continue;
       }
     }
-    // a working crew member eats a meal an hour, if there is one
-    if ((state.fed[crew] ?? 0) === 0 && (state.items.meal ?? 0) >= 1) {
-      give(state, "meal", -1);
-      state.fed[crew] = FED_TICKS;
+    // a working crew member who is hungry eats the best meal there is
+    const meal = MEALS.find(({ item }) => (state.items[item] ?? 0) >= 1);
+    if ((state.fed[crew] ?? 0) === 0 && meal !== undefined) {
+      give(state, meal.item, -1);
+      state.fed[crew] = FED_TICKS * meal.hours;
     }
     job.progressMs += Math.round(TICK_MS * speedOf(state, crew, job.action));
     const fed = state.fed[crew] ?? 0;
