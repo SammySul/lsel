@@ -237,7 +237,7 @@ eachBrowser((browser) => {
       const page = await browser().newPage({ viewport: { width: 390, height: 844 } });
       const problems = await open(page);
       const first = await topBar(page);
-      expect(first.length).toBe(12);
+      expect(first.length).toBe(13);
       await page.keyboard.press("Enter");
       await seconds(page, 3);
       expect(await texts(page, ".stock li")).toEqual([
@@ -249,6 +249,7 @@ eachBrowser((browser) => {
         "Dead disks 0",
         "Server scrap 0",
         "Shielded scrap 0",
+        "Tape reels 0",
       ]);
       expect(await topBar(page)).toEqual(first);
 
@@ -262,6 +263,7 @@ eachBrowser((browser) => {
         "Dead disks 0",
         "Server scrap 0",
         "Shielded scrap 0",
+        "Tape reels 0",
       ]);
       expect(await topBar(page)).toEqual(first);
       // a gap this long is caught up on behind a progress bar, with no timer to wait on
@@ -276,6 +278,7 @@ eachBrowser((browser) => {
         "Dead disks 0",
         "Server scrap 0",
         "Shielded scrap 0",
+        "Tape reels 0",
       ]);
       expect(await topBar(page)).toEqual(first);
       expect(await problems()).toEqual([]);
@@ -319,10 +322,13 @@ eachBrowser((browser) => {
         "Shielding 0",
         "Filters 0",
         "Power supplies 0",
+        "Tape 0",
+        "Clean terminals 0",
+        "Processors 0",
       ];
       expect(await texts(page, ".stock li")).toEqual(["Coin 5", "Chips 15", "Water 10", ...rest]);
       const first = await topBar(page);
-      expect(first.length).toBe(26);
+      expect(first.length).toBe(29);
 
       await lockers.getByRole("button", { name: /Assign/ }).click();
       await seconds(page, 10 * 60);
@@ -523,6 +529,7 @@ eachBrowser((browser) => {
         "Phone shop 8.0 s one of fiber, drives, data, coin mastery 1 Break-ins level 15",
         "Branch office 10.0 s one of server boards, coolant, data, coin mastery 1 Break-ins level 30",
         "Depot 12.0 s one of shielding, filters, data, coin mastery 1 Break-ins level 45",
+        "Old exchange 14.0 s one of tape, clean terminals, data, coin mastery 1 Break-ins level 60",
       ]);
 
       // a bed is planted with a key and harvested with nobody on it
@@ -611,7 +618,7 @@ eachBrowser((browser) => {
         await scene(),
       ]).toEqual([
         // grouped buttons are laid out by CSS, with no text between them
-        "Block 2 The block, yours ScrappersStallGrow opRepair benchListening post A trickle of the node's scrap: e-waste and runoff on the block, cable ends and dead disks on the grid, server scrap on the corporate net, shielded scrap on the state net. A change costs 200 coin. Install a stash (0)Install a relay (0)Install a tripwire (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Tripwire: turns half the raids on the cell away alone. Kits come from Build-out. 0 of 3 add-ons",
+        "Block 2 The block, yours ScrappersStallGrow opRepair benchListening post A trickle of the node's scrap: e-waste and runoff on the block, cable ends and dead disks on the grid, server scrap on the corporate net, shielded scrap on the state net, tape reels on the deep net. A change costs 200 coin. Install a stash (0)Install a relay (0)Install a tripwire (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Tripwire: turns half the raids on the cell away alone. Kits come from Build-out. 0 of 3 add-ons",
         ["Block 2 is yours"],
         "The node map: 5 nodes traced, 2 yours. Selected: Block 2, yours.",
       ]);

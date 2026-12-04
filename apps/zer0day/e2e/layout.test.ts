@@ -127,6 +127,7 @@ const MINING_STOCK = [
   "Dead disks 0",
   "Server scrap 0",
   "Shielded scrap 0",
+  "Tape reels 0",
 ];
 
 eachBrowser((browser) => {
@@ -137,7 +138,7 @@ eachBrowser((browser) => {
       const problems = await open(page);
       expect(await texts(page, ".stock li")).toEqual(MINING_STOCK);
       const before = await placed(page);
-      expect(before.length).toBe(13);
+      expect(before.length).toBe(14);
 
       await page.keyboard.press("Enter");
       await page.clock.fastForward(3000);
@@ -150,6 +151,7 @@ eachBrowser((browser) => {
         "Dead disks 0",
         "Server scrap 0",
         "Shielded scrap 0",
+        "Tape reels 0",
       ]);
       expect(await placed(page)).toEqual(before);
       expect([await lselLayout(page), await problems()]).toEqual([LSEL_LAYOUT, []]);
@@ -244,6 +246,7 @@ eachBrowser((browser) => {
           "Dead disks 24,000",
           "Server scrap 24,000",
           "Shielded scrap 24,000",
+          "Tape reels 24,000",
         ],
         true,
         LSEL_LAYOUT,

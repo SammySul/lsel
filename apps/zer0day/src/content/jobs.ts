@@ -6,7 +6,7 @@ import type { FactionId } from "./factions.ts";
 import { ITEMS, type ItemId, type Stack } from "./items.ts";
 
 /** A run through a faction's market: sells `goods` for coin, or buys them. */
-function route(
+export function route(
   market: FactionId,
   way: "sell" | "buy",
   amount: number,

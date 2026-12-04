@@ -158,8 +158,15 @@ from 2 shielded scrap) and filters (47, from 2 shielded scrap and 1 water),
 Break-ins' depots (45: shielding, filters, data or coin), and Hardware's power
 supplies (45, from 2 shielding and 1 filter). Access is through a state node:
 the Bureau, or a gang node taken. Scrappers on a state node give shielded
-scrap. The Bureau's market buys 5 power supplies for 650 coin. The other names
-are working names until their content is built (step 7).
+scrap. The Bureau's market buys 5 power supplies for 650 coin.
+Of tier 5: Scavenging's tape reels (level 60), Cleaning's tape (60, from 2
+tape reels) and clean terminals (62, from 2 tape reels and 1 water),
+Break-ins' old exchanges (60: tape, clean terminals, data or coin), and
+Hardware's processors (60, from 2 tape and 1 clean terminals). Access is
+through a deep node: the Archivists, or a rogue bot node taken. Scrappers on a
+deep node give tape reels. The Archivists' market buys 5 processors for 750
+coin. The other names are working names until their content is built (step
+7).
 
 | Tier | Network       | Scavenged              | Lifted    | Break-ins      | Crop      | Cleaned                | Component      | Rig class |
 | ---- | ------------- | ---------------------- | --------- | -------------- | --------- | ---------------------- | -------------- | --------- |
@@ -255,7 +262,11 @@ Lockers (30, 1.5 to 3 hours), Uplink (33) and Rack room (35), the last two
 with 20 controllers each. Uplink III gives the second botnet. Level IV, from
 shielding and filters: Server closet (Build-out 45, 6 hours), Bunks, Generator
 and Lockers (45, 2.25 to 4.5 hours), Uplink (48) and Rack room (50), the last
-two with 30 power supplies each.
+two with 30 power supplies each. Level V, from
+tape and clean terminals, after level IV: Server closet (Build-out 60, 8
+hours), Bunks, Generator and Lockers (60, 3 to 6 hours), Uplink (62) and Rack
+room (64), the last two with 30 processors each. Uplink V gives the third
+botnet.
 
 ---
 
@@ -439,9 +450,8 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
 - **More than one botnet:** the panel shows one at a time, picked with a
   button per botnet or `v` for the next; its targets, recall and the scene
   follow the pick. With one botnet there is no picker.
-- **Not built yet:** utilities, formation beyond the order of the bots, Uplink
-  V and the third botnet (waiting for Server closet V), rigs past the tower,
-  and the fifth cell slot.
+- **Not built yet:** utilities, formation beyond the order of the bots, rigs
+  past the tower, and the fifth cell slot.
 
 ---
 
