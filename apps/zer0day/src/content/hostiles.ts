@@ -3,6 +3,7 @@
 import { FORCES } from "./forces.ts";
 import type { Stack } from "./items.ts";
 import type { Attack, DefenseType } from "./ops.ts";
+import { ROGUE_BOTS } from "./rogue-bots.ts";
 import { idsOf } from "./table.ts";
 
 export type Hostile = {
@@ -240,8 +241,8 @@ const hostiles = {
   },
 } as const satisfies Record<string, Hostile>;
 
-// the factions' forces live in their own table
-const all = { ...hostiles, ...FORCES };
+// the factions' forces and the Dead net's rogue bots live in their own tables
+const all = { ...hostiles, ...FORCES, ...ROGUE_BOTS };
 
 export type HostileId = keyof typeof all;
 export const HOSTILES: Readonly<Record<HostileId, Hostile>> = all;

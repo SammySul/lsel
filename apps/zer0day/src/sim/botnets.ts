@@ -94,15 +94,20 @@ export function route(state: Snapshot, node: NodeId): NodeId[] | null {
   return node === HOME || from.has(node) ? path : null;
 }
 
-/** The node each vault is on: a tier's vaults take its nodes in the order of the nodes' own seeds. */
+/** The node each vault is on: Root's is the Root node, the map's last; a tier's others take its nodes in the order of the nodes' own seeds. */
 function vaultNodes(seed: number): Map<NodeId, VaultId> {
   const { nodes } = mapOf(seed);
+  const root = nodes.at(-1);
   const placed = new Map<NodeId, VaultId>();
   const taken = new Map<number, number>();
   for (const vault of VAULT_IDS) {
     const { tier } = VAULTS[vault];
+    if (VAULTS[vault].root && root !== undefined) {
+      placed.set(root.id, vault);
+      continue;
+    }
     const among = nodes
-      .filter((node) => node.tier === tier && node.id !== HOME)
+      .filter((node) => node.tier === tier && node.id !== HOME && node !== root)
       .sort((a, b) => a.seed - b.seed || a.id - b.id);
     const index = taken.get(tier) ?? 0;
     taken.set(tier, index + 1);

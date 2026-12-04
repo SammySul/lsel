@@ -2,6 +2,7 @@
 
 import { ACTIONS, isOnce } from "../../content/actions.ts";
 import type { DepartmentId } from "../../content/departments.ts";
+import { VAULTS } from "../../content/ops.ts";
 import type { GameEvent } from "../../sim/events.ts";
 import type { Zzfx } from "./zzfx.ts";
 
@@ -193,7 +194,8 @@ export function cueFor(event: GameEvent): SoundName | null {
     case "op-lost":
       return "lost";
     case "vault-cleared":
-      return "cleared";
+      // the last fight takes the whole net, so it sounds like taking a node
+      return VAULTS[event.vault].root ? "claimed" : "cleared";
     case "skill-up":
       return "levelUp";
     case "botnet-home":

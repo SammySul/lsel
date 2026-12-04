@@ -104,6 +104,17 @@ const rigs = {
     payloads: 2,
     defenses: 2,
   },
+  // about two clusters, each about 2.25 towers
+  mainframe: {
+    name: "Mainframe",
+    tier: 6,
+    uptime: 1350,
+    firewall: 400,
+    hardening: 0,
+    stealth: 0.05,
+    payloads: 3,
+    defenses: 3,
+  },
 } as const satisfies Partial<Record<ItemId, Rig>>;
 
 export type RigId = keyof typeof rigs;
@@ -145,6 +156,7 @@ const payloads = {
   "brokers-ledger": { type: "lure", everyMs: 4000, min: 30, max: 42, accuracy: 0.9 },
   "line-surge": { type: "flood", everyMs: 4000, min: 39, max: 54, accuracy: 0.85 },
   "zero-click": { type: "exploit", everyMs: 4000, min: 54, max: 72, accuracy: 0.9 },
+  "swarm-call": { type: "flood", everyMs: 4000, min: 72, max: 96, accuracy: 0.9 },
 } as const satisfies Partial<Record<ItemId, Attack>>;
 
 export type PayloadId = keyof typeof payloads;
@@ -166,6 +178,7 @@ const defenses = {
   "toll-tag": { type: "hardening", firewall: 30, hardening: 6, stealth: 0 },
   "token-box": { type: "stealth", firewall: 30, hardening: 0, stealth: 0.3 },
   "mirror-rack": { type: "firewall", firewall: 90, hardening: 0, stealth: 0.1 },
+  "root-key": { type: "hardening", firewall: 150, hardening: 16, stealth: 0.1 },
 } as const satisfies Partial<Record<ItemId, Defense>>;
 
 export type DefenseId = keyof typeof defenses;
@@ -186,6 +199,13 @@ export const SWEEPS: Readonly<Record<number, readonly Group[]>> = {
   1: [["lookout"], ["tagger"], ["bruiser"], ["lookout", "tagger"], ["tagger", "bruiser"]],
   2: [["dealer"], ["jammer"], ["enforcer"], ["dealer", "jammer"], ["jammer", "enforcer"]],
   3: [["fixer"], ["spoofer"], ["heavy"], ["fixer", "spoofer"], ["spoofer", "heavy"]],
+  6: [
+    ["swarm-node"],
+    ["watchdog"],
+    ["hardened-process"],
+    ["swarm-node", "watchdog"],
+    ["watchdog", "hardened-process"],
+  ],
 };
 
 /** The waves that hold a gang or rogue bot node of each tier. */
@@ -204,6 +224,11 @@ export const GARRISONS: Readonly<Record<number, readonly Group[]>> = {
     ["fixer", "fixer"],
     ["spoofer", "heavy"],
     ["heavy", "fixer", "spoofer"],
+  ],
+  6: [
+    ["swarm-node", "swarm-node"],
+    ["watchdog", "hardened-process"],
+    ["hardened-process", "watchdog"],
   ],
 };
 
@@ -231,6 +256,10 @@ export const RAIDS: Readonly<Record<number, readonly Group[]>> = {
   3: [
     ["fixer", "spoofer"],
     ["spoofer", "heavy"],
+  ],
+  6: [
+    ["swarm-node", "watchdog"],
+    ["watchdog", "hardened-process"],
   ],
 };
 /** A raid may start this often in open play; a raided cell gives this share of its output. */
