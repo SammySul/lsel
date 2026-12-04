@@ -21,6 +21,8 @@ const table = {
   "stash-kit": { name: "Stash kits", one: "Stash kit", tier: 1 },
   "relay-kit": { name: "Relay kits", one: "Relay kit", tier: 1 },
   "tripwire-kit": { name: "Tripwire kits", one: "Tripwire kit", tier: 1 },
+  "cable-ends": { name: "Cable ends", tier: 2 },
+  "dead-disks": { name: "Dead disks", one: "Dead disk", tier: 2 },
   fiber: { name: "Fiber", tier: 2 },
   drives: { name: "Drives", one: "Drive", tier: 2 },
   board: { name: "Boards", one: "Board", tier: 1 },

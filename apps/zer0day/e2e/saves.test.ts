@@ -113,12 +113,14 @@ eachBrowser((browser) => {
         "E-waste 10",
         "Runoff 0",
         "Meals 0",
+        "Cable ends 0",
+        "Dead disks 0",
       ]);
       expect((await texts(page, ".saved"))[0]).toMatch(/^Saved \d{1,2}:\d\d (AM|PM)$/);
       await page.reload();
       await mounted(page);
       expect([await texts(page, ".stock li"), await texts(page, ".crew li")]).toEqual([
-        ["Coin 0", "E-waste 10", "Runoff 0", "Meals 0"],
+        ["Coin 0", "E-waste 10", "Runoff 0", "Meals 0", "Cable ends 0", "Dead disks 0"],
         ["Ana Petrov everything +3% › Scavenging"],
       ]);
       expect(await problems()).toEqual([]);
@@ -150,6 +152,8 @@ eachBrowser((browser) => {
         "E-waste 500 full",
         "Runoff 0",
         "Meals 0",
+        "Cable ends 0",
+        "Dead disks 0",
       ]);
       await again.keyboard.press("Escape");
       expect([await panel.count(), await problems()]).toEqual([0, []]);

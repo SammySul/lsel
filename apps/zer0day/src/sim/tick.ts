@@ -30,6 +30,7 @@ import {
   space,
   speedOf,
   traceTarget,
+  yieldsOf,
 } from "./rules.ts";
 import type { GameState } from "./state.ts";
 import { fitBeds, give, pay, store } from "./stock.ts";
@@ -151,14 +152,16 @@ function begin(state: GameState, action: Action): boolean {
 /** Cells give their yields with nobody assigned, and pause while one of them has no space; a raided one gives half. */
 function trickle(state: GameState): void {
   for (const cell of state.cells) {
-    if (cell.spec === null || SPECS[cell.spec].yields.length === 0) continue;
-    const yields = SPECS[cell.spec].yields.map((item) => ({ item, amount: 1 }));
+    if (cell.spec === null) continue;
+    const made = yieldsOf(state, cell.node, cell.spec);
+    if (made.length === 0) continue;
+    const yields = made.map((item) => ({ item, amount: 1 }));
     if (noSpace(state, yields).length > 0) continue;
     const raided = state.raid?.node === cell.node ? RAIDED_OUTPUT : 1;
     cell.stored += (outputBoost(state, cell.node) * raided) / TRICKLE_TICKS;
     while (cell.stored >= 1) {
       cell.stored -= 1;
-      for (const item of SPECS[cell.spec].yields) store(state, item, 1);
+      for (const item of made) store(state, item, 1);
     }
   }
 }

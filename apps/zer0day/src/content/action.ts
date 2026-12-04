@@ -15,6 +15,8 @@ export type Action = {
   readonly requires?: readonly UnlockId[];
   /** A room that must be built before it is listed. */
   readonly room?: RoomId;
+  /** The resource tier it works in: above 1 it needs access to that tier's nodes. */
+  readonly tier?: number;
   /** The faction whose market it is run to: listed once one of that faction's nodes is on the map. */
   readonly market?: FactionId;
   readonly durationMs: number;

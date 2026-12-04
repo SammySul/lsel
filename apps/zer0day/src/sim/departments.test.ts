@@ -78,7 +78,7 @@ describe("lifting and recon", () => {
     expect([state.items, state.xp.cleaning, poolCap("cleaning")]).toEqual([
       { handsets: 0, burner: 1 },
       8,
-      212_055,
+      353_425,
     ]);
   });
 

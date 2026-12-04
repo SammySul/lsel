@@ -1,7 +1,7 @@
 // Everything here is read off a game: none of it is stored, so none of it can go stale.
 
 import { ACTION_IDS, ACTIONS, type Action, type ActionId, isOnce } from "../content/actions.ts";
-import { CELL_ADDONS, SPECS } from "../content/cells.ts";
+import { CELL_ADDONS, SCRAP, SPECS, type SpecId } from "../content/cells.ts";
 import { CREW, type CrewId } from "../content/crew.ts";
 import { BEDS_PER_LEVEL } from "../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../content/departments.ts";
@@ -178,6 +178,26 @@ const othersWork = (state: Snapshot, crew: CrewId | null) =>
 export const working = (state: Snapshot, department: DepartmentId) =>
   othersWork(state, null).some((id) => ACTIONS[id].department === department);
 
+/** Whether the crew can work a tier's resources: always on the block; above, with a node of yours there, a protectorate there, or scavenging rights from a faction there that trusts you. */
+export function access(state: Snapshot, tier: number): boolean {
+  if (tier <= 1) return true;
+  return mapOf(state.seed).nodes.some((node) => {
+    if (node.tier !== tier) return false;
+    if (isYours(state, node.id)) return true;
+    const { holder } = node;
+    if (!isFaction(holder) || conquered(state, holder) || atWar(state, holder)) return false;
+    const rank = rankOf(state, holder);
+    return protectorate(state, holder) || rank === "trusted" || rank === "allied";
+  });
+}
+
+/** What a cell yields every trickle: Scrappers give the scrap of their node's tier. */
+export function yieldsOf(state: Snapshot, node: NodeId, spec: SpecId): readonly ItemId[] {
+  if (spec !== "scrappers") return SPECS[spec].yields;
+  const { tier } = nodeOf(mapOf(state.seed), node);
+  return SCRAP[tier] ?? SPECS[spec].yields;
+}
+
 /** Whether an action is listed: a room level only while it is next, and an unlock until it is owned. */
 export function actionShown(state: Snapshot, id: ActionId): boolean {
   const { department, result, requires, market, room } = ACTIONS[id];
@@ -198,9 +218,11 @@ export function actionLock(
   | { kind: "level"; level: number }
   | { kind: "closet"; level: number }
   | { kind: "traced" }
+  | { kind: "access"; tier: number }
   | null {
-  const { department, level, result } = ACTIONS[id];
+  const { department, level, result, tier } = ACTIONS[id];
   if (departmentLevel(state, department) < level) return { kind: "level", level };
+  if (tier !== undefined && !access(state, tier)) return { kind: "access", tier };
   if (result.kind === "reveal" && traceTarget(state) === undefined) return { kind: "traced" };
   // the Server closet gates the level of every other room
   if (result.kind === "room" && result.room !== "closet") {

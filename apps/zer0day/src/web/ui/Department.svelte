@@ -253,6 +253,8 @@ const actions = $derived([
               {DEPARTMENTS[department].name} level {row.lock.level}
             {:else if row.lock?.kind === "closet"}
               Needs Server closet {numeral(row.lock.level)}
+            {:else if row.lock?.kind === "access"}
+              Needs a tier {row.lock.tier} node, or a faction there that trusts you
             {:else if row.lock?.kind === "traced"}
               Nothing in range: claim a node to reach further
             {:else if row.paused !== undefined}

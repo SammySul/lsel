@@ -21,7 +21,8 @@ export type Specialization = {
 const specs = {
   scrappers: {
     name: "Scrappers",
-    gives: "A trickle of e-waste and runoff",
+    gives:
+      "A trickle of the node's scrap: e-waste and runoff on the block, cable ends and dead disks on the grid",
     yields: ["e-waste", "runoff"],
     beds: 0,
     runs: 0,
@@ -118,6 +119,12 @@ export const CELL_SLOTS = 3;
 
 /** Ticks between two trickles at the base rate: 20 seconds. */
 export const TRICKLE_TICKS = 100;
+
+/** What Scrappers give on a node of each tier, in place of their own yields. */
+export const SCRAP: Readonly<Record<number, readonly ItemId[]>> = {
+  1: ["e-waste", "runoff"],
+  2: ["cable-ends", "dead-disks"],
+};
 
 /** The first specialization is free; changing it costs this. */
 export const RESPEC_COST: readonly Stack[] = [{ item: "coin", amount: 200 }];

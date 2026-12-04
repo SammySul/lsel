@@ -158,7 +158,7 @@ describe("crew", () => {
     const speeds = [speedOf(state, "ana-petrov", "ewaste-dump")];
     state.rooms.generator = 1;
     speeds.push(speedOf(state, "ana-petrov", "ewaste-dump"));
-    state.pool.scavenging = 14_137;
+    state.pool.scavenging = 28_274;
     speeds.push(speedOf(state, "ana-petrov", "ewaste-dump"), speedOf(state, "ana-petrov", "water"));
     expect(speeds.map((s) => Math.round(s * 100))).toEqual([103, 105, 108, 105]);
   });

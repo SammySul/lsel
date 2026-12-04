@@ -118,7 +118,7 @@ const frames = (page: Page) =>
       ),
     );
 
-const MINING_STOCK = ["Coin 0", "E-waste 0", "Runoff 0", "Meals 0"];
+const MINING_STOCK = ["Coin 0", "E-waste 0", "Runoff 0", "Meals 0", "Cable ends 0", "Dead disks 0"];
 
 eachBrowser((browser) => {
   test(
@@ -128,7 +128,7 @@ eachBrowser((browser) => {
       const problems = await open(page);
       expect(await texts(page, ".stock li")).toEqual(MINING_STOCK);
       const before = await placed(page);
-      expect(before.length).toBe(9);
+      expect(before.length).toBe(11);
 
       await page.keyboard.press("Enter");
       await page.clock.fastForward(3000);
@@ -137,6 +137,8 @@ eachBrowser((browser) => {
         "E-waste 1",
         "Runoff 0",
         "Meals 0",
+        "Cable ends 0",
+        "Dead disks 0",
       ]);
       expect(await placed(page)).toEqual(before);
       expect([await lselLayout(page), await problems()]).toEqual([LSEL_LAYOUT, []]);
@@ -222,7 +224,14 @@ eachBrowser((browser) => {
           return nav !== undefined && b.getBoundingClientRect().bottom <= nav.bottom;
         });
       expect([await texts(page, ".stock li"), await inside(), await lselLayout(page)]).toEqual([
-        ["Coin 999,999", "E-waste 24,000", "Runoff 24,000", "Meals 24,000"],
+        [
+          "Coin 999,999",
+          "E-waste 24,000",
+          "Runoff 24,000",
+          "Meals 24,000",
+          "Cable ends 24,000",
+          "Dead disks 24,000",
+        ],
         true,
         LSEL_LAYOUT,
       ]);

@@ -136,8 +136,15 @@ Raw resources of tier N exist only in tier N nodes. You get access by owning
 a node there, by holding a protectorate, or through scavenging rights from the
 faction that owns it (rank Trusted).
 
-Tier 1 is built, and tier 2's fiber and drives can be bought. The other names
-are working names until their content is built (step 7).
+Tier 1 is built. Of tier 2 (0.13.0): Scavenging's cable ends (level 15) and
+dead disks (18), Cleaning's fiber (15) and drives (17), each from two of
+them, and Break-ins' phone shops (15: fiber, drives, data or coin). A job of
+tier 2 says what it needs until there is access: a grid node of yours, a
+protectorate there, or Trusted with a faction holding a grid node (the
+Commons). Scrappers on a grid node give cable ends and dead disks. Fiber and
+drives can still be bought from the Commons. Tablets, beans, circuits and
+laptops wait for the rigs and rooms that use them; the other names are
+working names until their content is built (step 7).
 
 | Tier | Network       | Scavenged              | Lifted    | Break-ins      | Crop      | Cleaned                | Component      | Rig class |
 | ---- | ------------- | ---------------------- | --------- | -------------- | --------- | ---------------------- | -------------- | --------- |
@@ -398,10 +405,9 @@ As built in step 4:
   `?seed=<n>` in the address fixes the seed, for tests and for sharing a map.
 - **Tracing** is a 2-minute Recon job, from level 2, that puts the
   lowest-numbered hidden node next to one of yours on the map.
-- **Tier 2 materials** are bought at the Commons' market. A botnet can take a
-  gang's tier 2 node, but its cell gives what a tier 1 cell does until tier 2's
-  resources are built (step 7). A faction's market opens once one of its nodes
-  is traced.
+- **Tier 2 materials** are bought at the Commons' market, or made from the
+  grid's scrap once there is access (section 5.1). A faction's market opens
+  once one of its nodes is traced.
 - **Fencing** runs earn coin only; standing and contracts come with factions
   (step 6). Each sale of a good lowers its price 3%, to at most 30%, and it
   recovers 3% every 5 minutes. One run at a time per Dead drop level and
