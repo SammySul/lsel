@@ -4,11 +4,12 @@ import type { Action } from "./action.ts";
 import { BOTNET_TOOLS } from "./botnet-tools.ts";
 import { JOBS } from "./jobs.ts";
 import { PROJECTS } from "./projects.ts";
+import { ROOM_LEVELS } from "./room-levels.ts";
 import { idsOf } from "./table.ts";
 
 export { type Action, isOnce } from "./action.ts";
 
-const table = { ...JOBS, ...PROJECTS, ...BOTNET_TOOLS };
+const table = { ...JOBS, ...PROJECTS, ...ROOM_LEVELS, ...BOTNET_TOOLS };
 
 export type ActionId = keyof typeof table;
 export const ACTIONS: Readonly<Record<ActionId, Action>> = table;
