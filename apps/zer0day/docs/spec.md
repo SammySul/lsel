@@ -143,8 +143,16 @@ tier 2 says what it needs until there is access: a grid node of yours, a
 protectorate there, or Trusted with a faction holding a grid node (the
 Commons). Scrappers on a grid node give cable ends and dead disks. Fiber and
 drives can still be bought from the Commons. Circuits and laptops are built
-(section 7.7); tablets and beans wait for what will use them; the other names are
-working names until their content is built (step 7).
+(section 7.7); tablets and beans wait for what will use them.
+
+Of tier 3: Scavenging's server scrap (level 30), Cleaning's server boards (30,
+from 2 server scrap) and coolant (32, from 2 server scrap and 1 water),
+Break-ins' branch offices (30: server boards, coolant, data or coin), and
+Hardware's controllers (30, from 2 server boards and 1 coolant). Access is as
+for tier 2, through a corporate node: the Conglomerate, or a gang node taken.
+Scrappers on a corporate node give server scrap. The Conglomerate's market
+buys 5 controllers for 300 coin. The other names are working names until
+their content is built (step 7).
 
 | Tier | Network       | Scavenged              | Lifted    | Break-ins      | Crop      | Cleaned                | Component      | Rig class |
 | ---- | ------------- | ---------------------- | --------- | -------------- | --------- | ---------------------- | -------------- | --------- |
@@ -230,6 +238,13 @@ other room's.
 | Rack room        | Raises the rig class that can be built               |
 | Generator        | +2% speed to all jobs                                |
 | Lockers          | Raises how much of each item is kept (section 5.1)   |
+
+As built: every room has level I. Level II, from fiber and drives: Server
+closet (Build-out 15, 2 hours), Bunks, Generator and Lockers (15), Rack room
+and Uplink (20; Uplink II adds 10 circuits). Level III, from server boards
+and coolant: Server closet (Build-out 30, 4 hours), Bunks, Generator and
+Lockers (30, 1.5 to 3 hours), Uplink (33) and Rack room (35), the last two
+with 20 controllers each. Uplink III gives the second botnet.
 
 ---
 
@@ -390,8 +405,8 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   payload slot has its own select, and fitting into a slot swaps only that
   slot's piece. Two laptops win Substation 9 38 times in 40.
 - **Not built yet:** utilities, formation beyond the order of the bots, the
-  second and third botnets (Uplink III and V wait for Server closet III),
-  rigs past the laptop, and Dev's botnet tools.
+  second and third botnets (Uplink III can be built from tier 3; V waits for
+  Server closet V), rigs past the laptop, and Dev's botnet tools.
 
 ---
 

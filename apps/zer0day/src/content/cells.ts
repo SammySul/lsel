@@ -22,7 +22,7 @@ const specs = {
   scrappers: {
     name: "Scrappers",
     gives:
-      "A trickle of the node's scrap: e-waste and runoff on the block, cable ends and dead disks on the grid",
+      "A trickle of the node's scrap: e-waste and runoff on the block, cable ends and dead disks on the grid, server scrap on the corporate net",
     yields: ["e-waste", "runoff"],
     beds: 0,
     runs: 0,
@@ -124,6 +124,7 @@ export const TRICKLE_TICKS = 100;
 export const SCRAP: Readonly<Record<number, readonly ItemId[]>> = {
   1: ["e-waste", "runoff"],
   2: ["cable-ends", "dead-disks"],
+  3: ["server-scrap"],
 };
 
 /** The first specialization is free; changing it costs this. */
