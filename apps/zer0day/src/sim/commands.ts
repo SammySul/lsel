@@ -1,13 +1,7 @@
 // What the player can do (assign crew, plant, claim a node, set up a cell, order a botnet) as changes to the game state.
 
 import { ACTIONS, type ActionId, isOnce } from "../content/actions.ts";
-import {
-  CELL_ADDONS,
-  CELL_SLOTS,
-  type CellAddonId,
-  RESPEC_COST,
-  type SpecId,
-} from "../content/cells.ts";
+import { CELL_ADDONS, type CellAddonId, RESPEC_COST, type SpecId } from "../content/cells.ts";
 import type { CrewId } from "../content/crew.ts";
 import { CROPS, type CropId } from "../content/crops.ts";
 import type { FactionId } from "../content/factions.ts";
@@ -17,7 +11,7 @@ import { dropBounty, fulfill, gift, hire, makePeace, reroll } from "./factions.t
 import type { NodeId } from "./map.ts";
 import { isMasteryStep, MASTERY } from "./mastery.ts";
 import { type Order, order } from "./orders.ts";
-import { canAssign, claimable, inputsOf, masterable, poolCost } from "./rules.ts";
+import { canAssign, cellSlots, claimable, inputsOf, masterable, poolCost } from "./rules.ts";
 import type { GameState } from "./state.ts";
 import { fitBeds, give, pay } from "./stock.ts";
 import { choose } from "./stories.ts";
@@ -98,7 +92,7 @@ function specialize(state: GameState, node: NodeId, spec: SpecId): readonly Game
 
 function install(state: GameState, node: NodeId, addon: CellAddonId): readonly GameEvent[] {
   const cell = state.cells.find((o) => o.node === node);
-  if (cell === undefined || cell.addons.length >= CELL_SLOTS) return NO_EVENTS;
+  if (cell === undefined || cell.addons.length >= cellSlots(state)) return NO_EVENTS;
   if (!pay(state, [{ item: CELL_ADDONS[addon].kit, amount: 1 }])) return NO_EVENTS;
   cell.addons.push(addon);
   return [{ kind: "cell-changed", node }];

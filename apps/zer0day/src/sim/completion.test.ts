@@ -16,7 +16,7 @@ describe("the completion log", () => {
       Math.round(completion(state) * 10_000) / 10_000,
     ]).toEqual([
       [
-        "Items found 1/39",
+        "Items found 1/43",
         "Masteries at 99 0/37",
         "Hostiles beaten 2/22",
         "Nodes held 1/35",
@@ -24,8 +24,8 @@ describe("the completion log", () => {
         "Events seen 1/40",
         "Crew 1/14",
       ],
-      // (1/39 + 0 + 2/22 + 1/35 + 1/4 + 1/40 + 1/14) / 7
-      0.0702,
+      // (1/43 + 0 + 2/22 + 1/35 + 1/4 + 1/40 + 1/14) / 7
+      0.0699,
     ]);
   });
 

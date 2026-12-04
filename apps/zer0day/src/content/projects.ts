@@ -25,19 +25,21 @@ function build(opts: {
   };
 }
 
-function tool(opts: {
+export function tool(opts: {
   unlock: UnlockId;
   name: string;
   level: number;
   minutes: number;
   data: number;
   requires?: UnlockId[];
+  room?: RoomId;
 }): Action {
   return {
     name: opts.name,
     department: "dev",
     level: opts.level,
     ...(opts.requires === undefined ? {} : { requires: opts.requires }),
+    ...(opts.room === undefined ? {} : { room: opts.room }),
     durationMs: opts.minutes * MINUTE,
     inputs: of([opts.data, "data"]),
     xp: opts.minutes * 30,

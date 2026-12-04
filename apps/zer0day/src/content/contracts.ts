@@ -51,6 +51,17 @@ export const OFFERS = 3;
 export const BOUNTY_COUNT: readonly [number, number] = [5, 15];
 export const BOUNTY_COIN = 25;
 
+/** The tokens each faction pays a bounty in, spent at its market. */
+export const TOKENS = {
+  commons: "commons-tokens",
+  conglomerate: "conglomerate-tokens",
+  bureau: "bureau-tokens",
+  archivists: "archivists-tokens",
+} as const satisfies Record<FactionId, ItemId>;
+
+/** A bounty pays about a token for every five hostiles it asks for. */
+export const bountyTokens = (amount: number) => Math.max(Math.round(amount / 5), 1);
+
 /** New offers for a faction cost this. */
 export const REROLL_COST = 50;
 

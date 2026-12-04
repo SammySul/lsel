@@ -194,7 +194,8 @@ As built so far (tier 1), with what was decided on the way:
   parks are tier 1.
 - **Recon** scans the block for data until the map exists (step 4).
 - **Only what has a use is built:** tool tiers arrive with tier 2, and Dev has
-  the eight tools that affect systems that exist. Botnet gear is built at the
+  the eight tools that affect systems that exist, and eight botnet tools once
+  there is an Uplink (section 7.7). Botnet gear is built at the
   Workbench once there is an Uplink, and a botnet burns the burners that
   Lifting and Cleaning make (section 7.7).
 - **Hydroponics:** a bed is planted for 2 water, grows greens in 5 minutes and
@@ -404,9 +405,17 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   Uptime 200, firewall 60, stealth 5%, two payloads and one defense; each
   payload slot has its own select, and fitting into a slot swaps only that
   slot's piece. Two laptops win Substation 9 38 times in 40.
+- **Dev's botnet tools:** eight, listed once there is an Uplink, from Dev 10
+  to 40 for 150 to 800 data: `h0tf1x.diff` (patches give back 50%),
+  `r0ute-t4ble.conf` (hops take 4 seconds), `fl00d-g4te.c`, `sh3llc0de.asm`
+  and `b41t-k1t.html` (floods, exploits or lures 10% harder, added to the
+  level's multiplier), `r3image.iso` (bots at home rebuilt half again as fast,
+  stacking with Repair benches), `iptabl3s.rules` (a bot's firewall gets 3% a
+  second back; hostiles' stay at 2%) and `m0dul4r.yaml` (a fourth add-on slot
+  in every cell).
 - **Not built yet:** utilities, formation beyond the order of the bots, the
   second and third botnets (Uplink III can be built from tier 3; V waits for
-  Server closet V), rigs past the laptop, and Dev's botnet tools.
+  Server closet V), rigs past the laptop, and the fifth cell slot.
 
 ---
 
@@ -478,7 +487,8 @@ bench (bots at home rebuilt half again as fast, per bench; no second queue)
 and Listening post (a data every 20 s and Recon 10% faster, per post; and a
 raid warning, section 9.7). A stash adds half again, a relay a
 quarter to each neighboring cell; kits are Build-out jobs. The first set-up is
-free, a change costs 200 coin.
+free, a change costs 200 coin. Dev's `m0dul4r.yaml` adds the fourth add-on
+slot; the fifth is not built.
 
 Cell add-ons: tripwire (raid defense), stash (more output), relay (bonus to
 neighboring cells).
@@ -581,7 +591,12 @@ tuning.
   an Uplink a quarter of offers are bounties: knock 5 to 15 of a hostile
   offline on a traced node, 25 coin each. One bounty is worked at a time.
   Offers roll their own dice from the seed, so what a faction offers never
-  changes a fight. Bounty tokens and their shops are not built.
+  changes a fight.
+- **Bounty tokens:** a finished bounty also pays its faction's tokens, one for
+  about every five hostiles (5 to 15 pay 1 to 3). Each market sells for tokens
+  at one price whatever the rank, as Fencing runs: the Commons 10 meals for 1;
+  the Conglomerate a board for 2 or 3 circuits for 1; the Bureau a stack smash
+  or a spear phish for 1; the Archivists 80 data for 1.
 - **Crew:** two to hire from each faction at Trusted, for 400 (Commons) to
   2,000 coin (Archivists); two more join only through events. The Bunks'
   three still join for free.
@@ -624,7 +639,7 @@ tuning.
   the cells a raid could hit once the next roll is under 2 minutes away, and a
   notice sounds as it crosses that mark in open play. Derived from the roll's
   timer, never stored; tripwires can still turn the raid away.
-- **Not built yet:** bounty tokens, the eighth crew slot as such (Open hiring adds a job slot),
+- **Not built yet:** the eighth crew slot as such (Open hiring adds a job slot),
   and scan and build requests that need Recon or Build-out work beyond a
   hand-over.
 

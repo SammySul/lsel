@@ -1,7 +1,7 @@
 <!-- The factions met: standing and rank, contracts and the bounty, gifts, crew to hire, war and peace. -->
 <script lang="ts">
 import { count, percent } from "@sammysul/lsel";
-import { OFFERS, REROLL_COST } from "../../content/contracts.ts";
+import { bountyTokens, OFFERS, REROLL_COST, TOKENS } from "../../content/contracts.ts";
 import { CREW, CREW_IDS } from "../../content/crew.ts";
 import { DEPARTMENTS } from "../../content/departments.ts";
 import {
@@ -67,6 +67,14 @@ function describe(contract: Contract): string {
   return `${verb} ${what}`;
 }
 
+/** What a contract pays: coin, and a bounty its faction's tokens too. */
+function reward(contract: Contract): string {
+  const coin = `${count(contract.coin)} coin`;
+  if (contract.kind !== "bounty") return coin;
+  const tokens = [{ item: TOKENS[contract.faction], amount: bountyTokens(contract.amount) }];
+  return `${coin} and ${stacks(tokens)}`;
+}
+
 const canFulfill = (contract: Contract) =>
   contract.kind === "bounty"
     ? snapshot.bounty === null
@@ -97,7 +105,7 @@ const hires = (faction: FactionId) =>
         <h3>Bounty for {common(FACTIONS[bounty.faction].name)}</h3>
         <button type="button" onclick={() => game.send({ kind: "drop-bounty" })}>Drop it</button>
       </div>
-      <p>{describe(bounty)}: {bounty.beaten} of {bounty.amount}, for {count(bounty.coin)} coin.</p>
+      <p>{describe(bounty)}: {bounty.beaten} of {bounty.amount}, for {reward(bounty)}.</p>
     </div>
   {/if}
 
@@ -143,7 +151,7 @@ const hires = (faction: FactionId) =>
           <ul>
             {#each offers as { c, index } (index)}
               <li class="line">
-                <span>{describe(c)}: {count(c.coin)} coin</span>
+                <span>{describe(c)}: {reward(c)}</span>
                 <button type="button" disabled={!canFulfill(c)} onclick={() => game.send({ kind: "fulfill", contract: index })}>
                   {c.kind === "bounty" ? "Take it" : "Hand over"}
                 </button>

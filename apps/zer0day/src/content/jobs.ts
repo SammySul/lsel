@@ -1,6 +1,7 @@
 // The jobs the crew repeats, department by department, and what the workbench builds.
 
 import { type Action, MINUTE, of, one } from "./action.ts";
+import { TOKENS } from "./contracts.ts";
 import type { FactionId } from "./factions.ts";
 import { ITEMS, type ItemId, type Stack } from "./items.ts";
 
@@ -13,8 +14,9 @@ function route(
   coin: number,
 ): Action {
   const goods = of([amount, item]);
+  const { name, one } = ITEMS[item];
   return {
-    name: `${way === "sell" ? "Sell" : "Buy"} ${amount} ${ITEMS[item].name.toLowerCase()}`,
+    name: `${way === "sell" ? "Sell" : "Buy"} ${amount} ${(amount === 1 ? (one ?? name) : name).toLowerCase()}`,
     department: "fencing",
     level: 1,
     market,
@@ -24,6 +26,12 @@ function route(
     result: way === "sell" ? { kind: "sale", coin } : { kind: "items", outputs: goods },
   };
 }
+
+/** A buy run paid in the market's bounty tokens instead of coin. */
+const shop = (market: FactionId, tokens: number, amount: number, item: ItemId): Action => ({
+  ...route(market, "buy", amount, item, 0),
+  inputs: of([tokens, TOKENS[market]]),
+});
 
 /** A piece of botnet gear, built at the Workbench once there is an Uplink; two XP a second, as parts are. */
 function gear(item: ItemId, level: number, seconds: number, inputs: Stack[]): Action {
@@ -297,4 +305,10 @@ export const JOBS = {
   "buy-fiber": route("commons", "buy", 5, "fiber", 100),
   "buy-drives": route("commons", "buy", 5, "drives", 80),
   "sell-controllers": route("conglomerate", "sell", 5, "controllers", 300),
+  "token-meals": shop("commons", 1, 10, "meal"),
+  "token-board": shop("conglomerate", 2, 1, "board"),
+  "token-circuits": shop("conglomerate", 1, 3, "circuits"),
+  "token-stack-smash": shop("bureau", 1, 1, "stack-smash"),
+  "token-spear-phish": shop("bureau", 1, 1, "spear-phish"),
+  "token-data": shop("archivists", 1, 80, "data"),
 } as const satisfies Record<string, Action>;

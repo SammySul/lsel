@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { bountyTokens } from "../content/contracts.ts";
 import { apply } from "./commands.ts";
 import { fitContracts } from "./factions.ts";
 import { run, squat } from "./fixture.ts";
@@ -87,6 +88,10 @@ describe("contracts", () => {
     expect([state.day, JSON.stringify(state.contracts) === before]).toEqual([1, false]);
   });
 
+  test("a bounty pays a token of its faction for about every five hostiles it asks for", () => {
+    expect([5, 7, 8, 12, 13, 15].map(bountyTokens)).toEqual([1, 1, 2, 2, 3, 3]);
+  });
+
   test("a bounty counts the hostiles knocked offline where it says, and pays once there are enough", () => {
     const state = met(0);
     state.bounty = {
@@ -117,11 +122,12 @@ describe("contracts", () => {
     if (!op) throw new Error("no op");
     op.foes = [{ kind: "lookout", uptime: 1, firewall: 0, cooldownMs: 3000 }];
     const events = run(state, 20).filter((e) => e.kind === "contract-done");
-    expect([events, state.bounty as unknown, state.items.coin]).toEqual([
-      [{ kind: "contract-done", faction: "commons" }],
-      null,
-      25,
-    ]);
+    expect([
+      events,
+      state.bounty as unknown,
+      state.items.coin,
+      state.items["commons-tokens"],
+    ]).toEqual([[{ kind: "contract-done", faction: "commons" }], null, 25, 1]);
   });
 });
 

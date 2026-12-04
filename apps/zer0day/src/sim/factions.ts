@@ -4,11 +4,13 @@ import {
   ASKS,
   BOUNTY_COIN,
   BOUNTY_COUNT,
+  bountyTokens,
   CHARTER_AMOUNT,
   CHARTER_COIN,
   CONTRACT_STANDING,
   OFFERS,
   REROLL_COST,
+  TOKENS,
 } from "../content/contracts.ts";
 import { CREW, type CrewId } from "../content/crew.ts";
 import {
@@ -203,6 +205,7 @@ export function countBounty(
   if (bounty.beaten < bounty.amount) return;
   state.bounty = null;
   paid(state, bounty, events);
+  give(state, TOKENS[bounty.faction], bountyTokens(bounty.amount));
 }
 
 /** Drops the bounty being worked, for nothing. */
