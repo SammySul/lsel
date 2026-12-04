@@ -13,6 +13,24 @@ function cycles(samples: Float32Array): number {
   return Math.round(crossings / 2);
 }
 
+/** Where the sound's energy sits, in hertz: the spectrum's centroid, up to 8 kHz in 50 Hz bins. */
+function centroid(samples: Float32Array): number {
+  let weighted = 0;
+  let total = 0;
+  for (let hz = 50; hz < 8000; hz += 50) {
+    let re = 0;
+    let im = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const angle = (2 * Math.PI * hz * i) / SAMPLE_RATE;
+      re += (samples[i] ?? 0) * Math.cos(angle);
+      im += (samples[i] ?? 0) * Math.sin(angle);
+    }
+    weighted += hz * (re * re + im * im);
+    total += re * re + im * im;
+  }
+  return Math.round(weighted / total);
+}
+
 /** The loudest sample, to three places: samples are 32-bit floats. */
 const peak = (samples: Float32Array) =>
   Math.round(samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0) * 1000) / 1000;
@@ -54,12 +72,12 @@ describe("the game's sounds", () => {
       ["assign", 4674, true],
       ["stop", 4674, true],
       ["waiting", 8290, true],
-      ["scavenged", 5027, true],
-      ["hauled", 5027, true],
-      ["lifted", 5027, true],
-      ["cooked", 5027, true],
-      ["cleaned", 5027, true],
-      ["made", 5027, true],
+      ["scavenged", 1587, true],
+      ["hauled", 1587, true],
+      ["lifted", 1587, true],
+      ["cooked", 1587, true],
+      ["cleaned", 1587, true],
+      ["made", 1367, true],
       ["sold", 4851, true],
       ["scanned", 14553, true],
       ["harvested", 4851, true],
@@ -69,7 +87,7 @@ describe("the game's sounds", () => {
       ["ready", 22050, true],
       ["claimed", 33957, true],
       ["joined", 22050, true],
-      ["beaten", 5027, true],
+      ["beaten", 1367, true],
       ["lost", 27342, true],
       ["cleared", 33957, true],
     ]);
@@ -78,6 +96,13 @@ describe("the game's sounds", () => {
   test("every sound stays low: nothing starts above 400 Hz", () => {
     const high = Object.entries(SOUNDS).filter(([, { synth }]) => (synth.frequency ?? 220) > 400);
     expect(high).toEqual([]);
+  });
+
+  test("a finished job's clack or click sits low, under a kilohertz, and none sounds the same", () => {
+    const done = ["scavenged", "hauled", "lifted", "cooked", "cleaned", "made", "beaten"] as const;
+    expect(done.map((name) => centroid(buildSamples(SOUNDS[name].synth)))).toEqual([
+      741, 589, 765, 661, 710, 188, 140,
+    ]);
   });
 
   test("assign rises and stop falls from the same note", () => {

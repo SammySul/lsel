@@ -945,15 +945,15 @@ eachBrowser((browser) => {
         "true",
       ]);
 
-      // the key press makes and starts the one context; the assign blip, then the bar finishing 3 s later
+      // the key press makes and starts the one context; the assign blip, then the bar's clack 3 s later
       await page.keyboard.press("Enter");
       await page.clock.runFor(3000);
-      expect(await audio(page)).toEqual({ contexts: 1, shots: [106, 114], calls: ["resume"] });
+      expect(await audio(page)).toEqual({ contexts: 1, shots: [106, 36], calls: ["resume"] });
 
       // ten more bars and a level-up, caught up in one jump: silence
       await page.clock.fastForward(33_000);
       expect(await texts(page, ".stock li >> nth=1")).toEqual(["E-waste 12"]);
-      expect((await audio(page)).shots).toEqual([106, 114]);
+      expect((await audio(page)).shots).toEqual([106, 36]);
 
       await page.keyboard.press("s");
       await page.clock.runFor(3000);
@@ -961,7 +961,7 @@ eachBrowser((browser) => {
       const muted = await audio(page);
       expect([muted.contexts, muted.shots, muted.calls.at(-1), await soundOn()]).toEqual([
         1,
-        [106, 114],
+        [106, 36],
         "suspend",
         "false",
       ]);

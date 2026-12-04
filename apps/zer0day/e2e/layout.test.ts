@@ -162,6 +162,20 @@ eachBrowser((browser) => {
   );
 
   test(
+    "moving down the jobs scrolls the panel with them, and back on the first job its department's heading shows again",
+    async () => {
+      const page = await browser().newPage({ viewport: { width: 1280, height: 720 } });
+      const problems = await open(page);
+      const scrolled = () => page.locator(".middle").evaluate((el) => el.scrollTop);
+      for (let i = 0; i < 4; i++) await page.keyboard.press("j");
+      const down = await scrolled();
+      for (let i = 0; i < 4; i++) await page.keyboard.press("k");
+      expect([down > 0, await scrolled(), await problems()]).toEqual([true, 0, []]);
+    },
+    TIMEOUT,
+  );
+
+  test(
     "on a phone one select picks the department, and the panel keeps its height however many are open",
     async () => {
       const early = await browser().newPage({ viewport: PHONE });

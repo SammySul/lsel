@@ -19,17 +19,28 @@ type Soft = 0 | 1;
 // a sine has no overtones to take off; a triangle's are softened
 const lowPass = (shape: Soft) => (shape === 1 ? -600 : 0);
 
-/** A soft knock for a finished job: a low tone that drops a little and dies fast. */
-const knock = (frequency: number, shape: Soft): Zzfx => ({
+/** A soft key clack for a finished job: a few milliseconds of noise, low-passed under a kilohertz. */
+const clack = (frequency: number, cutoff: number): Zzfx => ({
+  volume: 0.5,
+  randomness: 0,
+  frequency,
+  attack: 0.001,
+  sustain: 0,
+  release: 0.035,
+  shape: 4,
+  filter: -cutoff,
+});
+
+/** A relay's click: a low tone shaken into noise and gone in 30 ms. */
+const relay = (frequency: number): Zzfx => ({
   volume: 0.35,
   randomness: 0,
   frequency,
-  attack: 0.004,
-  sustain: 0.01,
-  release: 0.1,
-  shape,
-  slide: -0.3,
-  filter: lowPass(shape),
+  attack: 0.001,
+  sustain: 0,
+  release: 0.03,
+  noise: 4,
+  filter: -600,
 });
 
 /** Two low notes, the second a third to a fifth up, for something that matters. */
@@ -53,7 +64,7 @@ const chime = (
   filter: lowPass(shape),
 });
 
-// Low and rounded on purpose (sine and triangle under 400 Hz); tune by ear in ZzFX's designer.
+// Low and rounded on purpose (tones under 400 Hz, clacks under a kilohertz); tune by ear in ZzFX's designer.
 const table = {
   assign: {
     synth: {
@@ -100,12 +111,12 @@ const table = {
     vary: 0,
     fanfare: false,
   },
-  scavenged: { synth: knock(196, 1), vary: 0.03, fanfare: false },
-  hauled: { synth: knock(147, 1), vary: 0.05, fanfare: false },
-  lifted: { synth: knock(262, 0), vary: 0.03, fanfare: false },
-  cooked: { synth: knock(220, 0), vary: 0.03, fanfare: false },
-  cleaned: { synth: knock(165, 1), vary: 0.03, fanfare: false },
-  made: { synth: knock(131, 1), vary: 0.03, fanfare: false },
+  scavenged: { synth: clack(300, 400), vary: 0.03, fanfare: false },
+  hauled: { synth: clack(250, 350), vary: 0.05, fanfare: false },
+  lifted: { synth: clack(350, 450), vary: 0.03, fanfare: false },
+  cooked: { synth: clack(300, 350), vary: 0.03, fanfare: false },
+  cleaned: { synth: clack(250, 450), vary: 0.03, fanfare: false },
+  made: { synth: relay(150), vary: 0.03, fanfare: false },
   sold: { synth: chime(330, 110, 0.06, 0.03, 0.35, 0), vary: 0, fanfare: false },
   scanned: {
     synth: {
@@ -127,7 +138,7 @@ const table = {
   ready: { synth: chime(262, 131, 0.12, 0.16, 0.45, 0), vary: 0, fanfare: true },
   claimed: { synth: chime(175, 87, 0.16, 0.25, 0.6, 1), vary: 0, fanfare: true },
   joined: { synth: chime(220, 110, 0.12, 0.16, 0.45, 0), vary: 0, fanfare: true },
-  beaten: { synth: knock(110, 1), vary: 0.05, fanfare: false },
+  beaten: { synth: relay(110), vary: 0.05, fanfare: false },
   // two notes down, for an op lost
   lost: { synth: chime(220, -55, 0.14, 0.2, 0.5, 1), vary: 0, fanfare: true },
   cleared: { synth: chime(147, 73, 0.16, 0.25, 0.6, 1), vary: 0, fanfare: true },

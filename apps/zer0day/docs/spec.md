@@ -919,16 +919,20 @@ Every running job shows up, and only running jobs do:
 
 - Everything is synthesized in code on the Web Audio API: no audio files and no
   framework (`docs/research-sound.md` has the why).
-- **Effects** are short, low and soft: sine and triangle tones under 400 Hz,
-  low-passed, with no echo (high, thin blips were tried and rejected on
-  2026-11-18). A finished job is a muted knock; a milestone is two notes.
-  Each is a list of ZzFX parameters, tuned by ear in ZzFX's designer. Every
-  step of the build order adds the sounds for what it adds. Step 5's three (a
-  group beaten, an op lost, a vault cleared) are built from the same shapes and
-  have not been tuned by ear yet.
-- **Ambience** is a deep, quiet rumble that drifts, and nothing else: no
-  notes (rejected on 2026-11-18). It is generated, so it never loops audibly.
-  It was made for a station; retuning it toward a server room's hum is open.
+- **Effects** are short, low and soft: tones are sine and triangle under
+  400 Hz, low-passed, with no echo (high, thin blips were tried and rejected on
+  2026-11-18). A finished job is a soft key clack (a few milliseconds of noise
+  whose energy sits under a kilohertz) or, for Hardware and a group beaten, a
+  relay's click; a milestone is two low notes. Each is a list of ZzFX
+  parameters, tuned by ear in ZzFX's designer. Every step of the build order
+  adds the sounds for what it adds. The clacks and clicks (2026-12-04) and
+  step 5's three (a group beaten, an op lost, a vault cleared) have not been
+  tuned by ear yet.
+- **Ambience** is a server room, quiet, and has no notes (rejected on
+  2026-11-18): fans (brown noise low-passed and slowly drifting), a faint 60 Hz
+  mains hum with two quieter harmonics, and a drive seeking a few times on a
+  37-second loop, prime against the fans' 4, so the bed never repeats audibly.
+  It is generated in code and has not been checked by ear.
 - Sound starts with the first key press or click, as browsers require, and is on
   by default at a low level. `s` mutes everything; effects and ambience have
   their own volumes. The settings are kept per device, not in the save.
