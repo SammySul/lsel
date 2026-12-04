@@ -24,7 +24,7 @@ import { capstone, countBounty, endConquered } from "./factions.ts";
 import { LEVELS } from "./levels.ts";
 import { mapOf, nodeOf } from "./map.ts";
 import { pick, random } from "./roll.ts";
-import { cellAt } from "./rules.ts";
+import { cellAt, specTotal } from "./rules.ts";
 import type { Bot, Botnet, Foe, GameState, Op } from "./state.ts";
 import { give, store } from "./stock.ts";
 import { TICK_MS } from "./time.ts";
@@ -167,12 +167,14 @@ function fight(state: GameState, botnet: Botnet, index: number, op: Op, events: 
 
 /** Every botnet's tick: at home its bots are rebuilt, out it travels or fights. */
 export function advanceBotnets(state: GameState, events: GameEvent[]): void {
+  const rebuildSpeed = 1 + specTotal(state, "rebuild");
   state.botnets.forEach((botnet, index) => {
     const { op } = botnet;
     for (const bot of botnet.bots) {
       const stats = botStats(bot);
       if (op === null) {
-        bot.uptime = Math.min(bot.uptime + (stats.uptime * TICK_MS) / REBUILD_MS, stats.uptime);
+        const step = (stats.uptime * TICK_MS * rebuildSpeed) / REBUILD_MS;
+        bot.uptime = Math.min(bot.uptime + step, stats.uptime);
         bot.firewall = stats.firewall;
         bot.patchMs = 0;
       } else if (bot.uptime > 0) {

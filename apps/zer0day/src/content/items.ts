@@ -36,6 +36,8 @@ const table = {
   patch: { name: "Patches", one: "Patch", tier: 1 },
   "brokers-ledger": { name: "Broker's ledgers", one: "Broker's ledger", tier: 1 },
   "toll-tag": { name: "Toll tags", one: "Toll tag", tier: 1 },
+  "line-surge": { name: "Line surges", one: "Line surge", tier: 2 },
+  "token-box": { name: "Token boxes", one: "Token box", tier: 2 },
 } as const satisfies Record<string, Item>;
 
 export type ItemId = keyof typeof table;

@@ -545,7 +545,7 @@ eachBrowser((browser) => {
         await scene(),
       ]).toEqual([
         // grouped buttons are laid out by CSS, with no text between them
-        "Block 2 The block, yours ScrappersStallGrow op A trickle of e-waste and runoff. A change costs 200 coin. Install a stash (0)Install a relay (0)Install a tripwire (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Tripwire: turns half the raids on the cell away alone. Kits come from Build-out. 0 of 3 add-ons",
+        "Block 2 The block, yours ScrappersStallGrow opRepair benchListening post A trickle of e-waste and runoff. A change costs 200 coin. Install a stash (0)Install a relay (0)Install a tripwire (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Tripwire: turns half the raids on the cell away alone. Kits come from Build-out. 0 of 3 add-ons",
         ["Block 2 is yours"],
         "The node map: 5 nodes traced, 2 yours. Selected: Block 2, yours.",
       ]);

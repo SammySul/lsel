@@ -59,7 +59,7 @@ export const cellAt = (state: Snapshot, node: NodeId) =>
 const isYours = (state: Snapshot, node: NodeId) =>
   node === HOME || cellAt(state, node) !== undefined;
 
-const specTotal = (state: Snapshot, of: "beds" | "runs") =>
+export const specTotal = (state: Snapshot, of: "beds" | "runs" | "rebuild" | "recon") =>
   state.cells.reduce((sum, cell) => sum + (cell.spec === null ? 0 : SPECS[cell.spec][of]), 0);
 
 /** Two beds per Grow room level, and two per Grow op cell once there is a Grow room. */
@@ -296,6 +296,7 @@ export function speedOf(state: Snapshot, crew: CrewId, id: ActionId): number {
     ((state.fed[crew] ?? 0) > 0 ? FED_BONUS : 0) +
     GENERATOR_BONUS * roomLevel(state, "generator") +
     sum(effects(state, "speed").filter((e) => e.department === department)) +
+    (department === "recon" ? specTotal(state, "recon") : 0) +
     poolBonus(state, department, "speed")
   );
 }

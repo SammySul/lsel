@@ -1,0 +1,172 @@
+// Who a botnet fights: the hostiles of each tier, their bosses, and what each drops.
+
+import type { Stack } from "./items.ts";
+import type { Attack, DefenseType } from "./ops.ts";
+import { idsOf } from "./table.ts";
+
+export type Hostile = {
+  readonly name: string;
+  readonly tier: number;
+  /** The defense it leans on: what to fit against it. */
+  readonly lean: DefenseType;
+  readonly uptime: number;
+  readonly firewall: number;
+  readonly hardening: number;
+  readonly stealth: number;
+  readonly attack: Attack;
+  /** One of these when it is knocked offline. */
+  readonly loot: readonly (Stack & { readonly weight: number })[];
+  /** Command XP for beating it. */
+  readonly xp: number;
+};
+
+const hostiles = {
+  lookout: {
+    name: "Lookout",
+    tier: 1,
+    lean: "stealth",
+    uptime: 54,
+    firewall: 0,
+    hardening: 0,
+    stealth: 0.3,
+    attack: { type: "lure", everyMs: 3000, min: 6, max: 12, accuracy: 0.8 },
+    loot: [
+      { item: "coin", amount: 6, weight: 40 },
+      { item: "handsets", amount: 1, weight: 30 },
+      { item: "chips", amount: 2, weight: 30 },
+    ],
+    xp: 10,
+  },
+  tagger: {
+    name: "Tagger",
+    tier: 1,
+    lean: "firewall",
+    uptime: 36,
+    firewall: 42,
+    hardening: 0,
+    stealth: 0.05,
+    attack: { type: "flood", everyMs: 2000, min: 3, max: 9, accuracy: 0.85 },
+    loot: [
+      { item: "coin", amount: 6, weight: 40 },
+      { item: "parts", amount: 1, weight: 30 },
+      { item: "data", amount: 2, weight: 30 },
+    ],
+    xp: 10,
+  },
+  bruiser: {
+    name: "Bruiser",
+    tier: 1,
+    lean: "hardening",
+    uptime: 78,
+    firewall: 0,
+    hardening: 4,
+    stealth: 0,
+    attack: { type: "exploit", everyMs: 4000, min: 12, max: 21, accuracy: 0.75 },
+    loot: [
+      { item: "coin", amount: 10, weight: 40 },
+      { item: "parts", amount: 2, weight: 30 },
+      { item: "burner", amount: 1, weight: 30 },
+    ],
+    xp: 14,
+  },
+  broker: {
+    name: "The Broker",
+    tier: 1,
+    lean: "stealth",
+    uptime: 420,
+    firewall: 30,
+    hardening: 0,
+    stealth: 0.35,
+    attack: { type: "lure", everyMs: 3000, min: 21, max: 33, accuracy: 0.85 },
+    loot: [{ item: "coin", amount: 60, weight: 1 }],
+    xp: 60,
+  },
+  collector: {
+    name: "The Collector",
+    tier: 1,
+    lean: "hardening",
+    uptime: 480,
+    firewall: 0,
+    hardening: 6,
+    stealth: 0,
+    attack: { type: "exploit", everyMs: 4000, min: 30, max: 45, accuracy: 0.8 },
+    loot: [{ item: "coin", amount: 90, weight: 1 }],
+    xp: 80,
+  },
+  dealer: {
+    name: "Dealer",
+    tier: 2,
+    lean: "stealth",
+    uptime: 132,
+    firewall: 0,
+    hardening: 0,
+    stealth: 0.35,
+    attack: { type: "lure", everyMs: 3000, min: 15, max: 27, accuracy: 0.8 },
+    loot: [
+      { item: "coin", amount: 20, weight: 40 },
+      { item: "fiber", amount: 1, weight: 30 },
+      { item: "burner", amount: 2, weight: 30 },
+    ],
+    xp: 30,
+  },
+  jammer: {
+    name: "Jammer",
+    tier: 2,
+    lean: "firewall",
+    uptime: 90,
+    firewall: 102,
+    hardening: 0,
+    stealth: 0.05,
+    attack: { type: "flood", everyMs: 2000, min: 9, max: 18, accuracy: 0.85 },
+    loot: [
+      { item: "coin", amount: 20, weight: 40 },
+      { item: "drives", amount: 1, weight: 30 },
+      { item: "data", amount: 5, weight: 30 },
+    ],
+    xp: 30,
+  },
+  enforcer: {
+    name: "Enforcer",
+    tier: 2,
+    lean: "hardening",
+    uptime: 186,
+    firewall: 0,
+    hardening: 8,
+    stealth: 0,
+    attack: { type: "exploit", everyMs: 4000, min: 27, max: 45, accuracy: 0.75 },
+    loot: [
+      { item: "coin", amount: 30, weight: 40 },
+      { item: "fiber", amount: 2, weight: 30 },
+      { item: "parts", amount: 4, weight: 30 },
+    ],
+    xp: 40,
+  },
+  lineman: {
+    name: "The Lineman",
+    tier: 2,
+    lean: "firewall",
+    uptime: 480,
+    firewall: 180,
+    hardening: 0,
+    stealth: 0.05,
+    attack: { type: "flood", everyMs: 2000, min: 18, max: 30, accuracy: 0.85 },
+    loot: [{ item: "coin", amount: 150, weight: 1 }],
+    xp: 160,
+  },
+  owner: {
+    name: "The Owner",
+    tier: 2,
+    lean: "stealth",
+    uptime: 600,
+    firewall: 0,
+    hardening: 0,
+    stealth: 0.4,
+    attack: { type: "lure", everyMs: 3000, min: 27, max: 42, accuracy: 0.85 },
+    loot: [{ item: "coin", amount: 200, weight: 1 }],
+    xp: 200,
+  },
+} as const satisfies Record<string, Hostile>;
+
+export type HostileId = keyof typeof hostiles;
+export const HOSTILES: Readonly<Record<HostileId, Hostile>> = hostiles;
+export const HOSTILE_IDS = idsOf(hostiles);

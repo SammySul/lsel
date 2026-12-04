@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { apply } from "./commands.ts";
 import { run, squat } from "./fixture.ts";
 import { HOME, type NodeId } from "./map.ts";
-import { bedCount, fencingRuns, outputBoost } from "./rules.ts";
+import { bedCount, fencingRuns, outputBoost, speedOf } from "./rules.ts";
 import type { GameState } from "./state.ts";
 
 // seed 7: home has links to Block 1 (gangs) and Blocks 2 to 4 (unclaimed); Block 2 on to Grid 3 (Commons) and Grids 2 and 4 (gangs)
@@ -110,5 +110,45 @@ describe("cells", () => {
       2,
       { coin: 1 },
     ]);
+  });
+
+  test("a Listening post trickles data and makes Recon 10% faster", () => {
+    const state = withCell();
+    const before = speedOf(state, "ana-petrov", "scan-block");
+    apply(state, { kind: "specialize", node: BLOCK_2, spec: "listening-post" });
+    run(state, 100);
+    const after = Math.round(speedOf(state, "ana-petrov", "scan-block") * 100) / 100;
+    expect([before, after, state.items]).toEqual([1.03, 1.13, { data: 1 }]);
+  });
+
+  test("a Repair bench rebuilds bots at home half again as fast: 80 seconds from offline, not 120", () => {
+    const rebuilt = (spec: "scrappers" | "repair-bench") => {
+      const state = withCell({
+        cells: [{ node: BLOCK_2, spec, addons: [], stored: 0 }],
+        botnets: [
+          {
+            bots: [
+              {
+                rig: "board",
+                payloads: [],
+                defenses: [],
+                uptime: 0,
+                firewall: 60,
+                patchMs: 0,
+              },
+            ],
+            op: null,
+          },
+        ],
+      });
+      let ticks = 0;
+      while ((state.botnets[0]?.bots[0]?.uptime ?? 0) < 180) {
+        run(state, 1);
+        ticks++;
+      }
+      return ticks;
+    };
+    // 0.45 of uptime a tick adds up a hair short of 180 on the 400th
+    expect([rebuilt("scrappers"), rebuilt("repair-bench")]).toEqual([600, 401]);
   });
 });

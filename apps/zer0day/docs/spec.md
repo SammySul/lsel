@@ -371,10 +371,15 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   board takes the block's garrison in under half its tries, two fitted for it
   always do. The Pawn shop wants two boards with lures; the Tollbooth is won
   about half the time by two fitted for it.
+- **Tier 2's vaults** (0.11.0): Substation 9 (the Lineman, a firewall boss;
+  600 coin and the line surge, a flood payload of 39 to 54 every 4 s) and the
+  Arcade (the Owner, a stealth boss; 800 coin and the token box, a stealth
+  defense with firewall +30 and stealth +30%). Three boards fitted for them,
+  with tier 1's unique pieces, win about half their tries; two almost never.
+  A tier 2 gang garrison is taken by three boards nearly every time.
 - **Not built yet:** utilities, formation beyond the order of the bots, the
-  second and third botnets (Uplink III and V), rigs past the board, tier 2's
-  vaults, the repair bench, bounties and raids (step 6), and Dev's botnet
-  tools.
+  second and third botnets (Uplink III and V wait for Server closet III),
+  rigs past the board, and Dev's botnet tools.
 
 ---
 
@@ -442,8 +447,10 @@ fastest source.
 | Grow op        | Extra grow beds                                       |
 
 As built in step 4: Scrappers (1 e-waste and 1 runoff every 20 s), Stall (a
-coin every 20 s and a run) and Grow op (two beds). The repair bench comes with
-botnets and the listening post with raids. A stash adds half again, a relay a
+coin every 20 s and a run) and Grow op (two beds). Added in 0.11.0: Repair
+bench (bots at home rebuilt half again as fast, per bench; no second queue)
+and Listening post (a data every 20 s and Recon 10% faster, per post; no raid
+warning yet). A stash adds half again, a relay a
 quarter to each neighboring cell; kits are Build-out jobs. The first set-up is
 free, a change costs 200 coin.
 

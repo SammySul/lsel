@@ -9,7 +9,7 @@ export type View = DepartmentId | "map" | "botnets" | "factions" | "inbox";
 
 /** Every item a view works with: what its jobs take or make, and meals, which everyone eats. */
 export function touchedBy(view: View): Set<ItemId> {
-  if (view === "map") return new Set<ItemId>(["implant", "stash-kit", "relay-kit"]);
+  if (view === "map") return new Set<ItemId>(["implant", "stash-kit", "relay-kit", "tripwire-kit"]);
   if (view === "botnets") return new Set<ItemId>(["burner", "patch", "board"]);
   if (view === "factions") return new Set<ItemId>(["meal", "chips", "parts", "data"]);
   if (view === "inbox") return new Set<ItemId>();

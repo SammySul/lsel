@@ -13,6 +13,9 @@ export type Specialization = {
   readonly beds: number;
   /** Extra Fencing runs. */
   readonly runs: number;
+  /** Added to how fast bots at home are rebuilt, and Recon works. */
+  readonly rebuild: number;
+  readonly recon: number;
 };
 
 const specs = {
@@ -22,6 +25,8 @@ const specs = {
     yields: ["e-waste", "runoff"],
     beds: 0,
     runs: 0,
+    rebuild: 0,
+    recon: 0,
   },
   stall: {
     name: "Stall",
@@ -29,8 +34,36 @@ const specs = {
     yields: ["coin"],
     beds: 0,
     runs: 1,
+    rebuild: 0,
+    recon: 0,
   },
-  "grow-op": { name: "Grow op", gives: "Two more grow beds", yields: [], beds: 2, runs: 0 },
+  "grow-op": {
+    name: "Grow op",
+    gives: "Two more grow beds",
+    yields: [],
+    beds: 2,
+    runs: 0,
+    rebuild: 0,
+    recon: 0,
+  },
+  "repair-bench": {
+    name: "Repair bench",
+    gives: "Bots at home rebuilt half again as fast",
+    yields: [],
+    beds: 0,
+    runs: 0,
+    rebuild: 0.5,
+    recon: 0,
+  },
+  "listening-post": {
+    name: "Listening post",
+    gives: "A trickle of data, and Recon 10% faster",
+    yields: ["data"],
+    beds: 0,
+    runs: 0,
+    rebuild: 0,
+    recon: 0.1,
+  },
 } as const satisfies Record<string, Specialization>;
 
 export type SpecId = keyof typeof specs;
