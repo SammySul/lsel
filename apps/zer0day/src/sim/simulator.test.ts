@@ -4,7 +4,6 @@ import { simulate } from "./simulator.ts";
 const minutes = (ms: number | undefined) => (ms === undefined ? null : Math.round(ms / 60_000));
 
 describe("the balance simulator", () => {
-  // section 10 wants the first room in 10 minutes and the first board and sweep in an hour: both come later
   test("plays seed 7 for 12 hours and reaches each milestone at a set minute", () => {
     const { ms } = simulate(7, 12 * 60 * 60 * 1000);
     expect({
@@ -18,14 +17,14 @@ describe("the balance simulator", () => {
       tier2: minutes(ms["tier 2 open"]),
       vault: minutes(ms["first vault"]),
     }).toEqual({
-      room: 16,
-      slot: 16,
-      department: 43,
-      node: 144,
-      board: 281,
-      sweep: 298,
-      trusted: 648,
-      tier2: 648,
+      room: 10,
+      slot: 40,
+      department: 10,
+      node: 146,
+      board: 73,
+      sweep: 79,
+      trusted: 450,
+      tier2: 450,
       vault: null,
     });
   });

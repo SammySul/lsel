@@ -102,7 +102,10 @@ export function plan(state: GameState): ActionId[] {
       if (job !== undefined && !jobs.includes(job)) jobs.push(job);
     }
   }
-  if (traceTarget(state) !== undefined && open(state, "trace")) jobs.push("trace");
+  // scanning levels Recon to the level that traces
+  if (traceTarget(state) !== undefined && actionShown(state, "trace")) {
+    jobs.push(open(state, "trace") ? "trace" : "scan-block");
+  }
   const bots = state.botnets[0]?.bots ?? [];
   if (state.botnets.length > 0 && bots.length === 0) {
     const job = chase(state, "board");
@@ -135,16 +138,23 @@ function decide(state: GameState): GameEvent[] {
     const job = state.jobs[crew];
     if (job !== undefined && (jobs.includes(job.action) || isOnce(ACTIONS[job.action]))) continue;
     const next = [...wanted].find((id) => canAssign(state, crew, id));
+    // a job no longer wanted that eats inputs would take what the plan needs
+    if (next === undefined && job !== undefined && ACTIONS[job.action].inputs.length > 0) {
+      act({ kind: "unassign", crew });
+    }
     if (next === undefined) continue;
     act({ kind: "assign", crew, action: next });
     wanted.delete(next);
   }
-  // anyone left idle levels the department of the first open job they can take
+  // anyone left idle gathers, taking nothing the plan's jobs need
   for (const crew of state.crew.slice(0, crewSlots(state))) {
     if (state.jobs[crew] !== undefined) continue;
     const any = ACTION_IDS.find(
       (id) =>
-        !isOnce(ACTIONS[id]) && ACTIONS[id].result.kind !== "sale" && canAssign(state, crew, id),
+        !isOnce(ACTIONS[id]) &&
+        ACTIONS[id].inputs.length === 0 &&
+        ACTIONS[id].result.kind !== "sale" &&
+        canAssign(state, crew, id),
     );
     if (any !== undefined) act({ kind: "assign", crew, action: any });
   }
