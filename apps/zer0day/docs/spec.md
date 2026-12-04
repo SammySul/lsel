@@ -151,8 +151,16 @@ Break-ins' branch offices (30: server boards, coolant, data or coin), and
 Hardware's controllers (30, from 2 server boards and 1 coolant). Access is as
 for tier 2, through a corporate node: the Conglomerate, or a gang node taken.
 Scrappers on a corporate node give server scrap. The Conglomerate's market
-buys 5 controllers for 300 coin. The other names are working names until
-their content is built (step 7).
+buys 5 controllers for 300 coin.
+
+Of tier 5: Scavenging's tape reels (level 60), Cleaning's tape (60, from 2
+tape reels) and clean terminals (62, from 2 tape reels and 1 water),
+Break-ins' old exchanges (60: tape, clean terminals, data or coin), and
+Hardware's processors (60, from 2 tape and 1 clean terminals). Access is
+through a deep node: the Archivists, or a rogue bot node taken. Scrappers on a
+deep node give tape reels. The Archivists' market buys 5 processors for 750
+coin. The other names are working names until their content is built (step
+7).
 
 | Tier | Network       | Scavenged              | Lifted    | Break-ins      | Crop      | Cleaned                | Component      | Rig class |
 | ---- | ------------- | ---------------------- | --------- | -------------- | --------- | ---------------------- | -------------- | --------- |
@@ -245,7 +253,11 @@ closet (Build-out 15, 2 hours), Bunks, Generator and Lockers (15), Rack room
 and Uplink (20; Uplink II adds 10 circuits). Level III, from server boards
 and coolant: Server closet (Build-out 30, 4 hours), Bunks, Generator and
 Lockers (30, 1.5 to 3 hours), Uplink (33) and Rack room (35), the last two
-with 20 controllers each. Uplink III gives the second botnet.
+with 20 controllers each. Uplink III gives the second botnet. Level V, from
+tape and clean terminals, after level IV: Server closet (Build-out 60, 8
+hours), Bunks, Generator and Lockers (60, 3 to 6 hours), Uplink (62) and Rack
+room (64), the last two with 30 processors each. Uplink V gives the third
+botnet.
 
 ---
 
@@ -429,9 +441,8 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
 - **More than one botnet:** the panel shows one at a time, picked with a
   button per botnet or `v` for the next; its targets, recall and the scene
   follow the pick. With one botnet there is no picker.
-- **Not built yet:** utilities, formation beyond the order of the bots, Uplink
-  V and the third botnet (waiting for Server closet V), rigs past the tower,
-  and the fifth cell slot.
+- **Not built yet:** utilities, formation beyond the order of the bots, rigs
+  past the tower, and the fifth cell slot.
 
 ---
 
