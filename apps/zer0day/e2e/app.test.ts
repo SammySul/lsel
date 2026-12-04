@@ -115,6 +115,17 @@ function botnetReady(): string {
   return JSON.stringify(toDocument(state, 0));
 }
 
+/** A saved game that has traced the Commons' Grid 3 and is Trusted there, with an event in the inbox. */
+function factionsReady(): string {
+  const state = newGame(7);
+  state.revealed = [0, 2, 7] as NodeId[];
+  state.standing = { commons: 30 };
+  state.items = { coin: 500, meal: 60 };
+  state.inbox = ["short-harvest"];
+  state.seen = ["short-harvest"];
+  return JSON.stringify(toDocument(state, 0));
+}
+
 /** Where each top bar button and count sits. */
 const topBar = (page: Page) =>
   page
@@ -227,18 +238,20 @@ eachBrowser((browser) => {
         has: page.locator(".line >> nth=0", { hasText: /^Lockers I(?!I)/ }),
       });
       const rest = [
+        "Burners 0",
         "Parts 0",
         "Meals 0",
         "Implants 0",
         "Stash kits 0",
         "Relay kits 0",
+        "Tripwire kits 0",
         "Fiber 0",
         "Drives 0",
         "Boards 0",
       ];
       expect(await texts(page, ".stock li")).toEqual(["Coin 5", "Chips 15", "Water 10", ...rest]);
       const first = await topBar(page);
-      expect(first.length).toBe(15);
+      expect(first.length).toBe(17);
 
       await lockers.getByRole("button", { name: /Assign/ }).click();
       await seconds(page, 10 * 60);
@@ -340,6 +353,7 @@ eachBrowser((browser) => {
         "Implant 10:00 10 parts, 20 chips → 1 implant Build-out level 8",
         "Stash kit 8:00 15 parts, 20 chips → 1 stash kit Build-out level 10",
         "Relay kit 8:00 20 parts, 10 chips → 1 relay kit Build-out level 12",
+        "Tripwire kit 6:00 10 parts, 10 chips, 2 burners → 1 tripwire kit Build-out level 9",
         "Server closet II 2:00:00 60 fiber, 30 drives Build-out level 15",
         "Bunks II 1:00:00 40 fiber, 20 drives Build-out level 15",
       ]);
@@ -531,7 +545,7 @@ eachBrowser((browser) => {
         await scene(),
       ]).toEqual([
         // grouped buttons are laid out by CSS, with no text between them
-        "Block 2 The block, yours ScrappersStallGrow op A trickle of e-waste and runoff. A change costs 200 coin. Install a stash (0)Install a relay (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Kits come from Build-out. 0 of 3 add-ons",
+        "Block 2 The block, yours ScrappersStallGrow op A trickle of e-waste and runoff. A change costs 200 coin. Install a stash (0)Install a relay (0)Install a tripwire (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Tripwire: turns half the raids on the cell away alone. Kits come from Build-out. 0 of 3 add-ons",
         ["Block 2 is yours"],
         "The node map: 5 nodes traced, 2 yours. Selected: Block 2, yours.",
       ]);
@@ -686,6 +700,48 @@ eachBrowser((browser) => {
         [],
       ]);
       expect(await freshProblems()).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "the factions met: standing, three offers, crew to hire; the inbox's choices do what they say",
+    async () => {
+      const page = await browser().newPage();
+      await page.addInitScript(
+        (save) => localStorage.setItem("zer0day.save", save),
+        factionsReady(),
+      );
+      const problems = await open(page);
+      const commons = page.getByRole("article", { name: "The Commons" });
+      await page.keyboard.press("f");
+      expect([
+        new URL(page.url()).hash,
+        await texts(page, "section > header"),
+        await commons.locator(".line >> nth=0").textContent(),
+        await commons.locator("li").count(),
+      ]).toEqual(["#/factions", ["Factions 1 met"], "+ The Commons Trusted · 30", 3]);
+
+      await commons.getByRole("button", { name: "Hire" }).first().click();
+      expect(await texts(page, ".crew li")).toEqual([
+        "Ana Petrov everything +3% › idle",
+        "Bea Lindqvist hydroponics +15% › idle",
+      ]);
+
+      await page.keyboard.press("i");
+      const harvest = page.getByRole("article", { name: "Short harvest" });
+      expect(await texts(page, "article li")).toEqual([
+        "Send 50 meals: −50 meals, the Commons +8 Choose",
+        "Sell them at double: −50 meals, +750 coin, the Commons −4, the Conglomerate +2 Choose",
+        "Decline: nothing Choose",
+      ]);
+      await harvest.getByRole("button", { name: "Choose" }).first().click();
+      await page.keyboard.press("f");
+      expect([
+        await commons.locator(".line >> nth=0").textContent(),
+        await texts(page, ".stock li >> nth=0"),
+        await problems(),
+      ]).toEqual(["+ The Commons Trusted · 38", ["Coin 100"], []]);
     },
     TIMEOUT,
   );

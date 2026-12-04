@@ -1,6 +1,7 @@
 // The help panel's lines, with numbers read from the rules.
 
 import { percent } from "@sammysul/lsel";
+import { CHARTERS, RIVAL_SHARE } from "../../content/factions.ts";
 import { BOT_LEVELS, STRONG, WEAK } from "../../content/ops.ts";
 import { LOCKER_SIZES } from "../../content/rooms.ts";
 import { MASTERY_STEPS, POOL_CHECKPOINTS, POOL_SHARE } from "../../sim/mastery.ts";
@@ -60,5 +61,21 @@ export const GUIDE: readonly (readonly [string, string])[] = [
     `A sweep pays loot group after group until you call it home. A garrison beaten makes a gang's node yours. A vault's first clear pays a piece found nowhere else. Command levels ${list(
       BOT_LEVELS.map(String),
     )} each add a bot.`,
+  ],
+  [
+    "Factions",
+    `Standing with each faction runs from −100 to 100. Its market's prices follow your rank, and a gain with it costs its rival ${percent(RIVAL_SHARE)} as much. At Trusted it lets you hire crew; at Allied it gives its capstone, and ${CHARTERS} charters make it a protectorate that pays you.`,
+  ],
+  [
+    "War",
+    "A botnet sent at a faction's node starts a war: its market closes and it raids you. Tribute buys peace; taking all its nodes ends it.",
+  ],
+  [
+    "Raids",
+    "In open play, gangs, rogue bots and factions at war raid your cells next to them. A raided cell gives half until a botnet repels it; a tripwire turns half the raids away by itself.",
+  ],
+  [
+    "Inbox",
+    "Something comes up every 2 to 4 hours the game is open. Every choice says what it does before you take it.",
   ],
 ];

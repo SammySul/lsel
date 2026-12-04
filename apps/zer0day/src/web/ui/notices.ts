@@ -3,11 +3,15 @@
 import { ACTIONS } from "../../content/actions.ts";
 import { CREW } from "../../content/crew.ts";
 import { DEPARTMENTS } from "../../content/departments.ts";
+import { FACTIONS, RANKS, type RankId } from "../../content/factions.ts";
 import { SKILLS, VAULTS } from "../../content/ops.ts";
 import { numeral, ROOMS } from "../../content/rooms.ts";
+import { STORIES } from "../../content/stories.ts";
 import { UNLOCKS } from "../../content/unlocks.ts";
 import type { GameEvent } from "../../sim/events.ts";
 import { type GameMap, nodeOf } from "../../sim/map.ts";
+
+const rankName = (rank: RankId) => RANKS.find((r) => r.id === rank)?.name ?? rank;
 
 /** The short line an event is announced with, or null for the many that pass without one. */
 export function noticeFor(event: GameEvent, map: GameMap): string | null {
@@ -34,6 +38,28 @@ export function noticeFor(event: GameEvent, map: GameMap): string | null {
       return `${VAULTS[event.vault].name} cleared`;
     case "skill-up":
       return `${SKILLS[event.skill]} level ${event.level}`;
+    case "rank-changed":
+      return `${FACTIONS[event.faction].name}: ${rankName(event.rank)}`;
+    case "contract-done":
+      return `Contract done for ${FACTIONS[event.faction].name}`;
+    case "war-started":
+      return `War with ${FACTIONS[event.faction].name}`;
+    case "peace":
+      return `Peace with ${FACTIONS[event.faction].name}`;
+    case "conquered":
+      return `${FACTIONS[event.faction].name} is gone`;
+    case "protectorate":
+      return `${FACTIONS[event.faction].name} is your protectorate`;
+    case "story-arrived":
+      return `In the inbox: ${STORIES[event.story].title}`;
+    case "raid-started":
+      return `Raid on ${nodeOf(map, event.node).name}`;
+    case "raid-repelled":
+      return event.alone
+        ? `A tripwire turned a raid away from ${nodeOf(map, event.node).name}`
+        : `Raid on ${nodeOf(map, event.node).name} repelled`;
+    case "dealt":
+    case "story-done":
     case "botnet-changed":
     case "botnet-launched":
     case "botnet-recalled":

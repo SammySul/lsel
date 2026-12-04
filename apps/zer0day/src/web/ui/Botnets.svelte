@@ -24,6 +24,7 @@ import {
 } from "../../content/ops.ts";
 import { botSlots, botStats, skillLevel } from "../../sim/botnets.ts";
 import { LEVELS } from "../../sim/levels.ts";
+import { mapOf, nodeOf } from "../../sim/map.ts";
 import type { Game } from "../game.svelte.ts";
 import { opStatus } from "../scene/ops.ts";
 import { seconds } from "./format.ts";
@@ -88,6 +89,12 @@ const defenseLine = (id: DefenseId) => {
         <button type="button" onclick={recall}>Call it home <kbd>x</kbd></button>
       {/if}
     </div>
+    {#if snapshot.raid !== null}
+      <p class="note">
+        Raid on {nodeOf(mapOf(snapshot.seed), snapshot.raid.node).name}: the cell gives half until a
+        botnet repels it.
+      </p>
+    {/if}
 
     <Targets {game} botnet={INDEX} />
 

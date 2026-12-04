@@ -199,6 +199,24 @@ export function cueFor(event: GameEvent): SoundName | null {
     case "botnet-home":
       // the end of its op has just sounded
       return null;
+    case "dealt":
+    case "story-done":
+      return "assign";
+    case "contract-done":
+      return "sold";
+    case "rank-changed":
+    case "protectorate":
+      return "levelUp";
+    case "story-arrived":
+      return "ready";
+    case "war-started":
+    case "raid-started":
+      return "lost";
+    case "peace":
+    case "raid-repelled":
+      return "beaten";
+    case "conquered":
+      return "cleared";
     default: {
       const _exhaustive: never = event;
       return null;

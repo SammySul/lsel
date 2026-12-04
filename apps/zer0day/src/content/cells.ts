@@ -46,6 +46,8 @@ export type CellAddon = {
   readonly own: number;
   /** Added to the output of each cell of yours a link away. */
   readonly neighbors: number;
+  /** The share of raids on this cell it turns away alone. */
+  readonly guard: number;
 };
 
 const addons = {
@@ -55,6 +57,7 @@ const addons = {
     kit: "stash-kit",
     own: 0.5,
     neighbors: 0,
+    guard: 0,
   },
   relay: {
     name: "Relay",
@@ -62,6 +65,15 @@ const addons = {
     kit: "relay-kit",
     own: 0,
     neighbors: 0.25,
+    guard: 0,
+  },
+  tripwire: {
+    name: "Tripwire",
+    gives: "Turns half the raids on the cell away alone",
+    kit: "tripwire-kit",
+    own: 0,
+    neighbors: 0,
+    guard: 0.5,
   },
 } as const satisfies Record<string, CellAddon>;
 

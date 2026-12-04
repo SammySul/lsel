@@ -31,6 +31,18 @@ export const FRESH: GameState = {
   ops: {},
   vaults: [],
   patchAt: 0.4,
+  standing: {},
+  wars: [],
+  contracts: [],
+  bounty: null,
+  day: 0,
+  gifts: {},
+  charters: {},
+  inbox: [],
+  seen: [],
+  storyMs: 7_200_000,
+  raid: null,
+  raidMs: 1_200_000,
 };
 
 /** Ticks `n` times and returns everything that happened. */

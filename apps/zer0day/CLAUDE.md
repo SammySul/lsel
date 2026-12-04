@@ -27,6 +27,12 @@ traps.
 - **Enter belongs to a focused button** (the kit's rule), disabled or not: a
   browser test that clicked one clicks a heading before pressing Enter for a
   list's action. `selectOption` does not move the focus.
+- **Faction offers roll their own dice** (`dice` in `src/sim/factions.ts`),
+  not `state.rng`: drawing them from the game's generator moved every fight
+  test's rolls as soon as a test traced a faction's node.
+- **Events and raids happen only in live ticks** (`tick(state, true)`, which
+  only the page's own clock passes): a sim test of either passes `true`, and
+  catch-up never does.
 - A change to `GameState` needs `SAVE_VERSION` + 1 and a step in
   `MIGRATIONS` (`src/save/document.ts`): players' saves and the sync service's
   rows are all at the old version.

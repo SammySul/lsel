@@ -6,11 +6,12 @@ import { version } from "../../package.json";
 import { ACTIONS } from "../content/actions.ts";
 import { CREW } from "../content/crew.ts";
 import { DEPARTMENT_IDS, DEPARTMENTS } from "../content/departments.ts";
+import { FACTION_IDS } from "../content/factions.ts";
 import { ITEM_IDS, ITEMS } from "../content/items.ts";
 import { LOCKER_SIZES } from "../content/rooms.ts";
 import { type SaveDocument, toDocument } from "../save/document.ts";
 import { HOME, mapOf } from "../sim/map.ts";
-import { departmentOpen, space } from "../sim/rules.ts";
+import { departmentOpen, met, space } from "../sim/rules.ts";
 import { newGame } from "../sim/state.ts";
 import { startGame } from "./game.svelte.ts";
 import { createSound } from "./sound/sound.svelte.ts";
@@ -19,8 +20,10 @@ import { createSync, type SyncStatus } from "./sync.svelte.ts";
 import Away from "./ui/Away.svelte";
 import Botnets from "./ui/Botnets.svelte";
 import Department from "./ui/Department.svelte";
+import Factions from "./ui/Factions.svelte";
 import { span } from "./ui/format.ts";
 import Guide from "./ui/Guide.svelte";
+import Inbox from "./ui/Inbox.svelte";
 import MapView from "./ui/MapView.svelte";
 import { createNotices } from "./ui/notices.svelte.ts";
 import Rail from "./ui/Rail.svelte";
@@ -113,12 +116,17 @@ onDestroy(() => {
 const open = $derived(DEPARTMENT_IDS.filter((id) => departmentOpen(game.snapshot, id)));
 /** The Uplink gives the first botnet, and with it the view. */
 const botnets = $derived(game.snapshot.botnets.length > 0);
+/** Factions once one is met; the inbox once anything has arrived. */
+const factions = $derived(FACTION_IDS.some((faction) => met(game.snapshot, faction)));
+const inbox = $derived(game.snapshot.seen.length > 0);
+const others = $derived<View[]>([
+  "map",
+  ...(botnets ? (["botnets"] as const) : []),
+  ...(factions ? (["factions"] as const) : []),
+  ...(inbox ? (["inbox"] as const) : []),
+]);
 const view: View = $derived(
-  route.path === "/map"
-    ? "map"
-    : route.path === "/botnets" && botnets
-      ? "botnets"
-      : (DEPARTMENT_IDS.find((id) => route.path === `/${id}`) ?? "scavenging"),
+  [...others, ...DEPARTMENT_IDS].find((id) => route.path === `/${id}`) ?? "scavenging",
 );
 let node = $state(HOME);
 let guideOpen = $state(false);
@@ -144,6 +152,8 @@ keys(() => [
   })),
   { key: "m", label: "Map", run: () => select("map") },
   ...(botnets ? [{ key: "n", label: "Botnets", run: () => select("botnets") }] : []),
+  ...(factions ? [{ key: "f", label: "Factions", run: () => select("factions") }] : []),
+  ...(inbox ? [{ key: "i", label: "Inbox", run: () => select("inbox") }] : []),
   { key: "o", label: "Saves and sync", run: () => (savesOpen = !savesOpen) },
   { key: "s", label: "Sound on or off", run: sound.toggle },
   { key: "h", label: "How it works, and volume", run: () => (guideOpen = !guideOpen) },
@@ -189,7 +199,7 @@ keys(() => [
   </ul>
 
   <div class="game">
-    <Rail {game} {open} {botnets} {view} {select} />
+    <Rail {game} {open} {others} {view} {select} />
 
     <div class="middle">
       {#if readOnly}
@@ -243,6 +253,10 @@ keys(() => [
         <MapView {game} bind:selected={node} />
       {:else if view === "botnets"}
         <Botnets {game} />
+      {:else if view === "factions"}
+        <Factions {game} />
+      {:else if view === "inbox"}
+        <Inbox {game} />
       {:else}
         {#key view}
           <Department {game} department={view} />
@@ -252,7 +266,7 @@ keys(() => [
 
     <Scene
       {game}
-      view={view === "map" || view === "botnets" ? view : "floor"}
+      view={view === "botnets" ? view : view === "map" || view === "factions" ? "map" : "floor"}
       selected={node}
     />
 

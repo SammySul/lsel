@@ -20,6 +20,7 @@ import {
 } from "../content/ops.ts";
 import { type BotStats, botnetCount, botStats, skillLevel, vaultAt, wavesOf } from "./botnets.ts";
 import type { GameEvent } from "./events.ts";
+import { capstone, countBounty, endConquered } from "./factions.ts";
 import { LEVELS } from "./levels.ts";
 import { mapOf, nodeOf } from "./map.ts";
 import { pick, random } from "./roll.ts";
@@ -61,12 +62,14 @@ function strike(
 
 /** The group an op meets next: its next wave, or for a sweep one of the tier's at random. */
 function spawn(state: GameState, op: Op): Foe[] {
-  const waves = wavesOf(state.seed, op);
+  const waves = wavesOf(state, op);
   const sweeps = SWEEPS[nodeOf(mapOf(state.seed), op.node).tier] ?? [];
   const group = waves === null ? sweeps[Math.floor(random(state) * sweeps.length)] : waves[op.wave];
+  // the Archivists' decoder takes a quarter off every hostile
+  const decoded = capstone(state, "archivists") ? 0.75 : 1;
   return (group ?? []).map((kind) => ({
     kind,
-    uptime: HOSTILES[kind].uptime,
+    uptime: Math.round(HOSTILES[kind].uptime * decoded),
     firewall: HOSTILES[kind].firewall,
     cooldownMs: HOSTILES[kind].attack.everyMs,
   }));
@@ -85,17 +88,23 @@ function won(state: GameState, index: number, op: Op, events: GameEvent[]): void
     const { item, amount } = pick(state, HOSTILES[foe.kind].loot);
     store(state, item, amount);
     xp += HOSTILES[foe.kind].xp;
+    countBounty(state, foe.kind, op.node, events);
   }
   gainSkill(state, "command", xp, events);
   op.wave++;
   op.foes = [];
   op.waitMs = REST_MS;
   events.push({ kind: "group-beaten", botnet: index, node: op.node });
-  const waves = wavesOf(state.seed, op);
+  const waves = wavesOf(state, op);
   if (waves === null || op.wave < waves.length) return;
   if (op.kind === "garrison" && cellAt(state, op.node) === undefined) {
     state.cells.push({ node: op.node, spec: null, addons: [], stored: 0 });
     events.push({ kind: "node-claimed", node: op.node });
+    endConquered(state, events);
+  }
+  if (op.kind === "raid" && state.raid?.node === op.node) {
+    state.raid = null;
+    events.push({ kind: "raid-repelled", node: op.node, alone: false });
   }
   const vault = op.kind === "vault" ? vaultAt(state.seed, op.node) : undefined;
   if (vault !== undefined && !state.vaults.includes(vault)) {
@@ -132,7 +141,9 @@ function fight(state: GameState, botnet: Botnet, index: number, op: Op, events: 
       if (dealt > 0) gainSkill(state, attack.type, dealt * XP_PER_DAMAGE, events);
     }
   }
-  const scale = Math.max(1 - DEFENSE_PER_LEVEL * (skillLevel(state, "defense") - 1), 0.5);
+  const shielded = capstone(state, "bureau") ? 0.75 : 1;
+  const scale =
+    Math.max(1 - DEFENSE_PER_LEVEL * (skillLevel(state, "defense") - 1), 0.5) * shielded;
   for (const foe of op.foes) {
     if (foe.uptime <= 0) continue;
     const hostile = HOSTILES[foe.kind];
@@ -186,6 +197,8 @@ export function advanceBotnets(state: GameState, events: GameEvent[]): void {
     op.phase = "fight";
     op.waitMs = 0;
     op.foes = spawn(state, op);
+    // a raid repelled by another botnet leaves nothing to fight
+    if (op.foes.length === 0) comeHome(op);
   });
 }
 

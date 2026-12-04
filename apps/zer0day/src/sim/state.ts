@@ -2,20 +2,24 @@
 
 import type { ActionId } from "../content/actions.ts";
 import type { CellAddonId, SpecId } from "../content/cells.ts";
+import type { ContractType } from "../content/contracts.ts";
 import { type CrewId, STARTING_CREW } from "../content/crew.ts";
 import type { CropId } from "../content/crops.ts";
 import type { DepartmentId } from "../content/departments.ts";
+import type { FactionId } from "../content/factions.ts";
 import type { ItemId } from "../content/items.ts";
 import {
   type DefenseId,
   type HostileId,
   PATCH_DEFAULT,
   type PayloadId,
+  RAID_EVERY_MS,
   type RigId,
   type SkillId,
   type VaultId,
 } from "../content/ops.ts";
 import { type RoomId, STARTING_ROOMS } from "../content/rooms.ts";
+import { STORY_EVERY_MS, type StoryId } from "../content/stories.ts";
 import type { UnlockId } from "../content/unlocks.ts";
 import { HOME, type NodeId } from "./map.ts";
 
@@ -54,7 +58,7 @@ export type Bot = {
 /** One hostile of the group being fought. */
 export type Foe = { kind: HostileId; uptime: number; firewall: number; cooldownMs: number };
 
-export type OpKind = "sweep" | "garrison" | "vault";
+export type OpKind = "sweep" | "garrison" | "vault" | "raid";
 
 /** What a botnet is out doing. */
 export type Op = {
@@ -74,6 +78,30 @@ export type Op = {
 
 /** Bots in formation order: the first online one is hit first. */
 export type Botnet = { bots: Bot[]; op: Op | null };
+
+/** A faction's offer: hand over goods, knock hostiles offline, or a charter toward absorbing it. */
+export type Contract =
+  | {
+      kind: ContractType | "charter";
+      faction: FactionId;
+      item: ItemId;
+      amount: number;
+      coin: number;
+    }
+  | {
+      kind: "bounty";
+      faction: FactionId;
+      hostile: HostileId;
+      node: NodeId;
+      amount: number;
+      coin: number;
+    };
+
+/** The bounty being worked: knocked offline so far, of its amount. */
+export type Bounty = Extract<Contract, { kind: "bounty" }> & { beaten: number };
+
+/** A raid on a cell of yours, from a node of `tier`, until a botnet repels it. */
+export type Raid = { node: NodeId; tier: number };
 
 export type GameState = {
   seed: number;
@@ -115,6 +143,28 @@ export type GameState = {
   vaults: VaultId[];
   /** A bot under this share of its uptime takes a patch. */
   patchAt: number;
+  /** -100 to 100 per faction. A missing key is zero. */
+  standing: Partial<Record<FactionId, number>>;
+  /** Factions at war with you, in the order the wars started. */
+  wars: FactionId[];
+  /** Every faction's open offers. */
+  contracts: Contract[];
+  bounty: Bounty | null;
+  /** The day of play the offers were last renewed on. */
+  day: number;
+  /** Gifts given each faction today. A missing key is zero. */
+  gifts: Partial<Record<FactionId, number>>;
+  /** Charters done for each faction; five makes it a protectorate. A missing key is zero. */
+  charters: Partial<Record<FactionId, number>>;
+  /** Events waiting to be read, oldest first. */
+  inbox: StoryId[];
+  /** Every event that has arrived, in the order it did. */
+  seen: StoryId[];
+  /** Ms of open play until the next event arrives. */
+  storyMs: number;
+  raid: Raid | null;
+  /** Ms of open play until a raid may start. */
+  raidMs: number;
 };
 
 // primitives first: a branded number is also an object type, and must stay a number
@@ -124,6 +174,38 @@ type DeepReadonly<T> = T extends string | number | boolean | null | undefined
 
 /** What the interface and the scene read; only `tick` and `apply` change a game. */
 export type Snapshot = DeepReadonly<GameState>;
+
+type Fresh = Pick<
+  GameState,
+  | "standing"
+  | "wars"
+  | "contracts"
+  | "bounty"
+  | "day"
+  | "gifts"
+  | "charters"
+  | "inbox"
+  | "seen"
+  | "storyMs"
+  | "raid"
+  | "raidMs"
+>;
+
+/** What a game has of factions, events and raids before any of it happens: new objects each call. */
+export const freshFactions = (): Fresh => ({
+  standing: {},
+  wars: [],
+  contracts: [],
+  bounty: null,
+  day: 0,
+  gifts: {},
+  charters: {},
+  inbox: [],
+  seen: [],
+  storyMs: STORY_EVERY_MS[0],
+  raid: null,
+  raidMs: RAID_EVERY_MS[0],
+});
 
 export function newGame(seed: number): GameState {
   return {
@@ -148,5 +230,6 @@ export function newGame(seed: number): GameState {
     ops: {},
     vaults: [],
     patchAt: PATCH_DEFAULT,
+    ...freshFactions(),
   };
 }

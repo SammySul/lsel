@@ -369,3 +369,18 @@ export const REST_MS = 3000;
 export const REBUILD_MS = 120_000;
 /** The share of its full firewall that comes back each second. */
 export const FIREWALL_REGEN = 0.02;
+
+/** The waves of a raid on a cell, by the tier of the node it comes from. */
+export const RAIDS: Readonly<Record<number, readonly Group[]>> = {
+  1: [
+    ["lookout", "tagger"],
+    ["tagger", "bruiser"],
+  ],
+  2: [
+    ["dealer", "jammer"],
+    ["jammer", "enforcer"],
+  ],
+};
+/** A raid may start this often in open play; a raided cell gives this share of its output. */
+export const RAID_EVERY_MS: readonly [number, number] = [20 * 60_000, 40 * 60_000];
+export const RAIDED_OUTPUT = 0.5;

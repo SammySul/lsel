@@ -19,7 +19,7 @@ describe("a save", () => {
     const text = exportString(toDocument(state, 1_800_000_000_000));
     expect([text.startsWith("zer0day:"), importString(text)]).toEqual([
       true,
-      { ok: true, doc: { game: "zer0day", version: 2, savedAt: 1_800_000_000_000, state } },
+      { ok: true, doc: { game: "zer0day", version: 3, savedAt: 1_800_000_000_000, state } },
     ]);
   });
 
@@ -32,6 +32,36 @@ describe("a save", () => {
     state.ops = { lure: 20.4, command: 10 };
     state.vaults = ["pawn-shop"];
     state.patchAt = 0.6;
+    state.standing = { commons: 31.5, conglomerate: -7.88 };
+    state.wars = ["bureau"];
+    state.contracts = [
+      { kind: "delivery", faction: "commons", item: "meal", amount: 12, coin: 168 },
+      {
+        kind: "bounty",
+        faction: "commons",
+        hostile: "dealer",
+        node: 2 as never,
+        amount: 6,
+        coin: 150,
+      },
+    ];
+    state.bounty = {
+      kind: "bounty",
+      faction: "commons",
+      hostile: "lookout",
+      node: 2 as never,
+      amount: 9,
+      coin: 225,
+      beaten: 4,
+    };
+    state.day = 3;
+    state.gifts = { commons: 2 };
+    state.charters = { commons: 1 };
+    state.inbox = ["toll", "outage"];
+    state.seen = ["toll", "outage", "asylum"];
+    state.storyMs = 1234.5;
+    state.raid = { node: 2 as never, tier: 1 };
+    state.raidMs = 99;
     const doc = toDocument(state, 5);
     expect(parseDocument(JSON.parse(JSON.stringify(doc)))).toEqual({ ok: true, doc });
   });
@@ -67,7 +97,7 @@ describe("a save", () => {
       importString("hello"),
       importString("zer0day:%%%"),
       broken((d) => {
-        d.version = 3;
+        d.version = 4;
       }),
       broken((d) => {
         delete d.savedAt;
@@ -100,15 +130,21 @@ describe("a save", () => {
       broken((d) => {
         (d.state as { patchAt: number }).patchAt = 0.5;
       }),
+      broken((d) => {
+        (d.state as { raid: unknown }).raid = { node: 2, tier: 1 };
+      }),
+      broken((d) => {
+        (d.state as { standing: Record<string, number> }).standing["commons"] = 120;
+      }),
     ]).toEqual([
       { ok: false, reason: "not a zer0day save" },
       { ok: false, reason: "the text is damaged" },
-      { ok: false, reason: "version: Invalid type: Expected 2 but received 3" },
+      { ok: false, reason: "version: Invalid type: Expected 3 but received 4" },
       { ok: false, reason: "savedAt is missing" },
       {
         ok: false,
         reason:
-          'state.items.gold: Invalid type: Expected ("coin" | "e-waste" | "runoff" | "handsets" | "greens" | "chips" | "water" | "burner" | "parts" | "meal" | "data" | "implant" | "stash-kit" | "relay-kit" | "fiber" | "drives" | "board" | "ping-flood" | "syn-flood" | "fuzzer" | "stack-smash" | "spam-run" | "spear-phish" | "packet-filter" | "lockdown" | "proxy-chain" | "patch" | "brokers-ledger" | "toll-tag") but received "gold"',
+          'state.items.gold: Invalid type: Expected ("coin" | "e-waste" | "runoff" | "handsets" | "greens" | "chips" | "water" | "burner" | "parts" | "meal" | "data" | "implant" | "stash-kit" | "relay-kit" | "tripwire-kit" | "fiber" | "drives" | "board" | "ping-flood" | "syn-flood" | "fuzzer" | "stack-smash" | "spam-run" | "spear-phish" | "packet-filter" | "lockdown" | "proxy-chain" | "patch" | "brokers-ledger" | "toll-tag") but received "gold"',
       },
       { ok: false, reason: "state.items.e-waste: Invalid value: Expected >=0 but received -1" },
       { ok: false, reason: "state: a job belongs to someone not on the roster" },
@@ -124,18 +160,41 @@ describe("a save", () => {
         reason:
           "state.patchAt: Invalid type: Expected (0 | 0.2 | 0.4 | 0.6 | 0.8) but received 0.5",
       },
+      { ok: false, reason: "state: a raid is on a node that is not a cell of yours" },
+      {
+        ok: false,
+        reason: "state.standing.commons: Invalid value: Expected <=100 but received 120",
+      },
     ]);
   });
 
-  test("a version 1 save, from before botnets, is read as a game with none", () => {
-    const { botnets, ops, vaults, patchAt, ...old } = played();
+  test("a version 1 save, from before botnets and factions, is read as a game with none of either", () => {
+    const {
+      botnets,
+      ops,
+      vaults,
+      patchAt,
+      standing,
+      wars,
+      contracts,
+      bounty,
+      day,
+      gifts,
+      charters,
+      inbox,
+      seen,
+      storyMs,
+      raid,
+      raidMs,
+      ...old
+    } = played();
     const read = parseDocument({ game: "zer0day", version: 1, savedAt: 7, state: old });
     expect([botnets, ops, vaults, patchAt, read]).toEqual([
       [],
       {},
       [],
       0.4,
-      { ok: true, doc: { game: "zer0day", version: 2, savedAt: 7, state: played() } },
+      { ok: true, doc: { game: "zer0day", version: 3, savedAt: 7, state: played() } },
     ]);
   });
 });

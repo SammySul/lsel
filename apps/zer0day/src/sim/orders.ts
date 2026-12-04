@@ -11,7 +11,9 @@ import {
 } from "../content/ops.ts";
 import { botSlots, launchBlock, route } from "./botnets.ts";
 import { type GameEvent, NO_EVENTS } from "./events.ts";
+import { startWar } from "./factions.ts";
 import type { NodeId } from "./map.ts";
+import { isFaction, ownerOf } from "./rules.ts";
 import type { Botnet, GameState, OpKind } from "./state.ts";
 import { give, pay } from "./stock.ts";
 
@@ -107,7 +109,10 @@ function launch(state: GameState, index: number, kind: OpKind, node: NodeId): re
     for (const payload of bot.payloads) payload.cooldownMs = PAYLOADS[payload.id].everyMs;
   }
   botnet.op = { kind, node, phase: "out", hops, waitMs: hops * HOP_MS, wave: 0, foes: [] };
-  return [{ kind: "botnet-launched", botnet: index, node }];
+  const events: GameEvent[] = [{ kind: "botnet-launched", botnet: index, node }];
+  const owner = ownerOf(state, node);
+  if (kind === "garrison" && isFaction(owner)) startWar(state, owner, events);
+  return events;
 }
 
 /** Turns a botnet around: from a fight the whole way home, from the way out only as far as it got. */

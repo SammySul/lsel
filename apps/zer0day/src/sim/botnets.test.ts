@@ -134,7 +134,7 @@ describe("a botnet", () => {
 });
 
 describe("where a botnet can go", () => {
-  test("a node no faction holds can be swept, a gang's garrison hit, and a vault run where one is", () => {
+  test("a node no faction holds can be swept, a gang's or a faction's garrison hit, and a vault run where one is", () => {
     const state = net();
     expect([
       opsAt(state, HOME),
@@ -143,7 +143,14 @@ describe("where a botnet can go", () => {
       opsAt(state, BLOCK_4),
       opsAt(state, GRID_3),
       opsAt(state, 8 as NodeId),
-    ]).toEqual([[], ["sweep", "garrison", "vault"], ["sweep"], ["sweep", "vault"], [], []]);
+    ]).toEqual([
+      [],
+      ["sweep", "garrison", "vault"],
+      ["sweep"],
+      ["sweep", "vault"],
+      ["garrison"],
+      [],
+    ]);
     expect([vaultAt(7, BLOCK_1), vaultAt(7, BLOCK_4), vaultAt(7, BLOCK_2)]).toEqual([
       "pawn-shop",
       "tollbooth",

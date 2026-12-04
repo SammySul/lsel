@@ -20,6 +20,7 @@ const table = {
   implant: { name: "Implants", one: "Implant", tier: 1 },
   "stash-kit": { name: "Stash kits", one: "Stash kit", tier: 1 },
   "relay-kit": { name: "Relay kits", one: "Relay kit", tier: 1 },
+  "tripwire-kit": { name: "Tripwire kits", one: "Tripwire kit", tier: 1 },
   fiber: { name: "Fiber", tier: 2 },
   drives: { name: "Drives", one: "Drive", tier: 2 },
   board: { name: "Boards", one: "Board", tier: 1 },

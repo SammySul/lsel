@@ -529,6 +529,58 @@ requests (Build-out).
 - Each has two or three choices, and every choice states its effect up front.
 - Samples in appendix B.
 
+### 9.7 As built in step 6
+
+Built on 2026-12-04, with what was decided on the way. Every number is a first
+tuning.
+
+- **Meeting a faction:** tracing one of its nodes. From then on it has a
+  standing (0 at first), a box in the Factions view (`f`), and its market.
+- **Ranks and prices:** sales pay 80% at Wary, 110% at Trusted and 120% at
+  Allied; purchases cost 125%, 90% and 80%. Hostile closes the market.
+- **Gains:** a run through its market +0.5, a contract +3 (a hand-over or
+  scan), +4 (a build), +5 (a bounty) or +8 (a charter), and a gift of ten of
+  what it values (Commons meals, Conglomerate chips, Bureau parts, Archivists
+  data) +3, +2, +1, +1, then +0.5 in the same day. Every gain costs the rival a
+  quarter of it.
+- **Contracts:** three offers from each faction at Neutral or better, renewed
+  each day of play, or for 50 coin. Hand-overs pay coin per item. Once there is
+  an Uplink a quarter of offers are bounties: knock 5 to 15 of a hostile
+  offline on a traced node, 25 coin each. One bounty is worked at a time.
+  Offers roll their own dice from the seed, so what a faction offers never
+  changes a fight. Bounty tokens and their shops are not built.
+- **Crew:** two to hire from each faction at Trusted, for 400 (Commons) to
+  2,000 coin (Archivists); two more join only through events. The Bunks'
+  three still join for free.
+- **Capstones,** while Allied or a protectorate: Open hiring (one more job at
+  a time), Trade charter (every sale pays double), Black site access (botnets
+  take 25% less damage) and Bot decoder (every hostile comes up with a quarter
+  less uptime). The Bureau's mainframe and the Archivists' rogue-bot-only
+  decoder wait for those rigs and tiers.
+- **Charters:** at Allied a fourth offer, for 100 of what the faction values
+  (200 for the second, and so on) and 400 coin a step. The fifth makes it a
+  protectorate: standing fixed, 5 coin every 20 seconds, its nodes can no
+  longer be attacked.
+- **War:** sending a botnet at a faction's node (a garrison op, its tier's
+  waves until faction forces are built) costs 60 standing and starts a war:
+  its market and offers close, and its traced nodes raid yours. Peace costs
+  300 coin per tier of its nodes and leaves standing at −40 at best. Taking
+  every node it held ends it for good.
+- **Raids:** in open play only, a roll every 20 to 40 minutes. A cell next to
+  a traced gang, rogue bot or at-war node is hit from that node's tier, and
+  gives half its output until a botnet repels it (two waves, a raid op in the
+  Botnets view, listed first). Each tripwire on the cell turns half the raids
+  away alone; two turn away all. Tripwire kits are a Build-out job at level 9.
+- **Events:** 40 written, arriving every 2 to 4 hours of open play into an
+  inbox of five (`i`). Each arrives only when the factions it names have been
+  met and a crew member it offers has not joined; unseen ones come first. A
+  choice that costs what you don't have can't be taken. The inbox is a view
+  in the middle column like the others, not a dialog.
+- **Not built yet:** faction forces, bounty tokens, raid warnings from a
+  listening post, the eighth crew slot as such (Open hiring adds a job slot),
+  and scan and build requests that need Recon or Build-out work beyond a
+  hand-over.
+
 ---
 
 ## 10. Progression and pacing
@@ -606,7 +658,8 @@ becomes a drawer.
   `Enter` assigns whoever is free and fastest, `x` stops, `p` raises mastery
   from the pool, `b` plants an empty bed, `m` opens the map (`j`, `k` and `Enter` move
   and claim there), `n` opens Botnets (`Enter` sends the botnet to the selected
-  target, `x` calls it home), `0` is Fencing, `i` opens the inbox, `s` turns sound on or
+  target, `x` calls it home), `f` opens Factions, `0` is Fencing, `i` opens
+  the inbox, `s` turns sound on or
   off, `Esc` backs out, `?` opens help: how the game works, the keys and the
   volumes. Every key is shown next to its action.
 - Nothing is left to guess: each department and the map open with one line on
@@ -755,7 +808,8 @@ tools/       balance simulator.
 - One versioned document with a migration per version. The retheme started the
   format over at version 1 under the game's new name: saves of the station game
   are not read. Version 2 added botnets, which a version 1 save is read as
-  having none of.
+  having none of. Version 3 added factions, contracts, the inbox and raids,
+  read as none met and nothing waiting.
 - Autosave to the browser every 30 seconds, after every command, on milestones
   (a room, an unlock, a recruit, a node, a level) and when the page is put
   away. Never during catch-up.
@@ -819,7 +873,7 @@ three-month target is checked without three months of play.
 
 Each step ends with something playable. Steps 0 to 4 were built as the station
 game and rethemed in place. Step 5 was built on 2026-12-04 at tier 1 (section
-7.7).
+7.7), and step 6 the same day (section 9.7).
 
 | Step | Contents                                                                                                                        |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------- |

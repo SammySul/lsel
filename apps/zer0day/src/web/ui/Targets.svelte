@@ -1,6 +1,7 @@
 <!-- Where the botnet can go: every op a traced node offers, what it meets there, and the button that sends it. -->
 <script lang="ts">
 import { List } from "@sammysul/lsel";
+import { FACTIONS } from "../../content/factions.ts";
 import { DEFENSE_TYPES, HOSTILES, VAULTS } from "../../content/ops.ts";
 import {
   hostilesAt,
@@ -11,6 +12,7 @@ import {
   vaultAt,
 } from "../../sim/botnets.ts";
 import { mapOf, nodeOf } from "../../sim/map.ts";
+import { atWar, isFaction, ownerOf } from "../../sim/rules.ts";
 import type { Game } from "../game.svelte.ts";
 import { common, stacks } from "./format.ts";
 
@@ -21,7 +23,7 @@ let selected: string | undefined = $state();
 const snapshot = $derived(game.snapshot);
 const map = $derived(mapOf(snapshot.seed));
 
-/** Every op a traced node offers, nearest first. */
+/** Every op a traced node offers, a raid first, then nearest first. */
 const targets = $derived(
   snapshot.revealed
     .flatMap((node) =>
@@ -33,25 +35,35 @@ const targets = $derived(
         vault: kind === "vault" ? vaultAt(snapshot.seed, node) : undefined,
         hops: route(snapshot, node)?.length ?? 0,
         block: launchBlock(snapshot, botnet, kind, node),
-        meets: hostilesAt(snapshot.seed, kind, node),
+        meets: hostilesAt(snapshot, kind, node),
       })),
     )
-    .sort((a, b) => a.hops - b.hops),
+    // a raid first: it costs the cell half its output until it is repelled
+    .sort((a, b) => Number(b.kind === "raid") - Number(a.kind === "raid") || a.hops - b.hops),
 );
 type Target = (typeof targets)[number];
 
-const title = (target: Target) =>
-  target.kind === "sweep"
-    ? `Sweep ${target.name}`
-    : target.vault !== undefined
-      ? `${VAULTS[target.vault].name}, at ${target.name}`
-      : `${target.name}'s garrison`;
+function title(target: Target): string {
+  if (target.kind === "sweep") return `Sweep ${target.name}`;
+  if (target.kind === "raid") return `Repel the raid on ${target.name}`;
+  if (target.vault !== undefined) return `${VAULTS[target.vault].name}, at ${target.name}`;
+  return `${target.name}'s garrison`;
+}
 
 function how(target: Target): string {
   if (target.kind === "sweep") {
     return "Groups keep coming until you call it home or every bot is offline. Each one beaten pays loot and Command xp.";
   }
-  if (target.vault === undefined) return "Three waves. Beat the last and the node is yours.";
+  if (target.kind === "raid")
+    return "Two waves. Beat them and the cell gives its full output again.";
+  if (target.vault === undefined) {
+    const owner = ownerOf(snapshot, target.node);
+    const war =
+      isFaction(owner) && !atWar(snapshot, owner)
+        ? ` Going there means war with ${common(FACTIONS[owner].name)}.`
+        : "";
+    return `Three waves. Beat the last and the node is yours.${war}`;
+  }
   return snapshot.vaults.includes(target.vault)
     ? "Three waves, the last with a boss. Cleared: its reward is paid."
     : `Three waves, the last with a boss. The first clear pays ${stacks(VAULTS[target.vault].reward)}.`;

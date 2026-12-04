@@ -5,7 +5,14 @@ import { CELL_ADDONS, SPECS } from "../content/cells.ts";
 import { CREW, type CrewId } from "../content/crew.ts";
 import { BEDS_PER_LEVEL } from "../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../content/departments.ts";
-import type { FactionId, Owner } from "../content/factions.ts";
+import {
+  CHARTERS,
+  type FactionId,
+  type Owner,
+  PRICES,
+  RANKS,
+  type RankId,
+} from "../content/factions.ts";
 import type { ItemId, Stack } from "../content/items.ts";
 import { LOCKER_SIZES, type RoomId } from "../content/rooms.ts";
 import { type Effect, UNLOCKS, type UnlockId } from "../content/unlocks.ts";
@@ -36,8 +43,9 @@ function effects<K extends Effect["kind"]>(state: Snapshot, kind: K) {
 
 const sum = (bonuses: readonly { bonus: number }[]) => bonuses.reduce((t, e) => t + e.bonus, 0);
 
-/** One job at first, one more per Bunks level. */
-export const crewSlots = (state: Snapshot) => 1 + roomLevel(state, "bunks");
+/** One job at first, one more per Bunks level, and one with the Commons' capstone. */
+export const crewSlots = (state: Snapshot) =>
+  1 + roomLevel(state, "bunks") + (capstone(state, "commons") ? 1 : 0);
 
 /** The nodes that are yours: home, then each cell's, in the order they were taken. */
 export const ownedNodes = (state: Snapshot): NodeId[] => [
@@ -83,9 +91,58 @@ export function traceTarget(state: Snapshot): NodeId | undefined {
 export const claimable = (state: Snapshot, node: NodeId) =>
   state.revealed.includes(node) && ownerOf(state, node) === "none" && bordersYours(state, node);
 
-/** A faction's market is reachable once one of its nodes is on the map. */
+export const isFaction = (owner: Owner): owner is FactionId =>
+  owner !== "you" && owner !== "none" && owner !== "gangs" && owner !== "bots";
+
+export const standingOf = (state: Snapshot, faction: FactionId) => state.standing[faction] ?? 0;
+
+export function rankOf(state: Snapshot, faction: FactionId): RankId {
+  const standing = standingOf(state, faction);
+  return RANKS.reduce<RankId>((rank, next) => (standing >= next.from ? next.id : rank), "hostile");
+}
+
+/** Whether one of a faction's nodes has been traced: from then on it knows you. */
+export const met = (state: Snapshot, faction: FactionId) =>
+  state.revealed.some((node) => nodeOf(mapOf(state.seed), node).holder === faction);
+
+/** Whether every node a faction held is yours: it is gone. */
+export const conquered = (state: Snapshot, faction: FactionId) =>
+  mapOf(state.seed).nodes.every((node) => node.holder !== faction || isYours(state, node.id));
+
+export const atWar = (state: Snapshot, faction: FactionId) => state.wars.includes(faction);
+
+export const protectorate = (state: Snapshot, faction: FactionId) =>
+  (state.charters[faction] ?? 0) >= CHARTERS;
+
+/** Whether a faction's capstone works for you: it stands, is at peace, and is Allied or a protectorate. */
+export const capstone = (state: Snapshot, faction: FactionId) =>
+  !conquered(state, faction) &&
+  !atWar(state, faction) &&
+  (rankOf(state, faction) === "allied" || protectorate(state, faction));
+
+/** A faction's market is open once one of its nodes is on the map, unless it is gone, at war or Hostile. */
 export const marketOpen = (state: Snapshot, faction: FactionId) =>
-  state.revealed.some((node) => ownerOf(state, node) === faction);
+  met(state, faction) &&
+  !conquered(state, faction) &&
+  !atWar(state, faction) &&
+  rankOf(state, faction) !== "hostile";
+
+/** What an action takes: a purchase costs what the market's rank with you makes it. */
+export function inputsOf(state: Snapshot, action: Action): readonly Stack[] {
+  const { market, result, inputs } = action;
+  if (market === undefined || result.kind !== "items") return inputs;
+  const { buy } = PRICES[rankOf(state, market)];
+  return inputs.map((stack) =>
+    stack.item === "coin" ? { item: "coin", amount: Math.round(stack.amount * buy) } : stack,
+  );
+}
+
+/** What a sale pays, before its glut: the market's rank, and the Conglomerate's charter doubling it. */
+export function saleCoin(state: Snapshot, action: Action, coin: number): number {
+  if (action.market === undefined) return coin;
+  const doubled = capstone(state, "conglomerate") ? 2 : 1;
+  return coin * PRICES[rankOf(state, action.market)].sell * doubled;
+}
 
 /** How much a cell's output is multiplied: its own add-ons, and relays on the cells next to it. */
 export function outputBoost(state: Snapshot, node: NodeId): number {
@@ -172,7 +229,8 @@ export function missing(state: Snapshot, cost: readonly Stack[]): Stack[] {
     .filter((stack) => stack.amount > 0);
 }
 
-export const missingInputs = (state: Snapshot, action: Action) => missing(state, action.inputs);
+export const missingInputs = (state: Snapshot, action: Action) =>
+  missing(state, inputsOf(state, action));
 
 /** How much of each item fits in the lockers. */
 export const lockerSize = (state: Snapshot): number =>

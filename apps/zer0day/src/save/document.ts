@@ -6,6 +6,7 @@ import { CELL_ADDON_IDS, SPEC_IDS } from "../content/cells.ts";
 import { CREW_IDS } from "../content/crew.ts";
 import { CROP_IDS } from "../content/crops.ts";
 import { DEPARTMENT_IDS } from "../content/departments.ts";
+import { FACTION_IDS } from "../content/factions.ts";
 import { ITEM_IDS } from "../content/items.ts";
 import {
   DEFENSE_IDS,
@@ -18,13 +19,14 @@ import {
   VAULT_IDS,
 } from "../content/ops.ts";
 import { ROOM_IDS } from "../content/rooms.ts";
+import { STORY_IDS } from "../content/stories.ts";
 import { UNLOCK_IDS } from "../content/unlocks.ts";
 import { HOME, mapOf, type NodeId } from "../sim/map.ts";
-import type { GameState } from "../sim/state.ts";
+import { freshFactions, type GameState } from "../sim/state.ts";
 import { TICK_MS } from "../sim/tick.ts";
 
 /** The save format's version. A change to GameState bumps it and adds a step to MIGRATIONS. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Saves larger than this are refused, here and by the sync service. */
 export const MAX_SAVE_BYTES = 64 * 1024;
@@ -41,6 +43,23 @@ const node = v.pipe(
   v.maxValue(mapOf(0).nodes.length - 1),
   v.transform((n) => n as NodeId),
 );
+
+const handover = v.object({
+  kind: v.picklist(["delivery", "scan", "build", "charter"]),
+  faction: v.picklist(FACTION_IDS),
+  item: v.picklist(ITEM_IDS),
+  amount: whole,
+  coin: whole,
+});
+
+const bounty = v.object({
+  kind: v.literal("bounty"),
+  faction: v.picklist(FACTION_IDS),
+  hostile: v.picklist(HOSTILE_IDS),
+  node,
+  amount: whole,
+  coin: whole,
+});
 
 const State = v.pipe(
   v.object({
@@ -98,7 +117,7 @@ const State = v.pipe(
           ),
           op: v.nullable(
             v.object({
-              kind: v.picklist(["sweep", "garrison", "vault"]),
+              kind: v.picklist(["sweep", "garrison", "vault", "raid"]),
               node,
               phase: v.picklist(["out", "fight", "back"]),
               hops: whole,
@@ -121,6 +140,21 @@ const State = v.pipe(
     ops: v.record(v.picklist(SKILL_IDS), amount),
     vaults: v.array(v.picklist(VAULT_IDS)),
     patchAt: v.picklist(PATCH_LEVELS),
+    standing: v.record(
+      v.picklist(FACTION_IDS),
+      v.pipe(v.number(), v.minValue(-100), v.maxValue(100)),
+    ),
+    wars: v.array(v.picklist(FACTION_IDS)),
+    contracts: v.pipe(v.array(v.union([handover, bounty])), v.maxLength(20)),
+    bounty: v.nullable(v.object({ ...bounty.entries, beaten: whole })),
+    day: whole,
+    gifts: v.record(v.picklist(FACTION_IDS), whole),
+    charters: v.record(v.picklist(FACTION_IDS), whole),
+    inbox: v.pipe(v.array(v.picklist(STORY_IDS)), v.maxLength(5)),
+    seen: v.array(v.picklist(STORY_IDS)),
+    storyMs: v.pipe(v.number(), v.finite()),
+    raid: v.nullable(v.object({ node, tier: v.pipe(whole, v.minValue(1), v.maxValue(6)) })),
+    raidMs: v.pipe(v.number(), v.finite()),
   }),
   v.check(
     (state) => Object.keys(state.jobs).every((crew) => state.crew.some((c) => c === crew)),
@@ -138,6 +172,10 @@ const State = v.pipe(
   v.check(
     (state) => state.botnets.every(({ op }) => op === null || state.revealed.includes(op.node)),
     "a botnet is out at a node not on the map",
+  ),
+  v.check(
+    (state) => state.raid === null || state.cells.some(({ node }) => node === state.raid?.node),
+    "a raid is on a node that is not a cell of yours",
   ),
 );
 
@@ -170,6 +208,11 @@ const MIGRATIONS: Readonly<
       vaults: [],
       patchAt: PATCH_DEFAULT,
     },
+  }),
+  // factions, events and raids (step 6): none met, nothing in the inbox
+  2: (doc) => ({
+    ...doc,
+    state: { ...(typeof doc["state"] === "object" ? doc["state"] : {}), ...freshFactions() },
   }),
 };
 

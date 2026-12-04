@@ -161,6 +161,15 @@ export const PROJECTS = {
     xp: 240,
     result: one("relay-kit"),
   },
+  "tripwire-kit": {
+    name: "Tripwire kit",
+    department: "buildout",
+    level: 9,
+    durationMs: 6 * MINUTE,
+    inputs: of([10, "parts"], [10, "chips"], [2, "burner"]),
+    xp: 180,
+    result: one("tripwire-kit"),
+  },
   board: {
     name: "Board",
     department: "buildout",

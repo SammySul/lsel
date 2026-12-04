@@ -10,13 +10,17 @@ import {
 } from "../content/cells.ts";
 import type { CrewId } from "../content/crew.ts";
 import { CROPS, type CropId } from "../content/crops.ts";
+import type { FactionId } from "../content/factions.ts";
+import type { StoryId } from "../content/stories.ts";
 import { type GameEvent, NO_EVENTS } from "./events.ts";
+import { dropBounty, fulfill, gift, hire, makePeace, reroll } from "./factions.ts";
 import type { NodeId } from "./map.ts";
 import { isMasteryStep, MASTERY } from "./mastery.ts";
 import { type Order, order } from "./orders.ts";
-import { canAssign, claimable, masterable, poolCost } from "./rules.ts";
+import { canAssign, claimable, inputsOf, masterable, poolCost } from "./rules.ts";
 import type { GameState } from "./state.ts";
 import { fitBeds, give, pay } from "./stock.ts";
+import { choose } from "./stories.ts";
 
 export type Command =
   | { kind: "assign"; crew: CrewId; action: ActionId }
@@ -26,6 +30,14 @@ export type Command =
   | { kind: "claim"; node: NodeId }
   | { kind: "specialize"; node: NodeId; spec: SpecId }
   | { kind: "install"; node: NodeId; addon: CellAddonId }
+  /** Hands over what a contract asks, or takes on its bounty. */
+  | { kind: "fulfill"; contract: number }
+  | { kind: "drop-bounty" }
+  | { kind: "reroll"; faction: FactionId }
+  | { kind: "gift"; faction: FactionId }
+  | { kind: "hire"; crew: CrewId }
+  | { kind: "peace"; faction: FactionId }
+  | { kind: "choose"; story: StoryId; choice: number }
   | Order;
 
 /** Takes a crew member off their job: a started bar gives its inputs back, a once-made project keeps its progress. */
@@ -35,7 +47,7 @@ function release(state: GameState, crew: CrewId): boolean {
   const action = ACTIONS[job.action];
   if (job.phase === "working") {
     if (isOnce(action)) state.projects[job.action] = job.progressMs;
-    else for (const { item, amount } of action.inputs) give(state, item, amount);
+    else for (const { item, amount } of inputsOf(state, action)) give(state, item, amount);
   }
   delete state.jobs[crew];
   return true;
@@ -98,6 +110,13 @@ function plant(state: GameState, bed: number, crop: CropId): readonly GameEvent[
   return [{ kind: "planted", bed, crop }];
 }
 
+/** Runs a dealing with a faction or the inbox; one that took place says so, so the interface hears it. */
+function done(run: (events: GameEvent[]) => boolean): readonly GameEvent[] {
+  const events: GameEvent[] = [];
+  if (!run(events)) return NO_EVENTS;
+  return events.length > 0 ? events : [{ kind: "dealt" }];
+}
+
 /** Changes the game as the player asked. Returns what happened; a command that cannot apply changes nothing. */
 export function apply(state: GameState, command: Command): readonly GameEvent[] {
   switch (command.kind) {
@@ -117,6 +136,20 @@ export function apply(state: GameState, command: Command): readonly GameEvent[] 
       return install(state, command.node, command.addon);
     case "plant":
       return plant(state, command.bed, command.crop);
+    case "fulfill":
+      return done((events) => fulfill(state, command.contract, events));
+    case "drop-bounty":
+      return done(() => dropBounty(state));
+    case "reroll":
+      return done(() => reroll(state, command.faction));
+    case "gift":
+      return done((events) => gift(state, command.faction, events));
+    case "hire":
+      return done((events) => hire(state, command.crew, events));
+    case "peace":
+      return done((events) => makePeace(state, command.faction, events));
+    case "choose":
+      return done((events) => choose(state, command.story, command.choice, events));
     default:
       return order(state, command);
   }

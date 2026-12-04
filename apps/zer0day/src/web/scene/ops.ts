@@ -46,7 +46,7 @@ export function opStatus(state: Snapshot, index: number): string {
   const left = span(Math.ceil(op.waitMs / 1000) * 1000);
   if (op.phase === "out") return `out to ${name}, ${left}`;
   if (op.phase === "back") return `back from ${name}, ${left}`;
-  const waves = wavesOf(state.seed, op);
+  const waves = wavesOf(state, op);
   const vault = vaultAt(state.seed, op.node);
   const where =
     op.kind === "sweep"

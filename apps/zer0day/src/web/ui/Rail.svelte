@@ -1,28 +1,52 @@
-<!-- The rail: every open department with its level, then the map and the botnets. -->
+<!-- The rail: every open department with its level, then the map, the botnets, the factions and the inbox. -->
 <script lang="ts">
 import { DEPARTMENTS, type DepartmentId } from "../../content/departments.ts";
+import { FACTION_IDS } from "../../content/factions.ts";
 import { skillLevel } from "../../sim/botnets.ts";
-import { departmentLevel, ownedNodes, working } from "../../sim/rules.ts";
+import { departmentLevel, met as isMet, ownedNodes, working } from "../../sim/rules.ts";
 import type { Game } from "../game.svelte.ts";
 import type { View } from "./views.ts";
 
 let {
   game,
   open,
-  botnets,
+  others,
   view,
   select,
 }: {
   game: Game;
   open: readonly DepartmentId[];
-  /** Whether there is an Uplink, and so a botnet. */
-  botnets: boolean;
+  /** The views past the departments that are open: the map always, the rest once they have something. */
+  others: readonly View[];
   view: View;
   select: (to: View) => void;
 } = $props();
 
-const views: View[] = $derived([...open, "map", ...(botnets ? (["botnets"] as const) : [])]);
+const views: View[] = $derived([...open, ...others]);
 const out = $derived(game.snapshot.botnets.some((botnet) => botnet.op !== null));
+const met = $derived(FACTION_IDS.filter((faction) => isMet(game.snapshot, faction)).length);
+const waiting = $derived(game.snapshot.inbox.length);
+
+/** Each view past the departments: its key, its name, and what its number says. */
+const OTHERS: Partial<Record<View, { key: string; name: string; note: () => string }>> = {
+  map: { key: "m", name: "Map", note: () => `${ownedNodes(game.snapshot).length}` },
+  botnets: {
+    key: "n",
+    name: "Botnets",
+    note: () => `${skillLevel(game.snapshot, "command")}`,
+  },
+  factions: { key: "f", name: "Factions", note: () => `${met}` },
+  inbox: { key: "i", name: "Inbox", note: () => `${waiting}` },
+};
+
+const longNote = (v: View) =>
+  v === "map"
+    ? `${ownedNodes(game.snapshot).length} yours`
+    : v === "botnets"
+      ? `Command ${skillLevel(game.snapshot, "command")}${out ? " · out" : ""}`
+      : v === "factions"
+        ? `${met} met`
+        : `${waiting} waiting`;
 </script>
 
 <nav aria-label="Departments">
@@ -35,19 +59,18 @@ const out = $derived(game.snapshot.botnets.some((botnet) => botnet.op !== null))
       </span>
     </button>
   {/each}
-  <button type="button" aria-pressed={view === "map"} onclick={() => select("map")}>
-    <span><kbd>m</kbd> Map</span>
-    <span>{ownedNodes(game.snapshot).length}</span>
-  </button>
-  {#if botnets}
-    <button type="button" aria-pressed={view === "botnets"} onclick={() => select("botnets")}>
-      <span><kbd>n</kbd> Botnets</span>
-      <span>
-        {#if out}<span class="busy" aria-label="out">•</span>{/if}
-        {skillLevel(game.snapshot, "command")}
-      </span>
-    </button>
-  {/if}
+  {#each others as id (id)}
+    {@const other = OTHERS[id]}
+    {#if other !== undefined}
+      <button type="button" aria-pressed={view === id} onclick={() => select(id)}>
+        <span><kbd>{other.key}</kbd> {other.name}</span>
+        <span>
+          {#if (id === "botnets" && out) || (id === "inbox" && waiting > 0)}<span class="busy" aria-label={id === "inbox" ? "waiting" : "out"}>•</span>{/if}
+          {other.note()}
+        </span>
+      </button>
+    {/if}
+  {/each}
   <!-- a phone's one control in place of the buttons, so the panel keeps its height however many are open -->
   <select
     aria-label="Department"
@@ -61,12 +84,9 @@ const out = $derived(game.snapshot.botnets.some((botnet) => botnet.op !== null))
         {DEPARTMENTS[id].name} · Lv {departmentLevel(game.snapshot, id)}{working(game.snapshot, id) ? " · running" : ""}
       </option>
     {/each}
-    <option value="map" selected={view === "map"}>Map · {ownedNodes(game.snapshot).length} yours</option>
-    {#if botnets}
-      <option value="botnets" selected={view === "botnets"}>
-        Botnets · Command {skillLevel(game.snapshot, "command")}{out ? " · out" : ""}
-      </option>
-    {/if}
+    {#each others as id (id)}
+      <option value={id} selected={id === view}>{OTHERS[id]?.name} · {longNote(id)}</option>
+    {/each}
   </select>
 </nav>
 

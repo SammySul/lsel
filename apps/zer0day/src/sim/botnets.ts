@@ -6,6 +6,7 @@ import {
   type DefenseType,
   GARRISONS,
   type HostileId,
+  RAIDS,
   RIGS,
   type SkillId,
   SWEEPS,
@@ -15,7 +16,7 @@ import {
 } from "../content/ops.ts";
 import { LEVELS } from "./levels.ts";
 import { HOME, mapOf, type NodeId, nodeOf } from "./map.ts";
-import { ownerOf, roomLevel } from "./rules.ts";
+import { ownerOf, protectorate, roomLevel } from "./rules.ts";
 import type { OpKind, Snapshot } from "./state.ts";
 
 type Bot = Snapshot["botnets"][number]["bots"][number];
@@ -117,35 +118,43 @@ export function vaultAt(seed: number, node: NodeId): VaultId | undefined {
   return placedFor.vaults.get(node);
 }
 
-/** What a botnet can do on a node: sweep what no faction holds, hit a gang or rogue bot garrison, run a vault. */
+/** What a botnet can do on a node: sweep what no faction holds, take a node that isn't yours (a faction's means war), run a vault, repel a raid. */
 export function opsAt(state: Snapshot, node: NodeId): OpKind[] {
   if (node === HOME || !state.revealed.includes(node)) return [];
   const { tier } = nodeOf(mapOf(state.seed), node);
   const owner = ownerOf(state, node);
-  const hostile = owner === "gangs" || owner === "bots";
+  const faction = owner !== "gangs" && owner !== "bots" && owner !== "none" && owner !== "you";
   const kinds: OpKind[] = [];
-  if ((hostile || owner === "none" || owner === "you") && SWEEPS[tier] !== undefined) {
-    kinds.push("sweep");
+  if (state.raid?.node === node) kinds.push("raid");
+  if (!faction && SWEEPS[tier] !== undefined) kinds.push("sweep");
+  if (owner !== "you" && owner !== "none" && GARRISONS[tier] !== undefined) {
+    if (!faction || !protectorate(state, owner)) kinds.push("garrison");
   }
-  if (hostile && GARRISONS[tier] !== undefined) kinds.push("garrison");
   if (vaultAt(state.seed, node) !== undefined) kinds.push("vault");
   return kinds;
 }
 
-/** The fixed waves of an op, or null for a sweep, which has no end. */
+/** The fixed waves of an op, or null for a sweep, which has no end. A raid's are the raid on now's, or none. */
 export function wavesOf(
-  seed: number,
+  state: Pick<Snapshot, "seed" | "raid">,
   op: Pick<Op, "kind" | "node">,
 ): readonly (readonly HostileId[])[] | null {
+  const { seed } = state;
   if (op.kind === "sweep") return null;
+  if (op.kind === "raid") return state.raid?.node === op.node ? (RAIDS[state.raid.tier] ?? []) : [];
   if (op.kind === "garrison") return GARRISONS[nodeOf(mapOf(seed), op.node).tier] ?? [];
   const vault = vaultAt(seed, op.node);
   return vault === undefined ? [] : VAULTS[vault].waves;
 }
 
 /** Every kind of hostile an op on a node can meet, each once, in the order met. */
-export function hostilesAt(seed: number, kind: OpKind, node: NodeId): HostileId[] {
-  const groups = wavesOf(seed, { kind, node }) ?? SWEEPS[nodeOf(mapOf(seed), node).tier] ?? [];
+export function hostilesAt(
+  state: Pick<Snapshot, "seed" | "raid">,
+  kind: OpKind,
+  node: NodeId,
+): HostileId[] {
+  const groups =
+    wavesOf(state, { kind, node }) ?? SWEEPS[nodeOf(mapOf(state.seed), node).tier] ?? [];
   return [...new Set(groups.flat())];
 }
 

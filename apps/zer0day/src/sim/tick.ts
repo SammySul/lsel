@@ -5,27 +5,35 @@ import { SPECS, TRICKLE_TICKS } from "../content/cells.ts";
 import { BUNKS_RECRUITS, type CrewId } from "../content/crew.ts";
 import { CROPS } from "../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../content/departments.ts";
+import { FACTION_IDS, PROTECTORATE_COIN, RUN_STANDING } from "../content/factions.ts";
+import { RAIDED_OUTPUT } from "../content/ops.ts";
 import { type GameEvent, NO_EVENTS } from "./events.ts";
+import { fitContracts, gainStanding } from "./factions.ts";
 import { advanceBotnets, fitBotnets } from "./fight.ts";
 import { LEVELS } from "./levels.ts";
 import { isMasteryStep, MASTERY, POOL_SHARE } from "./mastery.ts";
+import { advanceRaids } from "./raids.ts";
 import { pick, random } from "./roll.ts";
 import {
   bonusChance,
   FED_TICKS,
   fullOutputs,
   growthSpeed,
+  inputsOf,
   masterable,
   noSpace,
   outputBoost,
   poolCap,
+  protectorate,
   replants,
+  saleCoin,
   space,
   speedOf,
   traceTarget,
 } from "./rules.ts";
 import type { GameState } from "./state.ts";
 import { fitBeds, give, pay, store } from "./stock.ts";
+import { advanceStories } from "./stories.ts";
 import { TICK_MS } from "./time.ts";
 
 export { TICK_MS } from "./time.ts";
@@ -78,7 +86,8 @@ function finish(state: GameState, crew: CrewId, id: ActionId, events: GameEvent[
       break;
     case "sale": {
       const glut = state.glut[id] ?? 0;
-      give(state, "coin", Math.round(result.coin * (1 - glut)) * (lucky ? 2 : 1));
+      const coin = saleCoin(state, action, result.coin);
+      give(state, "coin", Math.round(coin * (1 - glut)) * (lucky ? 2 : 1));
       state.glut[id] = Math.min(glut + GLUT_STEP, GLUT_MAX);
       break;
     }
@@ -110,6 +119,7 @@ function finish(state: GameState, crew: CrewId, id: ActionId, events: GameEvent[
       const _exhaustive: never = result;
     }
   }
+  if (action.market !== undefined) gainStanding(state, action.market, RUN_STANDING, events);
   if (masterable(id)) gainMastery(state, id, action, events);
   events.push({ kind: "action-done", crew, action: id });
   gainXp(state, action.department, action.xp, events);
@@ -135,16 +145,17 @@ function grow(state: GameState, events: GameEvent[]): void {
 function begin(state: GameState, action: Action): boolean {
   if (action.result.kind === "reveal" && traceTarget(state) === undefined) return false;
   if (fullOutputs(state, action).length > 0) return false;
-  return pay(state, action.inputs);
+  return pay(state, inputsOf(state, action));
 }
 
-/** Cells give their yields with nobody assigned, and pause while one of them has no space. */
+/** Cells give their yields with nobody assigned, and pause while one of them has no space; a raided one gives half. */
 function trickle(state: GameState): void {
   for (const cell of state.cells) {
     if (cell.spec === null || SPECS[cell.spec].yields.length === 0) continue;
     const yields = SPECS[cell.spec].yields.map((item) => ({ item, amount: 1 }));
     if (noSpace(state, yields).length > 0) continue;
-    cell.stored += outputBoost(state, cell.node) / TRICKLE_TICKS;
+    const raided = state.raid?.node === cell.node ? RAIDED_OUTPUT : 1;
+    cell.stored += (outputBoost(state, cell.node) * raided) / TRICKLE_TICKS;
     while (cell.stored >= 1) {
       cell.stored -= 1;
       for (const item of SPECS[cell.spec].yields) store(state, item, 1);
@@ -162,8 +173,15 @@ function recoverPrices(state: GameState): void {
   }
 }
 
-/** The only function that advances a game: one fixed step of TICK_MS. Returns what happened in it. */
-export function tick(state: GameState): readonly GameEvent[] {
+/** Each protectorate pays its tribute: PROTECTORATE_COIN every 20 seconds. */
+function tribute(state: GameState): void {
+  if (state.ticks % TRICKLE_TICKS !== 0) return;
+  const paying = FACTION_IDS.filter((faction) => protectorate(state, faction)).length;
+  if (paying > 0) give(state, "coin", paying * PROTECTORATE_COIN);
+}
+
+/** The only function that advances a game: one fixed step of TICK_MS. Returns what happened in it. `live` is open play: only then do events arrive and raids start. */
+export function tick(state: GameState, live = false): readonly GameEvent[] {
   const events: GameEvent[] = [];
   state.ticks++;
   // a copy of the roster: someone who joins in this tick starts with the next one
@@ -206,6 +224,10 @@ export function tick(state: GameState): readonly GameEvent[] {
   grow(state, events);
   trickle(state);
   advanceBotnets(state, events);
+  advanceRaids(state, events, live);
+  advanceStories(state, events, live);
+  fitContracts(state);
+  tribute(state);
   recoverPrices(state);
   return events.length > 0 ? events : NO_EVENTS;
 }

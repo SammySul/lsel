@@ -25,6 +25,16 @@ const MILESTONES: ReadonlySet<GameEvent["kind"]> = new Set([
   "vault-cleared",
   "skill-up",
   "botnet-home",
+  "rank-changed",
+  "contract-done",
+  "war-started",
+  "peace",
+  "conquered",
+  "protectorate",
+  "story-arrived",
+  "story-done",
+  "raid-started",
+  "raid-repelled",
 ]);
 
 /** Lets the browser draw and handle input. A message task, not a timer: timers are slowed in a hidden tab. */
@@ -100,7 +110,7 @@ export function startGame(opts: {
     }
     let milestone = false;
     for (let i = 0; i < ticks; i++) {
-      const events = tick(state);
+      const events = tick(state, true);
       if (due <= LIVE_TICKS) events.forEach(hear);
       milestone ||= events.some((e) => MILESTONES.has(e.kind));
     }
