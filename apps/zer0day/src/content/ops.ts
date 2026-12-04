@@ -282,3 +282,5 @@ export const RAIDS: Readonly<Record<number, readonly Group[]>> = {
 /** A raid may start this often in open play; a raided cell gives this share of its output. */
 export const RAID_EVERY_MS: readonly [number, number] = [20 * 60_000, 40 * 60_000];
 export const RAIDED_OUTPUT = 0.5;
+/** A Listening post hears a raid this long before its roll. */
+export const RAID_WARN_MS = 2 * 60_000;

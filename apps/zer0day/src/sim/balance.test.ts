@@ -6,9 +6,9 @@ import { HOME, type NodeId } from "./map.ts";
 import type { GameState, OpKind } from "./state.ts";
 import { tick } from "./tick.ts";
 
-// seed 7: Block 1 is the gangs', with the Pawn shop; Block 2 is unclaimed; Block 4 has the Tollbooth; Grid 2 has Substation 9 and Grid 5 the Arcade
+// seed 7: Block 1 is the gangs', with the Pawn shop; Block 2 is unclaimed; Block 4 has the Tollbooth; Grid 2 has Substation 9, Grid 3 is the Commons' and Grid 5 has the Arcade
 const [BLOCK_1, BLOCK_2, BLOCK_4] = [1, 2, 4] as [NodeId, NodeId, NodeId];
-const [GRID_2, GRID_5] = [6, 9] as [NodeId, NodeId];
+const [GRID_2, GRID_3, GRID_5] = [6, 7, 9] as [NodeId, NodeId, NodeId];
 const RUNS = 40;
 
 /** A payload, a defense, and a laptop's second payload. */
@@ -26,7 +26,7 @@ function fitted(
     {
       rng: rolls,
       botnets: [{ bots: [], op: null }],
-      revealed: [HOME, BLOCK_1, BLOCK_2, 3 as NodeId, BLOCK_4, GRID_2, GRID_5],
+      revealed: [HOME, BLOCK_1, BLOCK_2, 3 as NodeId, BLOCK_4, GRID_2, GRID_3, GRID_5],
       items: { [rig]: fits.length, burner: 2, patch: patches },
       // Command 10 for a second bot, 25 for a third
       ops: { command: fits.length > 2 ? 5311 : fits.length > 1 ? 816 : 0 },
@@ -161,5 +161,29 @@ describe("the second tier's fights", () => {
       ["brokers-ledger", "lockdown", "syn-flood"],
     ];
     expect(wins(laptops, 10, "vault", GRID_2, "laptop")).toBe(38);
+  });
+
+  test("the Commons' own forces hold Grid 3 harder than a gang: three boards take it 25 times in 40, two laptops 33, three always", () => {
+    const mixed: Fit[] = [
+      ["syn-flood", "toll-tag"],
+      ["brokers-ledger", "lockdown"],
+      ["stack-smash", "lockdown"],
+    ];
+    const laptops: Fit[] = [
+      ["syn-flood", "toll-tag", "stack-smash"],
+      ["brokers-ledger", "lockdown", "stack-smash"],
+    ];
+    expect([
+      wins(mixed.slice(0, 2), 10, "garrison", GRID_3),
+      wins(mixed, 10, "garrison", GRID_3),
+      wins(laptops, 10, "garrison", GRID_3, "laptop"),
+      wins(
+        [...laptops, ["syn-flood", "lockdown", "spear-phish"]],
+        10,
+        "garrison",
+        GRID_3,
+        "laptop",
+      ),
+    ]).toEqual([0, 25, 33, 40]);
   });
 });
