@@ -1,4 +1,4 @@
-// What the player can do (assign crew, plant, claim a node, set up a cell) as changes to the game state.
+// What the player can do (assign crew, plant, claim a node, set up a cell, order a botnet) as changes to the game state.
 
 import { ACTIONS, type ActionId, isOnce } from "../content/actions.ts";
 import {
@@ -13,6 +13,7 @@ import { CROPS, type CropId } from "../content/crops.ts";
 import { type GameEvent, NO_EVENTS } from "./events.ts";
 import type { NodeId } from "./map.ts";
 import { isMasteryStep, MASTERY } from "./mastery.ts";
+import { type Order, order } from "./orders.ts";
 import { canAssign, claimable, masterable, poolCost } from "./rules.ts";
 import type { GameState } from "./state.ts";
 import { fitBeds, give, pay } from "./stock.ts";
@@ -24,7 +25,8 @@ export type Command =
   | { kind: "plant"; bed: number; crop: CropId }
   | { kind: "claim"; node: NodeId }
   | { kind: "specialize"; node: NodeId; spec: SpecId }
-  | { kind: "install"; node: NodeId; addon: CellAddonId };
+  | { kind: "install"; node: NodeId; addon: CellAddonId }
+  | Order;
 
 /** Takes a crew member off their job: a started bar gives its inputs back, a once-made project keeps its progress. */
 function release(state: GameState, crew: CrewId): boolean {
@@ -115,9 +117,7 @@ export function apply(state: GameState, command: Command): readonly GameEvent[] 
       return install(state, command.node, command.addon);
     case "plant":
       return plant(state, command.bed, command.crop);
-    default: {
-      const _exhaustive: never = command;
-      return NO_EVENTS;
-    }
+    default:
+      return order(state, command);
   }
 }

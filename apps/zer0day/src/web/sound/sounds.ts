@@ -126,6 +126,10 @@ const table = {
   ready: { synth: chime(262, 131, 0.12, 0.16, 0.45, 0), vary: 0, fanfare: true },
   claimed: { synth: chime(175, 87, 0.16, 0.25, 0.6, 1), vary: 0, fanfare: true },
   joined: { synth: chime(220, 110, 0.12, 0.16, 0.45, 0), vary: 0, fanfare: true },
+  beaten: { synth: knock(110, 1), vary: 0.05, fanfare: false },
+  // two notes down, for an op lost
+  lost: { synth: chime(220, -55, 0.14, 0.2, 0.5, 1), vary: 0, fanfare: true },
+  cleared: { synth: chime(147, 73, 0.16, 0.25, 0.6, 1), vary: 0, fanfare: true },
 } as const satisfies Record<string, Sound>;
 
 export type SoundName = keyof typeof table;
@@ -177,6 +181,24 @@ export function cueFor(event: GameEvent): SoundName | null {
       return null;
     case "crew-joined":
       return "joined";
+    case "botnet-changed":
+    case "botnet-launched":
+      return "assign";
+    case "botnet-recalled":
+      return "stop";
+    case "group-beaten":
+      return "beaten";
+    case "bot-offline":
+      return "waiting";
+    case "op-lost":
+      return "lost";
+    case "vault-cleared":
+      return "cleared";
+    case "skill-up":
+      return "levelUp";
+    case "botnet-home":
+      // the end of its op has just sounded
+      return null;
     default: {
       const _exhaustive: never = event;
       return null;

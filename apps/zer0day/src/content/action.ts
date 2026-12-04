@@ -13,6 +13,8 @@ export type Action = {
   readonly level: number;
   /** Unlocks that must be owned before it is listed. */
   readonly requires?: readonly UnlockId[];
+  /** A room that must be built before it is listed. */
+  readonly room?: RoomId;
   /** The faction whose market it is run to: listed once one of that faction's nodes is on the map. */
   readonly market?: FactionId;
   readonly durationMs: number;

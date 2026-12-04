@@ -1,8 +1,8 @@
-// The jobs the crew repeats, department by department, and the one tool the workbench builds.
+// The jobs the crew repeats, department by department, and what the workbench builds.
 
 import { type Action, MINUTE, of, one } from "./action.ts";
 import type { FactionId } from "./factions.ts";
-import { ITEMS, type ItemId } from "./items.ts";
+import { ITEMS, type ItemId, type Stack } from "./items.ts";
 
 /** A run through a faction's market: sells `goods` for coin, or buys them. */
 function route(
@@ -22,6 +22,20 @@ function route(
     inputs: way === "sell" ? goods : of([coin, "coin"]),
     xp: 40,
     result: way === "sell" ? { kind: "sale", coin } : { kind: "items", outputs: goods },
+  };
+}
+
+/** A piece of botnet gear, built at the Workbench once there is an Uplink; two XP a second, as parts are. */
+function gear(item: ItemId, level: number, seconds: number, inputs: Stack[]): Action {
+  return {
+    name: ITEMS[item].name,
+    department: "hardware",
+    level,
+    room: "uplink",
+    durationMs: seconds * 1000,
+    inputs,
+    xp: seconds * 2,
+    result: one(item),
   };
 }
 
@@ -124,6 +138,16 @@ export const JOBS = {
     xp: 240,
     result: { kind: "unlock", unlock: "badge-cloner" },
   },
+  "ping-flood": gear("ping-flood", 4, 20, of([6, "parts"], [4, "chips"])),
+  fuzzer: gear("fuzzer", 5, 20, of([6, "parts"], [4, "chips"])),
+  patch: gear("patch", 5, 8, of([2, "parts"], [1, "water"])),
+  "spam-run": gear("spam-run", 6, 20, of([6, "parts"], [4, "chips"])),
+  "packet-filter": gear("packet-filter", 7, 25, of([8, "parts"], [6, "chips"])),
+  lockdown: gear("lockdown", 8, 25, of([8, "parts"], [6, "chips"])),
+  "proxy-chain": gear("proxy-chain", 9, 25, of([8, "parts"], [6, "chips"])),
+  "syn-flood": gear("syn-flood", 10, 30, of([10, "parts"], [6, "chips"], [1, "burner"])),
+  "stack-smash": gear("stack-smash", 11, 30, of([10, "parts"], [6, "chips"], [1, "burner"])),
+  "spear-phish": gear("spear-phish", 12, 30, of([10, "parts"], [6, "chips"], [1, "burner"])),
   "scan-block": {
     name: "Scan the block",
     department: "recon",

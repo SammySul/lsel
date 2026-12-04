@@ -1,0 +1,112 @@
+import { describe, expect, test } from "bun:test";
+import type { DefenseId, PayloadId } from "../content/ops.ts";
+import { apply } from "./commands.ts";
+import { squat } from "./fixture.ts";
+import { HOME, type NodeId } from "./map.ts";
+import type { GameState, OpKind } from "./state.ts";
+import { tick } from "./tick.ts";
+
+// seed 7: Block 1 is the gangs', with the Pawn shop; Block 2 is unclaimed; Block 4 has the Tollbooth
+const [BLOCK_1, BLOCK_2, BLOCK_4] = [1, 2, 4] as [NodeId, NodeId, NodeId];
+const RUNS = 40;
+
+type Fit = readonly [PayloadId, DefenseId | null];
+
+/** A botnet of boards fitted like this, at home, with patches and the Command level its size needs. */
+function fitted(rolls: number, fits: readonly Fit[], patches: number): GameState {
+  const state = squat(
+    { uplink: 1 },
+    {
+      rng: rolls,
+      botnets: [{ bots: [], op: null }],
+      revealed: [HOME, BLOCK_1, BLOCK_2, BLOCK_4],
+      items: { board: fits.length, burner: 1, patch: patches },
+      // Command 10 for a second bot
+      ops: { command: fits.length > 1 ? 816 : 0 },
+    },
+  );
+  fits.forEach(([payload, defense], bot) => {
+    state.items[payload] = (state.items[payload] ?? 0) + 1;
+    apply(state, { kind: "add-bot", botnet: 0, rig: "board" });
+    apply(state, { kind: "fit", botnet: 0, bot, item: payload });
+    if (defense === null) return;
+    state.items[defense] = (state.items[defense] ?? 0) + 1;
+    apply(state, { kind: "fit", botnet: 0, bot, item: defense });
+  });
+  return state;
+}
+
+/** One op played out, for up to 30 minutes: whether it was won, and the groups beaten. */
+function play(state: GameState, op: OpKind, node: NodeId) {
+  apply(state, { kind: "launch", botnet: 0, op, node });
+  let won = false;
+  let groups = 0;
+  for (let i = 0; i < 9000 && state.botnets[0]?.op !== null; i++) {
+    for (const event of tick(state)) {
+      if (event.kind === "group-beaten") groups++;
+      if (event.kind === "node-claimed" || event.kind === "vault-cleared") won = true;
+    }
+  }
+  return { won, groups };
+}
+
+/** How many of 40 games, each rolling differently, win the op. The counts are exact: a change to the numbers shows as its new count. */
+const wins = (fits: readonly Fit[], patches: number, op: OpKind, node: NodeId) =>
+  Array.from({ length: RUNS }, (_, run) =>
+    play(fitted(1000 + run * 7919, fits, patches), op, node),
+  ).filter((game) => game.won).length;
+
+describe("the first tier's fights", () => {
+  test("a lone board without a defense sweeps 1 to 12 groups before it is knocked offline", () => {
+    const games = Array.from({ length: RUNS }, (_, run) =>
+      play(fitted(1000 + run * 7919, [["spam-run", null]], 0), "sweep", BLOCK_2),
+    );
+    const groups = games.map((game) => game.groups);
+    expect([Math.min(...groups), Math.max(...groups)]).toEqual([1, 12]);
+  });
+
+  test("a garrison wants two boards: one takes Block 1 in under half its tries, two fitted for it in all", () => {
+    expect([
+      wins([["stack-smash", "proxy-chain"]], 5, "garrison", BLOCK_1),
+      wins(
+        [
+          ["spam-run", "lockdown"],
+          ["fuzzer", "proxy-chain"],
+        ],
+        5,
+        "garrison",
+        BLOCK_1,
+      ),
+    ]).toEqual([18, 40]);
+  });
+
+  test("the Pawn shop is closed to one board, and to two with the wrong payload four times in five", () => {
+    const lures: Fit[] = [
+      ["spam-run", "lockdown"],
+      ["spear-phish", "lockdown"],
+    ];
+    const floods: Fit[] = [
+      ["ping-flood", "lockdown"],
+      ["ping-flood", "lockdown"],
+    ];
+    expect([
+      wins([["spam-run", "lockdown"]], 5, "vault", BLOCK_1),
+      wins(lures, 5, "vault", BLOCK_1),
+      wins(floods, 5, "vault", BLOCK_1),
+    ]).toEqual([1, 40, 8]);
+  });
+
+  test("the Tollbooth is the harder vault: two boards fitted for it win about half their tries", () => {
+    expect(
+      wins(
+        [
+          ["fuzzer", "proxy-chain"],
+          ["stack-smash", "proxy-chain"],
+        ],
+        5,
+        "vault",
+        BLOCK_4,
+      ),
+    ).toBe(19);
+  });
+});

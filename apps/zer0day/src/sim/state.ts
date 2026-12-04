@@ -6,6 +6,15 @@ import { type CrewId, STARTING_CREW } from "../content/crew.ts";
 import type { CropId } from "../content/crops.ts";
 import type { DepartmentId } from "../content/departments.ts";
 import type { ItemId } from "../content/items.ts";
+import {
+  type DefenseId,
+  type HostileId,
+  PATCH_DEFAULT,
+  type PayloadId,
+  type RigId,
+  type SkillId,
+  type VaultId,
+} from "../content/ops.ts";
 import { type RoomId, STARTING_ROOMS } from "../content/rooms.ts";
 import type { UnlockId } from "../content/unlocks.ts";
 import { HOME, type NodeId } from "./map.ts";
@@ -29,6 +38,42 @@ export type Cell = {
   /** How far along the next trickle is, 0 to under 1. */
   stored: number;
 };
+
+/** A rig of yours out on the net, and what it is fitted with. */
+export type Bot = {
+  rig: RigId;
+  /** Each fitted payload, and the time until it fires again. */
+  payloads: { id: PayloadId; cooldownMs: number }[];
+  defenses: DefenseId[];
+  uptime: number;
+  firewall: number;
+  /** Ms until it can take another patch. */
+  patchMs: number;
+};
+
+/** One hostile of the group being fought. */
+export type Foe = { kind: HostileId; uptime: number; firewall: number; cooldownMs: number };
+
+export type OpKind = "sweep" | "garrison" | "vault";
+
+/** What a botnet is out doing. */
+export type Op = {
+  kind: OpKind;
+  node: NodeId;
+  /** `out` on the way there, `fight` on the node, `back` on the way home. */
+  phase: "out" | "fight" | "back";
+  /** The links between home and the node. */
+  hops: number;
+  /** Ms until it arrives, the next group shows, or it is home. */
+  waitMs: number;
+  /** Groups beaten so far. */
+  wave: number;
+  /** The group being fought, in the order it is hit; empty between groups. */
+  foes: Foe[];
+};
+
+/** Bots in formation order: the first online one is hit first. */
+export type Botnet = { bots: Bot[]; op: Op | null };
 
 export type GameState = {
   seed: number;
@@ -62,6 +107,14 @@ export type GameState = {
   cells: Cell[];
   /** How far each sale's price has fallen from selling it repeatedly, 0 to 0.3. A missing key is zero. */
   glut: Partial<Record<ActionId, number>>;
+  /** One per botnet the Uplink gives. */
+  botnets: Botnet[];
+  /** Ops XP per skill. A missing key is zero. */
+  ops: Partial<Record<SkillId, number>>;
+  /** The vaults cleared, in the order they were. */
+  vaults: VaultId[];
+  /** A bot under this share of its uptime takes a patch. */
+  patchAt: number;
 };
 
 // primitives first: a branded number is also an object type, and must stay a number
@@ -91,5 +144,9 @@ export function newGame(seed: number): GameState {
     revealed: [HOME],
     cells: [],
     glut: {},
+    botnets: [],
+    ops: {},
+    vaults: [],
+    patchAt: PATCH_DEFAULT,
   };
 }

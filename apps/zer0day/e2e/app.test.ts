@@ -15,6 +15,7 @@ import type { Page } from "playwright-core";
 import { toDocument } from "../src/save/document.ts";
 import { openSaves } from "../src/server/saves.ts";
 import { syncRoutes } from "../src/server/sync.ts";
+import type { NodeId } from "../src/sim/map.ts";
 import { newGame } from "../src/sim/state.ts";
 
 const TIMEOUT = 30_000;
@@ -101,6 +102,16 @@ function holdReady(coin: number): string {
   const state = newGame(7);
   state.items = { coin, chips: 15, water: 10 };
   state.xp = { buildout: 60 };
+  return JSON.stringify(toDocument(state, 0));
+}
+
+/** A saved game with an Uplink, an empty botnet at home, the block traced, and a board, a spam run and 3 burners in the lockers. */
+function botnetReady(): string {
+  const state = newGame(7);
+  state.rooms = { ...state.rooms, uplink: 1, "rack-room": 1 };
+  state.revealed = [0, 1, 2, 3, 4] as NodeId[];
+  state.items = { board: 1, "spam-run": 1, burner: 3 };
+  state.botnets = [{ bots: [], op: null }];
   return JSON.stringify(toDocument(state, 0));
 }
 
@@ -212,7 +223,7 @@ eachBrowser((browser) => {
         return { page, problems };
       };
       const { page, problems } = await opened(5);
-      const hold = page.locator("section li", {
+      const lockers = page.locator("section li", {
         has: page.locator(".line >> nth=0", { hasText: /^Lockers I(?!I)/ }),
       });
       const rest = [
@@ -223,15 +234,16 @@ eachBrowser((browser) => {
         "Relay kits 0",
         "Fiber 0",
         "Drives 0",
+        "Boards 0",
       ];
       expect(await texts(page, ".stock li")).toEqual(["Coin 5", "Chips 15", "Water 10", ...rest]);
       const first = await topBar(page);
-      expect(first.length).toBe(14);
+      expect(first.length).toBe(15);
 
-      await hold.getByRole("button", { name: /Assign/ }).click();
+      await lockers.getByRole("button", { name: /Assign/ }).click();
       await seconds(page, 10 * 60);
       await page.getByRole("progressbar").waitFor({ state: "detached" });
-      expect([await hold.count(), await texts(page, ".stock li", ".crew")]).toEqual([
+      expect([await lockers.count(), await texts(page, ".stock li", ".crew")]).toEqual([
         0,
         ["Coin 5", "Chips 0", "Water 0", ...rest, "Ana Petrov everything +3% › idle"],
       ]);
@@ -323,6 +335,8 @@ eachBrowser((browser) => {
         "Dev desk I 25:00 30 parts, 30 chips, 10 water Build-out level 10",
         "Faraday cage I 30:00 40 parts, 40 chips Build-out level 12",
         "Dead drop I 30:00 30 parts, 40 chips Build-out level 14",
+        "Uplink I 25:00 30 parts, 40 chips Build-out level 11",
+        "Rack room I 30:00 40 parts, 30 chips Build-out level 13",
         "Implant 10:00 10 parts, 20 chips → 1 implant Build-out level 8",
         "Stash kit 8:00 15 parts, 20 chips → 1 stash kit Build-out level 10",
         "Relay kit 8:00 20 parts, 10 chips → 1 relay kit Build-out level 12",
@@ -585,6 +599,93 @@ eachBrowser((browser) => {
         "The floor plan. Ana Petrov is out at the e-waste dump.",
         ["─", "Elevator I", " ·"],
       ]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "n opens Botnets once there is an Uplink: a board is added and fitted, Enter sends it to sweep, and x calls it home",
+    async () => {
+      const fresh = await browser().newPage();
+      const freshProblems = await open(fresh);
+      await fresh.keyboard.press("n");
+      expect([new URL(fresh.url()).hash, await texts(fresh, "nav button")]).toEqual([
+        "",
+        ["1 Scavenging 1", "5 Cleaning 1", "7 Build-out 1", "m Map 1"],
+      ]);
+
+      const page = await browser().newPage();
+      await page.addInitScript((save) => localStorage.setItem("zer0day.save", save), botnetReady());
+      const problems = await open(page);
+      const status = () => texts(page, "section > .line >> nth=0");
+      const label = () => page.locator(".scene").getAttribute("aria-label");
+      const target = () => texts(page, "li[aria-current=true]");
+      await page.keyboard.press("n");
+      expect([
+        new URL(page.url()).hash,
+        await texts(page, "section > header", ".stock li"),
+        await status(),
+        await target(),
+        await label(),
+      ]).toEqual([
+        "#/botnets",
+        ["Botnets Command 1", "Coin 0", "Burners 3", "Boards 1", "Patches 0"],
+        ["Botnet 1: home, no bots yet"],
+        [
+          "Sweep Block 1 1 hop Meets lookout (stealth), tagger (firewalls), bruiser (hardening) Groups keep coming until you call it home or every bot is offline. Each one beaten pays loot and Command xp. Add a board first Send the botnet Enter",
+        ],
+        "Botnet 1: home, no bots yet.",
+      ]);
+
+      await page.getByRole("button", { name: "Add a board (1)" }).click();
+      expect([await status(), (await target())[0]?.includes("Fit a payload first")]).toEqual([
+        ["Botnet 1: home, ready"],
+        true,
+      ]);
+      await page.getByLabel("Payload").selectOption("spam-run");
+      // Enter belongs to a focused button, so the focus leaves the one that was clicked
+      await page.getByRole("heading", { name: "Botnets" }).click();
+      expect([
+        await texts(page, ".bots li .line >> nth=0", ".stock li"),
+        await page.getByLabel("Payload").inputValue(),
+      ]).toEqual([
+        [
+          "Bot 1, board uptime 180 of 180, firewall 60 of 60",
+          "Coin 0",
+          "Burners 3",
+          "Boards 0",
+          "Patches 0",
+        ],
+        "spam-run",
+      ]);
+
+      // Enter sends it to the selected target, a hop away: a burner, and 5 seconds
+      await page.keyboard.press("Enter");
+      expect([await status(), await texts(page, ".stock li >> nth=1"), await label()]).toEqual([
+        ["Botnet 1: out to Block 1, 5.0 s Call it home x"],
+        ["Burners 2"],
+        "Botnet 1: out to Block 1, 5.0 s. Bot 1, a board: 100% uptime.",
+      ]);
+      await seconds(page, 5);
+      const drawn = (await scene(page)).map((line) => line.trimEnd());
+      expect([await status(), await label(), drawn[1]]).toEqual([
+        ["Botnet 1: sweeping Block 1, group 1 Call it home x"],
+        "Botnet 1: sweeping Block 1, group 1. Bot 1, a board: 100% uptime. Against lookout.",
+        "sweeping Block 1, group 1",
+      ]);
+      // the bot on the left, the hostile on the right, whatever the lane between them is carrying
+      expect(drawn[3]).toMatch(/^board {4}\(====\) \[######\] .* \[######\] {8}lookout$/);
+
+      // x turns it around; home again it says so
+      await page.keyboard.press("x");
+      expect(await status()).toEqual(["Botnet 1: back from Block 1, 5.0 s"]);
+      await page.clock.runFor(5200);
+      expect([await status(), await texts(page, ".notices p"), await problems()]).toEqual([
+        ["Botnet 1: home, ready"],
+        ["The botnet is home"],
+        [],
+      ]);
+      expect(await freshProblems()).toEqual([]);
     },
     TIMEOUT,
   );

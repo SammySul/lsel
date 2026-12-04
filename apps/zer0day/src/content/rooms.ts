@@ -21,6 +21,8 @@ const table = {
   "faraday-cage": { name: "Faraday cage", does: "Opens Lifting" },
   "dead-drop": { name: "Dead drop", does: "Opens Fencing; one more run at a time" },
   lockers: { name: "Lockers", does: "Space for more of each item" },
+  uplink: { name: "Uplink", does: "Opens Botnets" },
+  "rack-room": { name: "Rack room", does: "Opens the next class of rig to Build-out" },
 } as const satisfies Record<string, Room>;
 
 export type RoomId = keyof typeof table;

@@ -3,6 +3,7 @@
 import { ACTIONS } from "../../content/actions.ts";
 import { CREW } from "../../content/crew.ts";
 import { DEPARTMENTS } from "../../content/departments.ts";
+import { SKILLS, VAULTS } from "../../content/ops.ts";
 import { numeral, ROOMS } from "../../content/rooms.ts";
 import { UNLOCKS } from "../../content/unlocks.ts";
 import type { GameEvent } from "../../sim/events.ts";
@@ -25,6 +26,19 @@ export function noticeFor(event: GameEvent, map: GameMap): string | null {
       return `${nodeOf(map, event.node).name} traced`;
     case "node-claimed":
       return `${nodeOf(map, event.node).name} is yours`;
+    case "botnet-home":
+      return "The botnet is home";
+    case "op-lost":
+      return `Knocked offline at ${nodeOf(map, event.node).name}`;
+    case "vault-cleared":
+      return `${VAULTS[event.vault].name} cleared`;
+    case "skill-up":
+      return `${SKILLS[event.skill]} level ${event.level}`;
+    case "botnet-changed":
+    case "botnet-launched":
+    case "botnet-recalled":
+    case "group-beaten":
+    case "bot-offline":
     case "job-started":
     case "job-stopped":
     case "job-waiting":

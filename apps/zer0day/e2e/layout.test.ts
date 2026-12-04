@@ -14,6 +14,7 @@ import { ITEM_IDS } from "../src/content/items.ts";
 import { toDocument } from "../src/save/document.ts";
 import { openSaves } from "../src/server/saves.ts";
 import { syncRoutes } from "../src/server/sync.ts";
+import type { NodeId } from "../src/sim/map.ts";
 import { newGame } from "../src/sim/state.ts";
 
 const TIMEOUT = 30_000;
@@ -36,6 +37,8 @@ function lateGame(): string {
     "faraday-cage": 1,
     "dead-drop": 1,
     lockers: 5,
+    uplink: 1,
+    "rack-room": 1,
   };
   state.unlocks = ["badge-cloner"];
   state.crew = ["ana-petrov", "ines-duarte", "tomas-greer", "carla-voss"];
@@ -52,6 +55,29 @@ function lateGame(): string {
     dev: 9_000_000,
     fencing: 9_000_000,
   };
+  // a full botnet at home, every ops level at 99, and the block traced for its targets
+  state.revealed = [0, 1, 2, 3, 4] as NodeId[];
+  state.ops = {
+    flood: 9_000_000,
+    exploit: 9_000_000,
+    lure: 9_000_000,
+    defense: 9_000_000,
+    command: 9_000_000,
+  };
+  state.vaults = ["pawn-shop", "tollbooth"];
+  state.botnets = [
+    {
+      bots: Array.from({ length: 6 }, () => ({
+        rig: "board" as const,
+        payloads: [{ id: "brokers-ledger" as const, cooldownMs: 0 }],
+        defenses: ["toll-tag" as const],
+        uptime: 180,
+        firewall: 90,
+        patchMs: 0,
+      })),
+      op: null,
+    },
+  ];
   return JSON.stringify(toDocument(state, 0));
 }
 
@@ -153,6 +179,7 @@ eachBrowser((browser) => {
         "Dev · Lv 99",
         "Fencing · Lv 99",
         "Map · 1 yours",
+        "Botnets · Command 99",
       ]);
       expect(await frames(late)).toEqual(panel);
       await pick(late).selectOption("map");
@@ -161,7 +188,14 @@ eachBrowser((browser) => {
         await texts(late, "section > header"),
         await frames(late),
         await lselLayout(late),
-      ]).toEqual(["#/map", ["Map 1 of 36 traced"], panel, LSEL_LAYOUT]);
+      ]).toEqual(["#/map", ["Map 5 of 36 traced"], panel, LSEL_LAYOUT]);
+      await pick(late).selectOption("botnets");
+      expect([
+        new URL(late.url()).hash,
+        await texts(late, "section > header"),
+        await frames(late),
+        await lselLayout(late),
+      ]).toEqual(["#/botnets", ["Botnets Command 99"], panel, LSEL_LAYOUT]);
       expect([await earlyProblems(), await lateProblems()]).toEqual([[], []]);
     },
     TIMEOUT,
@@ -173,9 +207,10 @@ eachBrowser((browser) => {
       const page = await browser().newPage({ viewport: LAPTOP });
       const problems = await open(page, lateGame());
       const game = await frames(page);
-      const mapButton = page.locator("nav button", { hasText: "Map" });
+      // the rail's last button
+      const lastButton = page.locator("nav button", { hasText: "Botnets" });
       const inside = () =>
-        mapButton.evaluate((b) => {
+        lastButton.evaluate((b) => {
           const nav = b.closest("nav")?.getBoundingClientRect();
           return nav !== undefined && b.getBoundingClientRect().bottom <= nav.bottom;
         });
@@ -192,6 +227,12 @@ eachBrowser((browser) => {
       await page.keyboard.press("m");
       expect([await texts(page, ".stock li"), await frames(page), await lselLayout(page)]).toEqual([
         ["Coin 999,999", "Implants 24,000", "Stash kits 24,000", "Relay kits 24,000"],
+        game,
+        LSEL_LAYOUT,
+      ]);
+      await page.keyboard.press("n");
+      expect([await texts(page, ".stock li"), await frames(page), await lselLayout(page)]).toEqual([
+        ["Coin 999,999", "Burners 24,000", "Boards 24,000", "Patches 24,000"],
         game,
         LSEL_LAYOUT,
       ]);

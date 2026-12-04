@@ -1,0 +1,309 @@
+<!-- The botnet panel: its bots and what they carry, the ops levels, patches, and the list of targets. -->
+<script lang="ts">
+import { count, keys, percent } from "@sammysul/lsel";
+import { ITEMS } from "../../content/items.ts";
+import {
+  BOT_LEVELS,
+  DAMAGE_PER_LEVEL,
+  DEFENSE_IDS,
+  DEFENSE_PER_LEVEL,
+  DEFENSE_TYPES,
+  DEFENSES,
+  type DefenseId,
+  PATCH_EVERY_MS,
+  PATCH_LEVELS,
+  PATCH_SHARE,
+  PAYLOAD_IDS,
+  PAYLOAD_TYPES,
+  PAYLOADS,
+  type PayloadId,
+  RIG_IDS,
+  RIGS,
+  SKILL_IDS,
+  SKILLS,
+} from "../../content/ops.ts";
+import { botSlots, botStats, skillLevel } from "../../sim/botnets.ts";
+import { LEVELS } from "../../sim/levels.ts";
+import type { Game } from "../game.svelte.ts";
+import { opStatus } from "../scene/ops.ts";
+import { seconds } from "./format.ts";
+import Targets from "./Targets.svelte";
+
+let { game }: { game: Game } = $props();
+
+// one botnet until the Uplink reaches level III
+const INDEX = 0;
+
+const snapshot = $derived(game.snapshot);
+const botnet = $derived(snapshot.botnets[INDEX]);
+const home = $derived(botnet?.op === null);
+const slots = $derived(botSlots(snapshot));
+const rig = RIG_IDS[0];
+const rigs = $derived(rig === undefined ? 0 : (snapshot.items[rig] ?? 0));
+const nextBot = $derived(BOT_LEVELS.find((level) => level > skillLevel(snapshot, "command")));
+
+const recall = () => game.send({ kind: "recall", botnet: INDEX });
+
+keys(() => [{ key: "x", label: "Call the botnet home", run: recall }]);
+
+/** The pieces a slot can take now: what it carries, and what the lockers hold. */
+const choices = <T extends PayloadId | DefenseId>(ids: readonly T[], fitted: T | undefined) =>
+  ids.filter((id) => id === fitted || (snapshot.items[id] ?? 0) > 0);
+
+function refit(bot: number, fitted: PayloadId | DefenseId | undefined, value: string): void {
+  const item = [...PAYLOAD_IDS, ...DEFENSE_IDS].find((id) => id === value);
+  if (item !== undefined) game.send({ kind: "fit", botnet: INDEX, bot, item });
+  else if (fitted !== undefined) game.send({ kind: "unfit", botnet: INDEX, bot, item: fitted });
+}
+
+const payloadLine = (id: PayloadId) => {
+  const { type, min, max, everyMs } = PAYLOADS[id];
+  return `${ITEMS[id].one ?? ITEMS[id].name}: ${PAYLOAD_TYPES[type].toLowerCase()}, ${min} to ${max} every ${seconds(everyMs)}`;
+};
+
+const defenseLine = (id: DefenseId) => {
+  const { type, firewall, hardening, stealth } = DEFENSES[id];
+  const adds = [
+    ...(firewall > 0 ? [`firewall +${firewall}`] : []),
+    ...(hardening > 0 ? [`hardening +${hardening}`] : []),
+    ...(stealth > 0 ? [`stealth +${percent(stealth)}`] : []),
+  ];
+  return `${ITEMS[id].one ?? ITEMS[id].name}: ${DEFENSE_TYPES[type].toLowerCase()}, ${adds.join(", ")}`;
+};
+</script>
+
+<section class="lsel-appear">
+  <header>
+    <h2>Botnets</h2>
+    <span>Command {skillLevel(snapshot, "command")}</span>
+  </header>
+  <p class="dim">
+    Rigs of yours out on the net. Fit each bot with a payload and a defense, send the botnet to a
+    node, and it fights on its own, while you are away too. Each hop out burns a burner.
+  </p>
+  {#if botnet !== undefined}
+    <div class="line">
+      <span>Botnet {INDEX + 1}: {opStatus(snapshot, INDEX)}</span>
+      {#if botnet.op !== null && botnet.op.phase !== "back"}
+        <button type="button" onclick={recall}>Call it home <kbd>x</kbd></button>
+      {/if}
+    </div>
+
+    <Targets {game} botnet={INDEX} />
+
+    <h3>Bots</h3>
+    <ul class="bots" aria-label="Bots">
+      {#each botnet.bots as bot, i (i)}
+        {@const stats = botStats(bot)}
+        {@const payload = bot.payloads[0]?.id}
+        {@const defense = bot.defenses[0]}
+        <li>
+          <div class="line">
+            <span>Bot {i + 1}, {RIGS[bot.rig].name.toLowerCase()}</span>
+            <span class="dim">
+              {bot.uptime <= 0
+                ? "offline"
+                : `uptime ${Math.ceil(bot.uptime)} of ${stats.uptime}, firewall ${Math.round(bot.firewall)} of ${stats.firewall}`}
+            </span>
+          </div>
+          <div
+            class="bar"
+            role="progressbar"
+            aria-label="Bot {i + 1} uptime"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow={Math.round((bot.uptime / stats.uptime) * 100)}
+          >
+            <div style:width="{Math.min(bot.uptime / stats.uptime, 1) * 100}%"></div>
+          </div>
+          <div class="fits">
+            <label for="payload-{i}">Payload</label>
+            <select
+              id="payload-{i}"
+              disabled={!home}
+              onchange={(event) => refit(i, payload, event.currentTarget.value)}
+            >
+              <option value="" selected={payload === undefined}>None</option>
+              {#each choices(PAYLOAD_IDS, payload) as id (id)}
+                <option value={id} selected={id === payload}>{payloadLine(id)}</option>
+              {/each}
+            </select>
+            <label for="defense-{i}">Defense</label>
+            <select
+              id="defense-{i}"
+              disabled={!home}
+              onchange={(event) => refit(i, defense, event.currentTarget.value)}
+            >
+              <option value="" selected={defense === undefined}>None</option>
+              {#each choices(DEFENSE_IDS, defense) as id (id)}
+                <option value={id} selected={id === defense}>{defenseLine(id)}</option>
+              {/each}
+            </select>
+          </div>
+          <div class="line">
+            <span class="dim">
+              hardening {stats.hardening}, stealth {percent(stats.stealth)}{stats.lean === null
+                ? ""
+                : `, leans on ${DEFENSE_TYPES[stats.lean].toLowerCase()}`}
+            </span>
+            {#if i > 0}
+              <button
+                type="button"
+                onclick={() => game.send({ kind: "move-bot", botnet: INDEX, bot: i, by: -1 })}
+              >
+                Move up
+              </button>
+            {/if}
+          </div>
+        </li>
+      {/each}
+    </ul>
+    <div class="line">
+      <span class="note">
+        {#if botnet.bots.length >= slots}
+          {nextBot === undefined ? "" : `Command ${nextBot} adds a bot`}
+        {:else if rigs === 0}
+          Boards come from Build-out
+        {:else if !home}
+          Bots are added at home
+        {/if}
+      </span>
+      {#if rig !== undefined}
+        <button
+          type="button"
+          disabled={!home || rigs === 0 || botnet.bots.length >= slots}
+          onclick={() => game.send({ kind: "add-bot", botnet: INDEX, rig })}
+        >
+          Add a {RIGS[rig].name.toLowerCase()} ({rigs})
+        </button>
+      {/if}
+    </div>
+    <p class="dim">
+      The first bot online is hit first. A payload or defense is changed at home; what was fitted
+      goes back to the lockers.
+    </p>
+
+    <h3>Patches</h3>
+    <div class="patch">
+      <span id="patch-label">Patch a bot under</span>
+      <span class="choices" role="group" aria-labelledby="patch-label">
+        {#each PATCH_LEVELS as level (level)}
+          <button
+            type="button"
+            aria-pressed={snapshot.patchAt === level}
+            onclick={() => game.send({ kind: "set-patch", share: level })}
+          >
+            {level === 0 ? "Never" : percent(level)}
+          </button>
+        {/each}
+      </span>
+    </div>
+    <p class="dim">
+      A patch gives back {percent(PATCH_SHARE)} of a bot's uptime, and a bot takes one every
+      {PATCH_EVERY_MS / 1000} seconds at most. Hardware makes them; there are
+      {count(snapshot.items.patch ?? 0)}.
+    </p>
+  {/if}
+
+  <h3>Ops levels</h3>
+  <p class="dim">
+    Floods beat firewalls, exploits beat hardening, lures beat stealth. Each is weak against the
+    next: floods against stealth, exploits against firewalls, lures against hardening. Each level
+    of a payload type adds {percent(DAMAGE_PER_LEVEL)} to its damage, every two Defense levels take
+    {percent(DEFENSE_PER_LEVEL * 2)} off what your bots take, and Command adds bots.
+  </p>
+
+  <dl class="skills" aria-label="Ops levels">
+    {#each SKILL_IDS as skill (skill)}
+      {@const level = skillLevel(snapshot, skill)}
+      {@const next = LEVELS.toReachNext(level)}
+      <dt>{SKILLS[skill]} {level}</dt>
+      <dd class="dim">
+        xp {count(Math.floor(snapshot.ops[skill] ?? 0))}{next === null ? "" : ` / ${count(next)}`}
+      </dd>
+    {/each}
+  </dl>
+</section>
+
+<style>
+  section {
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  header,
+  .line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+  /* a long status wraps beside its button, never the button's own words */
+  .line button {
+    flex: none;
+    white-space: nowrap;
+  }
+  p,
+  h3 {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .bots li {
+    padding: var(--space-3);
+    border: var(--border);
+  }
+  .skills,
+  .fits {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    font-variant-numeric: tabular-nums;
+  }
+  .skills dd {
+    margin: 0;
+    text-align: right;
+  }
+  .fits select {
+    min-width: 0;
+    width: 100%;
+  }
+  .patch {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .dim {
+    color: var(--subtle);
+  }
+  .note {
+    color: var(--warning);
+  }
+  .bar {
+    height: var(--space-2);
+    background: var(--surface);
+  }
+  .bar div {
+    height: 100%;
+    background: var(--accent);
+  }
+</style>

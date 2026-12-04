@@ -4,7 +4,9 @@ import { ACTION_IDS, ACTIONS, type ActionId } from "../../content/actions.ts";
 import { CREW, type CrewId } from "../../content/crew.ts";
 import { CROPS } from "../../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../../content/departments.ts";
+import { RIG_IDS } from "../../content/ops.ts";
 import { numeral, ROOMS, type RoomId } from "../../content/rooms.ts";
+import { mapOf, nodeOf } from "../../sim/map.ts";
 import { speedOf } from "../../sim/rules.ts";
 import type { Snapshot } from "../../sim/state.ts";
 
@@ -41,6 +43,13 @@ export type Activity = {
     readonly progress: number;
     readonly active: boolean;
   }[];
+  /** Each botnet: where it is, and how many bots it has. */
+  readonly botnets: readonly {
+    readonly status: "home" | "out" | "fight" | "back";
+    readonly bots: number;
+  }[];
+  /** Rigs built: the bots, and the boards still in the lockers. */
+  readonly rigs: number;
 };
 
 /** The scene's activity for a game, `sinceTickMs` after its last tick. */
@@ -81,7 +90,14 @@ export function activityOf(state: Snapshot, sinceTickMs: number): Activity {
   const beds = state.beds.map((bed) =>
     bed === null ? null : Math.min(bed.progressMs / CROPS[bed.crop].growMs, 1),
   );
-  return { crew, trips, running, beds, building };
+  const botnets = state.botnets.map(({ bots, op }) => ({
+    status: op?.phase ?? ("home" as const),
+    bots: bots.length,
+  }));
+  const rigs =
+    botnets.reduce((sum, botnet) => sum + botnet.bots, 0) +
+    RIG_IDS.reduce((sum, rig) => sum + (state.items[rig] ?? 0), 0);
+  return { crew, trips, running, beds, building, botnets, rigs };
 }
 
 const RUNNING: Readonly<Partial<Record<RoomId, string>>> = {
@@ -101,6 +117,7 @@ const AWAY: Readonly<Partial<Record<DepartmentId, string>>> = {
 /** The scene in words, for anyone who cannot see it: nothing is shown only in the picture. */
 export function describeScene(state: Snapshot): string {
   const { trips, running, beds, building } = activityOf(state, 0);
+  const map = mapOf(state.seed);
   const lines = ["The floor plan."];
   for (const trip of trips) {
     const { name } = CREW[trip.crew];
@@ -121,6 +138,17 @@ export function describeScene(state: Snapshot): string {
   for (const { room, active } of building) {
     const level = numeral((state.rooms[room] ?? 0) + 1);
     lines.push(`${ROOMS[room].name} ${level} is ${active ? "being built" : "half built"}.`);
+  }
+  for (const { op } of state.botnets) {
+    if (op === null) continue;
+    const { name } = nodeOf(map, op.node);
+    lines.push(
+      op.phase === "out"
+        ? `A botnet is on its way to ${name}.`
+        : op.phase === "back"
+          ? `A botnet is on its way home from ${name}.`
+          : `A botnet is fighting at ${name}.`,
+    );
   }
   return lines.join(" ");
 }

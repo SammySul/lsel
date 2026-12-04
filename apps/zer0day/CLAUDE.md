@@ -16,6 +16,17 @@ traps.
 - The map is never saved, only the seed: changing `generateMap` moves the
   nodes of every saved game. Bump `SAVE_VERSION` with a migration that keeps
   the old map (or remaps owned and revealed nodes), never edit it in place.
+- Vaults are placed from the seed too (`vaultNodes` in `src/sim/botnets.ts`):
+  changing how it picks moves the vaults of every saved game.
+- **A bot at home is rebuilt every tick, and a botnet leaves only when whole**:
+  a sim test that lowers a bot's uptime before `launch` is refused, or finds
+  it healed. Hurt it after it has arrived.
+- **The floor plan is five rooms a row and needs 41 columns; a phone has 44**:
+  a sixth column, or a `TINY` name over seven letters, leaves the phone's
+  scene blank. The 44-column test in `scene.test.ts` is the phone.
+- **Enter belongs to a focused button** (the kit's rule), disabled or not: a
+  browser test that clicked one clicks a heading before pressing Enter for a
+  list's action. `selectOption` does not move the focus.
 - A change to `GameState` needs `SAVE_VERSION` + 1 and a step in
   `MIGRATIONS` (`src/save/document.ts`): players' saves and the sync service's
   rows are all at the old version.

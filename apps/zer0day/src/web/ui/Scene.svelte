@@ -1,4 +1,4 @@
-<!-- Draws the floor or the map as a screen of text that fills its box. -->
+<!-- Draws the floor, the map or a botnet as a screen of text that fills its box. -->
 <script lang="ts">
 import { reducedMotion } from "@sammysul/lsel";
 import { untrack } from "svelte";
@@ -9,13 +9,15 @@ import type { Game } from "../game.svelte.ts";
 import { drawFloor } from "../scene/floor.ts";
 import { activityOf, describeScene } from "../scene/frame.ts";
 import { drawMap } from "../scene/netmap.ts";
+import { describeOps, drawOps } from "../scene/ops.ts";
 import { screen } from "../scene/screen.ts";
 
 const FRAME_MS = 1000 / 8;
 // the probe is this many characters, so one character's width is read to a fraction of a pixel
 const PROBE = 40;
 
-let { game, view, selected }: { game: Game; view: "floor" | "map"; selected: NodeId } = $props();
+let { game, view, selected }: { game: Game; view: "floor" | "map" | "botnets"; selected: NodeId } =
+  $props();
 
 let box: HTMLDivElement | undefined = $state();
 let pre: HTMLPreElement | undefined = $state();
@@ -26,6 +28,7 @@ let size = $state.raw({ cols: 0, rows: 0 });
 const still = $derived(reducedMotion());
 const label = $derived.by(() => {
   if (view === "floor") return describeScene(game.snapshot);
+  if (view === "botnets") return describeOps(game.snapshot, 0);
   const node = nodeOf(mapOf(game.snapshot.seed), selected);
   const owner = OWNER_NAMES[ownerOf(game.snapshot, selected)].toLowerCase();
   const traced = game.snapshot.revealed.length;
@@ -56,12 +59,13 @@ $effect(() => {
   const lines = Array.from({ length: rows }, () => document.createElement("div"));
   pre.replaceChildren(...lines);
   const drawn: string[] = [];
-  const map = view === "map";
+  const shown = view;
   const draw = (timeMs: number) => {
     const text = screen(cols, rows);
     const { state, sinceTickMs } = game.frame();
     // `selected` is read when a frame is drawn, so moving the selection needs no new screen
-    if (map) drawMap(text, { state, selected, timeMs, still });
+    if (shown === "map") drawMap(text, { state, selected, timeMs, still });
+    else if (shown === "botnets") drawOps(text, { state, botnet: 0, timeMs, still });
     else drawFloor(text, { state, activity: activityOf(state, sinceTickMs), timeMs, still });
     text.runs().forEach((runs, y) => {
       // a line is rewritten only when it changed
@@ -109,6 +113,7 @@ $effect(() => {
     overflow: hidden;
     min-height: 0;
     padding: var(--space-3);
+    container-type: inline-size;
   }
   /* box-drawing characters meet from line to line at the font's own height */
   pre,
@@ -132,8 +137,8 @@ $effect(() => {
   pre :global(div) {
     height: 1.17em;
   }
-  /* a phone's strip is too narrow for the plan at the body's size */
-  @media (max-width: 800px) {
+  /* a box too narrow for the plan with its levels at the body's size, a phone's strip above all, gets smaller letters */
+  @container (max-width: 640px) {
     pre,
     .probe {
       font-size: var(--text-xs);

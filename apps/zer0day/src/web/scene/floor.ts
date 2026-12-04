@@ -9,11 +9,11 @@ import type { Snapshot } from "../../sim/state.ts";
 import type { Activity } from "./frame.ts";
 import { flicker, type Screen, type Tone } from "./screen.ts";
 
-/** Where each room is on the floor: every room has its place from the start, built or not. */
-export const PLAN: readonly (readonly RoomId[])[] = [
-  ["freight-elevator", "closet", "generator", "lockers"],
-  ["cleanroom", "workbench", "desk", "antenna"],
-  ["bunks", "growroom", "faraday-cage", "dead-drop"],
+/** Where each room is on the floor: every room has its place from the start, built or not. Null is the stairwell. */
+export const PLAN: readonly (readonly (RoomId | null)[])[] = [
+  ["freight-elevator", "closet", "generator", "lockers", "uplink"],
+  ["cleanroom", "workbench", "desk", "antenna", "rack-room"],
+  ["bunks", "growroom", "faraday-cage", "dead-drop", null],
 ];
 
 // what a room is called where its full name does not fit
@@ -30,10 +30,30 @@ const SHORT: Readonly<Record<RoomId, string>> = {
   "faraday-cage": "Cage",
   "dead-drop": "Dead drop",
   lockers: "Lockers",
+  uplink: "Uplink",
+  "rack-room": "Rack room",
 };
 
-const PER_ROW = 4;
-const MIN_WIDTH = 8;
+const PER_ROW = 5;
+// what a room is called on a phone, where five to a row leaves seven characters each
+const TINY: Readonly<Record<RoomId, string>> = {
+  closet: "Closet",
+  "freight-elevator": "Lift",
+  cleanroom: "Clean",
+  bunks: "Bunks",
+  generator: "Gen",
+  workbench: "Bench",
+  growroom: "Grow",
+  antenna: "Antenna",
+  desk: "Desk",
+  "faraday-cage": "Cage",
+  "dead-drop": "Drop",
+  lockers: "Lockers",
+  uplink: "Uplink",
+  "rack-room": "Racks",
+};
+
+const MIN_WIDTH = 7;
 const MAX_WIDTH = 18;
 // the scene's clock: a step every quarter second
 const STEP_MS = 250;
@@ -148,6 +168,20 @@ const INSIDES: Readonly<Record<RoomId, (inside: Inside, frame: FloorFrame) => vo
   },
   "faraday-cage": (inside, frame) => trips(inside, frame, "faraday-cage"),
   "dead-drop": (inside, frame) => trips(inside, frame, "dead-drop"),
+  uplink: (inside, { activity, still }) => {
+    activity.botnets.forEach(({ status, bots }, index) => {
+      const far = inside.width - 1;
+      const at = still ? far >> 1 : inside.step % inside.width;
+      // a botnet at home is its bots in a row; out, it is a packet on the wire
+      if (status === "home") inside.put(0, index, "o".repeat(bots), "sub");
+      else if (status === "out") inside.put(at, index, ">", "accent");
+      else if (status === "back") inside.put(far - at, index, "<", "accent");
+      else inside.put(0, index, still || inside.step % 2 === 0 ? "> *" : ">  *", "accent");
+    });
+  },
+  "rack-room": (inside, { activity }) => {
+    inside.put(0, 0, "#".repeat(activity.rigs), "sub");
+  },
 };
 
 /** How the plan fits a screen, or null when it is too small for one. */
@@ -222,12 +256,19 @@ export function drawFloor(screen: Screen, frame: FloorFrame): void {
     rooms.forEach((room, column) => {
       const x = at.x + column * (at.width + 1) + 1;
       const y = at.y + row * (at.height + 1) + 1;
+      if (room === null) {
+        for (let line = 0; line < at.height; line++) {
+          screen.put(x, y + line, "/".repeat(at.width), "dim");
+        }
+        return;
+      }
       const level = frame.state.rooms[room] ?? 0;
       const project = frame.activity.building.find((b) => b.room === room);
       // levels show only where every room has the width for its own
       const mark = level === 0 || at.width < LEVEL_WIDTH ? "" : ` ${numeral(level)}`;
       const full = ROOMS[room].name;
-      const name = full.length + mark.length <= at.width ? full : SHORT[room];
+      const short = SHORT[room].length + mark.length <= at.width ? SHORT[room] : TINY[room];
+      const name = full.length + mark.length <= at.width ? full : short;
       screen.put(x, y, name.slice(0, at.width), level === 0 ? "dim" : "text");
       screen.put(x + name.length, y, mark, "sub");
       const lines = at.height - 1;

@@ -10,6 +10,8 @@ import {
   SPECS,
 } from "../../content/cells.ts";
 import { OWNER_NAMES, REGIONS } from "../../content/factions.ts";
+import { VAULTS } from "../../content/ops.ts";
+import { vaultAt } from "../../sim/botnets.ts";
 import { HOME, mapOf, type NetNode, type NodeId } from "../../sim/map.ts";
 import { cellAt, claimable, ownerOf } from "../../sim/rules.ts";
 import type { Game } from "../game.svelte.ts";
@@ -55,12 +57,16 @@ const actions = [
     {#snippet row(node, here)}
       {@const owner = ownerOf(snapshot, node.id)}
       {@const cell = cellAt(snapshot, node.id)}
+      {@const vault = vaultAt(snapshot.seed, node.id)}
       <div class="row">
         <div class="line">
           <span>{node.name}</span>
           <span class="dim">{REGIONS[node.tier - 1]?.name}, {OWNER_NAMES[owner].toLowerCase()}</span>
         </div>
 
+        {#if here && vault !== undefined}
+          <p class="dim">{VAULTS[vault].name} is here: a vault for a botnet to run.</p>
+        {/if}
         {#if here && node.id === HOME}
           <p class="dim">Your floor.</p>
         {:else if here && claimable(snapshot, node.id)}
@@ -113,7 +119,10 @@ const actions = [
               : ""}
           </p>
         {:else if here && (owner === "gangs" || owner === "bots")}
-          <p class="note">Held by {OWNER_NAMES[owner].toLowerCase()}. Taking it needs a botnet.</p>
+          <p class="note">
+            Held by {OWNER_NAMES[owner].toLowerCase()}. A botnet takes it by beating its garrison:
+            Botnets lists it once you have one.
+          </p>
         {:else if here && owner !== "you" && owner !== "none"}
           <p class="dim">Held by {OWNER_NAMES[owner]}. Its market is open to Fencing.</p>
         {/if}

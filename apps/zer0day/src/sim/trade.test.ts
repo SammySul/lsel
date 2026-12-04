@@ -4,7 +4,7 @@ import { HOME, type NodeId } from "./map.ts";
 import { actionShown, bonusChance, fencingRuns, marketOpen } from "./rules.ts";
 import type { GameState } from "./state.ts";
 
-// seed 7: home has links to Block 1 (gangs) and Rings 2 to 4; Block 2 on to Grid 3 (Commons) and Belts 2 and 4 (gangs)
+// seed 7: home has links to Block 1 (gangs) and Blocks 2 to 4 (unclaimed); Block 2 on to Grid 3 (Commons) and Grids 2 and 4 (gangs)
 const [BLOCK_1, BLOCK_2, BLOCK_3, GRID_3] = [1, 2, 3, 7] as NodeId[];
 if (
   BLOCK_1 === undefined ||

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { apply } from "../sim/commands.ts";
-import { newGame } from "../sim/state.ts";
+import { type Bot, newGame, type Op } from "../sim/state.ts";
 import { eventful, summarize } from "../sim/summary.ts";
 import { tick } from "../sim/tick.ts";
 import { exportString, importString, parseDocument, playedMs, toDocument } from "./document.ts";
@@ -19,7 +19,7 @@ describe("a save", () => {
     const text = exportString(toDocument(state, 1_800_000_000_000));
     expect([text.startsWith("zer0day:"), importString(text)]).toEqual([
       true,
-      { ok: true, doc: { game: "zer0day", version: 1, savedAt: 1_800_000_000_000, state } },
+      { ok: true, doc: { game: "zer0day", version: 2, savedAt: 1_800_000_000_000, state } },
     ]);
   });
 
@@ -28,12 +28,20 @@ describe("a save", () => {
     state.revealed.push(2 as never);
     state.cells.push({ node: 2 as never, spec: "scrappers", addons: ["stash"], stored: 0.25 });
     state.beds = [{ crop: "greens", progressMs: 1000 }, null];
+    state.botnets = [{ bots: [BOT], op: OP }];
+    state.ops = { lure: 20.4, command: 10 };
+    state.vaults = ["pawn-shop"];
+    state.patchAt = 0.6;
     const doc = toDocument(state, 5);
     expect(parseDocument(JSON.parse(JSON.stringify(doc)))).toEqual({ ok: true, doc });
   });
 
   test("a game that continues from its save is the game that never stopped", () => {
     const live = played();
+    // a botnet on its way to sweep Block 2, with patches for the fight
+    live.revealed.push(2 as never);
+    live.items.patch = 5;
+    live.botnets = [{ bots: [BOT], op: { ...OP, phase: "out", waitMs: 5000, foes: [] } }];
     const saved = importString(exportString(toDocument(structuredClone(live), 0)));
     if (!saved.ok) throw new Error(saved.reason);
     for (let i = 0; i < 5000; i++) {
@@ -59,7 +67,7 @@ describe("a save", () => {
       importString("hello"),
       importString("zer0day:%%%"),
       broken((d) => {
-        d.version = 2;
+        d.version = 3;
       }),
       broken((d) => {
         delete d.savedAt;
@@ -86,15 +94,21 @@ describe("a save", () => {
       broken((d) => {
         (d.state as { cells: unknown[] }).cells.push({ node: 0, ...CELL });
       }),
+      broken((d) => {
+        (d.state as { botnets: unknown[] }).botnets.push({ bots: [], op: OP });
+      }),
+      broken((d) => {
+        (d.state as { patchAt: number }).patchAt = 0.5;
+      }),
     ]).toEqual([
       { ok: false, reason: "not a zer0day save" },
       { ok: false, reason: "the text is damaged" },
-      { ok: false, reason: "version: Invalid type: Expected 1 but received 2" },
+      { ok: false, reason: "version: Invalid type: Expected 2 but received 3" },
       { ok: false, reason: "savedAt is missing" },
       {
         ok: false,
         reason:
-          'state.items.gold: Invalid type: Expected ("coin" | "e-waste" | "runoff" | "handsets" | "greens" | "chips" | "water" | "burner" | "parts" | "meal" | "data" | "implant" | "stash-kit" | "relay-kit" | "fiber" | "drives") but received "gold"',
+          'state.items.gold: Invalid type: Expected ("coin" | "e-waste" | "runoff" | "handsets" | "greens" | "chips" | "water" | "burner" | "parts" | "meal" | "data" | "implant" | "stash-kit" | "relay-kit" | "fiber" | "drives" | "board" | "ping-flood" | "syn-flood" | "fuzzer" | "stack-smash" | "spam-run" | "spear-phish" | "packet-filter" | "lockdown" | "proxy-chain" | "patch" | "brokers-ledger" | "toll-tag") but received "gold"',
       },
       { ok: false, reason: "state.items.e-waste: Invalid value: Expected >=0 but received -1" },
       { ok: false, reason: "state: a job belongs to someone not on the roster" },
@@ -104,11 +118,49 @@ describe("a save", () => {
         reason: "state.cells.0.node: Invalid value: Expected <=35 but received 99",
       },
       { ok: false, reason: "state: two cells share a node, or one is at home" },
+      { ok: false, reason: "state: a botnet is out at a node not on the map" },
+      {
+        ok: false,
+        reason:
+          "state.patchAt: Invalid type: Expected (0 | 0.2 | 0.4 | 0.6 | 0.8) but received 0.5",
+      },
+    ]);
+  });
+
+  test("a version 1 save, from before botnets, is read as a game with none", () => {
+    const { botnets, ops, vaults, patchAt, ...old } = played();
+    const read = parseDocument({ game: "zer0day", version: 1, savedAt: 7, state: old });
+    expect([botnets, ops, vaults, patchAt, read]).toEqual([
+      [],
+      {},
+      [],
+      0.4,
+      { ok: true, doc: { game: "zer0day", version: 2, savedAt: 7, state: played() } },
     ]);
   });
 });
 
 const CELL = { spec: null, addons: [], stored: 0 };
+
+const BOT: Bot = {
+  rig: "board",
+  payloads: [{ id: "spam-run", cooldownMs: 1200 }],
+  defenses: ["lockdown"],
+  uptime: 141.5,
+  firewall: 12.25,
+  patchMs: 4000,
+};
+
+/** Mid-fight on Block 2, which the saves above have traced. */
+const OP: Op = {
+  kind: "sweep",
+  node: 2 as never,
+  phase: "fight",
+  hops: 1,
+  waitMs: 0,
+  wave: 3,
+  foes: [{ kind: "tagger", uptime: 36, firewall: 28.168, cooldownMs: -200 }],
+};
 
 describe("the away summary", () => {
   test("lists what changed: items, levels, rooms, crew and nodes", () => {
@@ -131,6 +183,8 @@ describe("the away summary", () => {
       crew: ["ines-duarte"],
       traced: [1 as never],
       claimed: [],
+      skills: [],
+      vaults: [],
       full: [],
     });
   });

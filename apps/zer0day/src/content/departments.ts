@@ -68,7 +68,7 @@ const table = {
   },
   hardware: {
     name: "Hardware",
-    about: "Builds parts and tools from chips.",
+    about: "Builds parts and tools from chips, and a botnet's payloads, defenses and patches.",
     key: "6",
     needs: built("workbench"),
     mastery: "extra-output",
@@ -76,7 +76,7 @@ const table = {
   buildout: {
     name: "Build-out",
     about:
-      "Builds the floor's rooms, implants and cell kits. A stopped project keeps its progress. No room goes above the Server closet's level.",
+      "Builds the floor's rooms, implants, cell kits and rigs. A stopped project keeps its progress. No room goes above the Server closet's level.",
     key: "7",
     needs: built("closet"),
     mastery: null,

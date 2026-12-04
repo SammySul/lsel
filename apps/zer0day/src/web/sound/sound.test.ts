@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { NodeId } from "../../sim/map.ts";
 import { storedSettings } from "./settings.ts";
 import { cueFor, SOUNDS } from "./sounds.ts";
 import { buildSamples, SAMPLE_RATE, type Zzfx } from "./zzfx.ts";
@@ -68,6 +69,9 @@ describe("the game's sounds", () => {
       ["ready", 22050, true],
       ["claimed", 33957, true],
       ["joined", 22050, true],
+      ["beaten", 5027, true],
+      ["lost", 27342, true],
+      ["cleared", 33957, true],
     ]);
   });
 
@@ -119,6 +123,31 @@ describe("the game's sounds", () => {
       "ready",
       "assign",
       "harvested",
+    ]);
+  });
+
+  test("a botnet is heard leaving, winning a group, losing a bot and losing the op; coming home is quiet", () => {
+    const node = 2 as NodeId;
+    expect([
+      cueFor({ kind: "botnet-changed", botnet: 0 }),
+      cueFor({ kind: "botnet-launched", botnet: 0, node }),
+      cueFor({ kind: "botnet-recalled", botnet: 0 }),
+      cueFor({ kind: "group-beaten", botnet: 0, node }),
+      cueFor({ kind: "bot-offline", botnet: 0, bot: 0 }),
+      cueFor({ kind: "op-lost", botnet: 0, node }),
+      cueFor({ kind: "vault-cleared", vault: "pawn-shop" }),
+      cueFor({ kind: "skill-up", skill: "command", level: 2 }),
+      cueFor({ kind: "botnet-home", botnet: 0 }),
+    ]).toEqual([
+      "assign",
+      "assign",
+      "stop",
+      "beaten",
+      "waiting",
+      "lost",
+      "cleared",
+      "levelUp",
+      null,
     ]);
   });
 });

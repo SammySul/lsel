@@ -7,6 +7,16 @@ import { CREW_IDS } from "../content/crew.ts";
 import { CROP_IDS } from "../content/crops.ts";
 import { DEPARTMENT_IDS } from "../content/departments.ts";
 import { ITEM_IDS } from "../content/items.ts";
+import {
+  DEFENSE_IDS,
+  HOSTILE_IDS,
+  PATCH_DEFAULT,
+  PATCH_LEVELS,
+  PAYLOAD_IDS,
+  RIG_IDS,
+  SKILL_IDS,
+  VAULT_IDS,
+} from "../content/ops.ts";
 import { ROOM_IDS } from "../content/rooms.ts";
 import { UNLOCK_IDS } from "../content/unlocks.ts";
 import { HOME, mapOf, type NodeId } from "../sim/map.ts";
@@ -14,7 +24,7 @@ import type { GameState } from "../sim/state.ts";
 import { TICK_MS } from "../sim/tick.ts";
 
 /** The save format's version. A change to GameState bumps it and adds a step to MIGRATIONS. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Saves larger than this are refused, here and by the sync service. */
 export const MAX_SAVE_BYTES = 64 * 1024;
@@ -65,6 +75,52 @@ const State = v.pipe(
       }),
     ),
     glut: v.record(v.picklist(ACTION_IDS), amount),
+    botnets: v.pipe(
+      v.array(
+        v.object({
+          bots: v.pipe(
+            v.array(
+              v.object({
+                rig: v.picklist(RIG_IDS),
+                payloads: v.array(
+                  v.object({
+                    id: v.picklist(PAYLOAD_IDS),
+                    cooldownMs: v.pipe(v.number(), v.finite()),
+                  }),
+                ),
+                defenses: v.array(v.picklist(DEFENSE_IDS)),
+                uptime: amount,
+                firewall: amount,
+                patchMs: amount,
+              }),
+            ),
+            v.maxLength(6),
+          ),
+          op: v.nullable(
+            v.object({
+              kind: v.picklist(["sweep", "garrison", "vault"]),
+              node,
+              phase: v.picklist(["out", "fight", "back"]),
+              hops: whole,
+              waitMs: v.pipe(v.number(), v.finite()),
+              wave: whole,
+              foes: v.array(
+                v.object({
+                  kind: v.picklist(HOSTILE_IDS),
+                  uptime: amount,
+                  firewall: amount,
+                  cooldownMs: v.pipe(v.number(), v.finite()),
+                }),
+              ),
+            }),
+          ),
+        }),
+      ),
+      v.maxLength(3),
+    ),
+    ops: v.record(v.picklist(SKILL_IDS), amount),
+    vaults: v.array(v.picklist(VAULT_IDS)),
+    patchAt: v.picklist(PATCH_LEVELS),
   }),
   v.check(
     (state) => Object.keys(state.jobs).every((crew) => state.crew.some((c) => c === crew)),
@@ -78,6 +134,10 @@ const State = v.pipe(
     (state) =>
       new Set([HOME, ...state.cells.map(({ node }) => node)]).size === state.cells.length + 1,
     "two cells share a node, or one is at home",
+  ),
+  v.check(
+    (state) => state.botnets.every(({ op }) => op === null || state.revealed.includes(op.node)),
+    "a botnet is out at a node not on the map",
   ),
 );
 
@@ -99,7 +159,19 @@ export type SaveDocument = {
 /** One step per version: MIGRATIONS[n] turns a version n document into version n + 1. */
 const MIGRATIONS: Readonly<
   Record<number, (doc: Record<string, unknown>) => Record<string, unknown>>
-> = {};
+> = {
+  // botnets (step 5): none yet, no ops XP, no vault cleared
+  1: (doc) => ({
+    ...doc,
+    state: {
+      ...(typeof doc["state"] === "object" ? doc["state"] : {}),
+      botnets: [],
+      ops: {},
+      vaults: [],
+      patchAt: PATCH_DEFAULT,
+    },
+  }),
+};
 
 export function toDocument(state: GameState, savedAt: number): SaveDocument {
   return { game: "zer0day", version: SAVE_VERSION, savedAt, state };

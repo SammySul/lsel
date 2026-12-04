@@ -22,6 +22,9 @@ const MILESTONES: ReadonlySet<GameEvent["kind"]> = new Set([
   "crew-joined",
   "node-claimed",
   "level-up",
+  "vault-cleared",
+  "skill-up",
+  "botnet-home",
 ]);
 
 /** Lets the browser draw and handle input. A message task, not a timer: timers are slowed in a hidden tab. */

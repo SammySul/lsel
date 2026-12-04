@@ -1,31 +1,32 @@
-<!-- The game screen: scene, departments, map, save and help panels. -->
-<!-- lsel-allow: not split yet; split it the next time zer0day is worked on -->
+<!-- The game screen: the rail, the selected view, the scene, and the save and help panels. -->
 <script lang="ts">
 import { clock, count, go, keys, Page, percent, route, Swap, tear, when } from "@sammysul/lsel";
 import { onDestroy, untrack } from "svelte";
 import { version } from "../../package.json";
-import { ACTION_IDS, ACTIONS } from "../content/actions.ts";
+import { ACTIONS } from "../content/actions.ts";
 import { CREW } from "../content/crew.ts";
-import { CROP_IDS, CROPS } from "../content/crops.ts";
-import { DEPARTMENT_IDS, DEPARTMENTS, type DepartmentId } from "../content/departments.ts";
-import { ITEM_IDS, ITEMS, type ItemId } from "../content/items.ts";
+import { DEPARTMENT_IDS, DEPARTMENTS } from "../content/departments.ts";
+import { ITEM_IDS, ITEMS } from "../content/items.ts";
 import { LOCKER_SIZES } from "../content/rooms.ts";
 import { type SaveDocument, toDocument } from "../save/document.ts";
 import { HOME, mapOf } from "../sim/map.ts";
-import { departmentLevel, departmentOpen, ownedNodes, space, working } from "../sim/rules.ts";
+import { departmentOpen, space } from "../sim/rules.ts";
 import { newGame } from "../sim/state.ts";
 import { startGame } from "./game.svelte.ts";
 import { createSound } from "./sound/sound.svelte.ts";
 import { loadSave, writeSave } from "./storage.ts";
 import { createSync, type SyncStatus } from "./sync.svelte.ts";
+import Away from "./ui/Away.svelte";
+import Botnets from "./ui/Botnets.svelte";
 import Department from "./ui/Department.svelte";
 import { span } from "./ui/format.ts";
-import { GUIDE } from "./ui/guide.ts";
+import Guide from "./ui/Guide.svelte";
 import MapView from "./ui/MapView.svelte";
 import { createNotices } from "./ui/notices.svelte.ts";
+import Rail from "./ui/Rail.svelte";
 import SavePanel from "./ui/SavePanel.svelte";
 import Scene from "./ui/Scene.svelte";
-import { summaryLines } from "./ui/summary.ts";
+import { touchedBy, type View } from "./ui/views.ts";
 
 let { readOnly }: { readOnly: boolean } = $props();
 
@@ -109,37 +110,21 @@ onDestroy(() => {
   notices.stop();
 });
 
-type View = DepartmentId | "map";
-
+const open = $derived(DEPARTMENT_IDS.filter((id) => departmentOpen(game.snapshot, id)));
+/** The Uplink gives the first botnet, and with it the view. */
+const botnets = $derived(game.snapshot.botnets.length > 0);
 const view: View = $derived(
   route.path === "/map"
     ? "map"
-    : (DEPARTMENT_IDS.find((id) => route.path === `/${id}`) ?? "scavenging"),
+    : route.path === "/botnets" && botnets
+      ? "botnets"
+      : (DEPARTMENT_IDS.find((id) => route.path === `/${id}`) ?? "scavenging"),
 );
 let node = $state(HOME);
 let guideOpen = $state(false);
 let savesOpen = $state(false);
 
-const open = $derived(DEPARTMENT_IDS.filter((id) => departmentOpen(game.snapshot, id)));
-/** Every item the selected department takes or makes, and meals, which everyone eats. */
-const touched = $derived.by(() => {
-  if (view === "map") return new Set<ItemId>(["implant", "stash-kit", "relay-kit"]);
-  const items = new Set<ItemId>(["meal"]);
-  for (const id of ACTION_IDS) {
-    const { department: of, inputs, result } = ACTIONS[id];
-    if (of !== view) continue;
-    for (const { item } of inputs) items.add(item);
-    if (result.kind === "items") for (const { item } of result.outputs) items.add(item);
-    if (result.kind === "loot") for (const { item } of result.table) items.add(item);
-  }
-  if (view === "hydroponics") {
-    for (const id of CROP_IDS) {
-      items.add(CROPS[id].item);
-      for (const { item } of CROPS[id].cost) items.add(item);
-    }
-  }
-  return items;
-});
+const touched = $derived(touchedBy(view));
 // counts keep the largest Lockers' width, which an upgrade (a timer job) reaches by itself; coin has no cap, so its width is set
 const WIDEST_COUNT = [count(LOCKER_SIZES.at(-1) ?? 0)];
 const WIDEST_COIN = [count(999_999)];
@@ -147,7 +132,6 @@ const FULL = ["full"];
 
 // coin, then what this view works with, all from the start at 0: nothing arrives later and pushes the rest
 const stock = $derived(ITEM_IDS.filter((id) => id === "coin" || touched.has(id)));
-const views: View[] = $derived([...open, "map"]);
 
 // go() sets the view before the address, so the next key press already acts on the new view
 const select = (to: View) => go(`/${to}`);
@@ -159,6 +143,7 @@ keys(() => [
     run: () => select(id),
   })),
   { key: "m", label: "Map", run: () => select("map") },
+  ...(botnets ? [{ key: "n", label: "Botnets", run: () => select("botnets") }] : []),
   { key: "o", label: "Saves and sync", run: () => (savesOpen = !savesOpen) },
   { key: "s", label: "Sound on or off", run: sound.toggle },
   { key: "h", label: "How it works, and volume", run: () => (guideOpen = !guideOpen) },
@@ -204,40 +189,7 @@ keys(() => [
   </ul>
 
   <div class="game">
-    <nav aria-label="Departments">
-      {#each open as id (id)}
-        <button
-          type="button"
-          aria-pressed={id === view}
-          onclick={() => select(id)}
-        >
-          <span><kbd>{DEPARTMENTS[id].key}</kbd> {DEPARTMENTS[id].name}</span>
-          <span>
-            {#if working(game.snapshot, id)}<span class="busy" aria-label="running">•</span>{/if}
-            {departmentLevel(game.snapshot, id)}
-          </span>
-        </button>
-      {/each}
-      <button type="button" aria-pressed={view === "map"} onclick={() => select("map")}>
-        <span><kbd>m</kbd> Map</span>
-        <span>{ownedNodes(game.snapshot).length}</span>
-      </button>
-      <!-- a phone's one control in place of the buttons, so the panel keeps its height however many are open -->
-      <select
-        aria-label="Department"
-        onchange={(event) => {
-          const to = views.find((v) => v === event.currentTarget.value);
-          if (to !== undefined) select(to);
-        }}
-      >
-        {#each open as id (id)}
-          <option value={id} selected={id === view}>
-            {DEPARTMENTS[id].name} · Lv {departmentLevel(game.snapshot, id)}{working(game.snapshot, id) ? " · running" : ""}
-          </option>
-        {/each}
-        <option value="map" selected={view === "map"}>Map · {ownedNodes(game.snapshot).length} yours</option>
-      </select>
-    </nav>
+    <Rail {game} {open} {botnets} {view} {select} />
 
     <div class="middle">
       {#if readOnly}
@@ -256,36 +208,7 @@ keys(() => [
           </p>
         </aside>
       {/if}
-      {#if game.catching !== null}
-        {@const { done, total, awayMs } = game.catching}
-        <aside class="panel" aria-label="Catching up">
-          <p>Catching up on {span(awayMs)} away</p>
-          <div
-            class="bar"
-            role="progressbar"
-            aria-label="Catching up"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow={Math.round((done / total) * 100)}
-          >
-            <div style:width="{(done / total) * 100}%"></div>
-          </div>
-        </aside>
-      {/if}
-      {#if game.summary !== null}
-        <aside class="panel" aria-label="While you were away" {@attach tear()}>
-          <h2>While you were away</h2>
-          <p class="dim">{span(game.summary.awayMs)}</p>
-          <ul>
-            {#each summaryLines(game.summary, map) as line, i (i)}
-              <li>{line}</li>
-            {/each}
-          </ul>
-          <div class="line">
-            <button type="button" onclick={game.dismissSummary}>Done <kbd>Esc</kbd></button>
-          </div>
-        </aside>
-      {/if}
+      <Away {game} {map} />
       {#if sync.status.kind === "conflict"}
         {@const { mine, theirs } = sync.status}
         <aside class="panel" aria-label="Choose a save" {@attach tear()}>
@@ -314,34 +237,12 @@ keys(() => [
         />
       {/if}
       {#if guideOpen}
-        <section class="guide" aria-label="Guide" {@attach tear()}>
-          <h2>How it works</h2>
-          <dl class="terms">
-            {#each GUIDE as [term, text] (term)}
-              <dt>{term}</dt>
-              <dd>{text}</dd>
-            {/each}
-          </dl>
-          <p class="dim"><kbd>?</kbd> lists the keys.</p>
-          <h2>Volume</h2>
-          <div class="levels">
-            {#each ["effects", "ambience"] as const as bus (bus)}
-              <label for="level-{bus}">{bus === "effects" ? "Effects" : "Ambience"}</label>
-              <input
-                id="level-{bus}"
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={sound.settings[bus]}
-                oninput={(event) => sound.setLevel(bus, event.currentTarget.valueAsNumber)}
-              />
-            {/each}
-          </div>
-        </section>
+        <Guide {sound} />
       {/if}
       {#if view === "map"}
         <MapView {game} bind:selected={node} />
+      {:else if view === "botnets"}
+        <Botnets {game} />
       {:else}
         {#key view}
           <Department {game} department={view} />
@@ -349,7 +250,11 @@ keys(() => [
       {/if}
     </div>
 
-    <Scene {game} view={view === "map" ? "map" : "floor"} selected={node} />
+    <Scene
+      {game}
+      view={view === "map" || view === "botnets" ? view : "floor"}
+      selected={node}
+    />
 
     <div class="notices" aria-live="polite">
       {#each notices.list as notice (notice.id)}
@@ -407,9 +312,6 @@ keys(() => [
   .dim {
     color: var(--subtle);
   }
-  .busy {
-    color: var(--accent);
-  }
   .game {
     position: relative;
     flex: 1;
@@ -419,38 +321,11 @@ keys(() => [
     min-height: 0;
     border: var(--border);
   }
-  nav {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-4);
-    border-right: var(--border);
-    min-height: 0;
-    overflow-y: auto;
-  }
-  nav select {
-    display: none;
-  }
-  nav button {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
-    text-align: left;
-    font-variant-numeric: tabular-nums;
-  }
   .middle {
     border-right: var(--border);
     overflow-y: auto;
   }
-  .guide {
-    padding: var(--space-4);
-    border-bottom: var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-  dl,
-  .levels {
+  dl {
     margin: 0;
     display: grid;
     grid-template-columns: auto 1fr;
@@ -460,16 +335,6 @@ keys(() => [
   dd {
     margin: 0;
   }
-  .guide h2,
-  .guide p {
-    margin: 0;
-  }
-  .terms {
-    align-items: baseline;
-  }
-  .terms dd {
-    color: var(--subtle);
-  }
   .panel {
     padding: var(--space-4);
     border-bottom: var(--border);
@@ -477,12 +342,8 @@ keys(() => [
     flex-direction: column;
     gap: var(--space-2);
   }
-  .panel p,
-  .panel ul {
+  .panel p {
     margin: 0;
-  }
-  .panel ul {
-    padding-left: var(--space-4);
   }
   .panel .line {
     display: flex;
@@ -491,14 +352,6 @@ keys(() => [
   }
   .note {
     color: var(--warning);
-  }
-  .bar {
-    height: var(--space-2);
-    background: var(--surface);
-  }
-  .bar div {
-    height: 100%;
-    background: var(--accent);
   }
   .notices {
     position: absolute;
@@ -524,20 +377,9 @@ keys(() => [
     .game > :global(.scene) {
       order: -1;
     }
-    nav,
     .middle {
       border-right: 0;
       border-top: var(--border);
-    }
-    nav {
-      padding: var(--space-3);
-    }
-    nav button {
-      display: none;
-    }
-    nav select {
-      display: block;
-      width: 100%;
     }
   }
 </style>

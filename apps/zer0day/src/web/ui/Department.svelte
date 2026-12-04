@@ -1,10 +1,8 @@
 <!-- One department: its actions, jobs, crew and levels. -->
-<!-- lsel-allow: not split yet; split it the next time zer0day is worked on -->
 <script lang="ts">
-import { count, keys, List, percent } from "@sammysul/lsel";
+import { count, List, percent } from "@sammysul/lsel";
 import { ACTION_IDS, ACTIONS, isOnce } from "../../content/actions.ts";
 import { CREW, type CrewId } from "../../content/crew.ts";
-import { CROP_IDS, CROPS } from "../../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../../content/departments.ts";
 import { ITEMS } from "../../content/items.ts";
 import { numeral, ROOMS } from "../../content/rooms.ts";
@@ -17,10 +15,8 @@ import {
   canAssign,
   departmentLevel,
   fullOutputs,
-  growthSpeed,
   masterable,
   masteryLevel,
-  missing,
   missingInputs,
   owns,
   poolCost,
@@ -29,6 +25,7 @@ import {
 } from "../../sim/rules.ts";
 import { GLUT_MAX, GLUT_STEP } from "../../sim/tick.ts";
 import type { Game } from "../game.svelte.ts";
+import Beds from "./Beds.svelte";
 import { names, span, stacks } from "./format.ts";
 
 let { game, department }: { game: Game; department: DepartmentId } = $props();
@@ -93,11 +90,6 @@ const owned = $derived(
       : [];
   }),
 );
-
-// beds are Hydroponics' own: they grow on timers with nobody assigned
-const crop = CROP_IDS[0];
-const beds = $derived(department === "hydroponics" ? snapshot.beds : []);
-const emptyBed = $derived(beds.indexOf(null));
 
 /** What a row makes, in words. */
 function gives(result: (typeof ACTIONS)[keyof typeof ACTIONS]["result"]): string {
@@ -167,16 +159,6 @@ const actions = $derived([
   { key: "x", label: "Stop", run: stop },
   ...(style === null ? [] : [{ key: "p", label: "Raise mastery from the pool", run: raise }]),
 ]);
-
-function plant(bed: number): void {
-  if (crop !== undefined && bed >= 0) game.send({ kind: "plant", bed, crop });
-}
-
-keys(() =>
-  department === "hydroponics"
-    ? [{ key: "b", label: "Plant an empty bed", run: () => plant(emptyBed) }]
-    : [],
-);
 </script>
 
 <section class="lsel-appear">
@@ -196,40 +178,9 @@ keys(() =>
     {/if}
   </p>
 
-  {#if beds.length > 0 && crop !== undefined}
-    {@const short = missing(snapshot, CROPS[crop].cost)}
-    <ul class="beds" aria-label="Beds">
-      {#each beds as bed, index (index)}
-        <li>
-          {#if bed === null}
-            <div class="line">
-              <span class="dim">Bed {index + 1}, empty</span>
-              <button type="button" disabled={short.length > 0} onclick={() => plant(index)}>
-                Plant {CROPS[crop].name.toLowerCase()} for {stacks(CROPS[crop].cost)}
-                {#if index === emptyBed}<kbd>b</kbd>{/if}
-              </button>
-            </div>
-          {:else}
-            {@const grown = bed.progressMs / CROPS[bed.crop].growMs}
-            {@const left = (CROPS[bed.crop].growMs - bed.progressMs) / growthSpeed(snapshot)}
-            <div class="line">
-              <span>Bed {index + 1}, {CROPS[bed.crop].name.toLowerCase()}</span>
-              <span class="dim">{span(Math.ceil(left / 1000) * 1000)}</span>
-            </div>
-            <div
-              class="bar"
-              role="progressbar"
-              aria-label="Bed {index + 1}"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow={Math.round(grown * 100)}
-            >
-              <div style:width="{Math.min(grown, 1) * 100}%"></div>
-            </div>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+  <!-- beds are Hydroponics' own: they grow on timers with nobody assigned -->
+  {#if department === "hydroponics"}
+    <Beds {game} />
   {/if}
 
   <List items={rows} id={(row) => row.id} bind:selected label="Jobs" {actions}>
@@ -374,10 +325,6 @@ keys(() =>
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-  }
-  .beds li {
-    padding: var(--space-3);
-    border: var(--border);
   }
   .owned li {
     flex-direction: row;

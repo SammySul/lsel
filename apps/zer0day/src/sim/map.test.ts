@@ -4,7 +4,7 @@ import { assign, run, squat } from "./fixture.ts";
 import { generateMap, HOME, mapOf, type NodeId } from "./map.ts";
 import { actionLock, claimable, ownedNodes, ownerOf, traceTarget } from "./rules.ts";
 
-// seed 7: home has links to Block 1 (gangs) and Rings 2 to 4; Block 2 on to Grid 3 (Commons) and Belts 2 and 4 (gangs)
+// seed 7: home has links to Block 1 (gangs) and Blocks 2 to 4 (unclaimed); Block 2 on to Grid 3 (Commons) and Grids 2 and 4 (gangs)
 const [BLOCK_1, BLOCK_2, BLOCK_3, GRID_3] = [1, 2, 3, 7] as NodeId[];
 if (
   BLOCK_1 === undefined ||
@@ -124,7 +124,7 @@ describe("claiming", () => {
     ]);
   });
 
-  test("without an implant nothing is taken, and a new node lets the next ring be traced", () => {
+  test("without an implant nothing is taken, and a new node lets the next network be traced", () => {
     const state = squat({}, { revealed: [HOME, BLOCK_1, BLOCK_2, BLOCK_3, 4 as NodeId] });
     expect([apply(state, { kind: "claim", node: BLOCK_2 }), traceTarget(state)]).toEqual([
       [],

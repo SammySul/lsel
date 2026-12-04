@@ -27,6 +27,10 @@ export const FRESH: GameState = {
   revealed: [HOME],
   cells: [],
   glut: {},
+  botnets: [],
+  ops: {},
+  vaults: [],
+  patchAt: 0.4,
 };
 
 /** Ticks `n` times and returns everything that happened. */

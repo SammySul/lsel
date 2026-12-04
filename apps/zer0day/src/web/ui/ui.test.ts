@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mapOf, type NodeId } from "../../sim/map.ts";
 import { span, stacks } from "./format.ts";
 import { noticeFor as notice } from "./notices.ts";
+import { summaryLines } from "./summary.ts";
 
 const noticeFor = (event: Parameters<typeof notice>[0]) => notice(event, mapOf(7));
 
@@ -33,6 +34,10 @@ describe("notices", () => {
       noticeFor({ kind: "unlocked", unlock: "badge-cloner" }),
       noticeFor({ kind: "node-revealed", node: 1 as NodeId }),
       noticeFor({ kind: "node-claimed", node: 2 as NodeId }),
+      noticeFor({ kind: "skill-up", skill: "flood", level: 3 }),
+      noticeFor({ kind: "vault-cleared", vault: "tollbooth" }),
+      noticeFor({ kind: "op-lost", botnet: 0, node: 1 as NodeId }),
+      noticeFor({ kind: "botnet-home", botnet: 0 }),
     ]).toEqual([
       "Build-out level 5",
       "E-waste dump mastery 10",
@@ -41,6 +46,10 @@ describe("notices", () => {
       "Badge cloner ready",
       "Block 1 traced",
       "Block 2 is yours",
+      "Floods level 3",
+      "The Tollbooth cleared",
+      "Knocked offline at Block 1",
+      "The botnet is home",
     ]);
   });
 
@@ -53,6 +62,42 @@ describe("notices", () => {
       noticeFor({ kind: "planted", bed: 0, crop: "greens" }),
       noticeFor({ kind: "harvested", bed: 0, crop: "greens" }),
       noticeFor({ kind: "cell-changed", node: 2 as NodeId }),
-    ]).toEqual([null, null, null, null, null, null, null]);
+      noticeFor({ kind: "group-beaten", botnet: 0, node: 2 as NodeId }),
+      noticeFor({ kind: "bot-offline", botnet: 0, bot: 0 }),
+      noticeFor({ kind: "botnet-launched", botnet: 0, node: 2 as NodeId }),
+    ]).toEqual([null, null, null, null, null, null, null, null, null, null]);
+  });
+});
+
+describe("the away summary's lines", () => {
+  test("lead with what was won: a node taken, a vault cleared, ops levels, then what was made and used", () => {
+    expect(
+      summaryLines(
+        {
+          awayMs: 3_600_000,
+          items: [
+            { item: "coin", change: 210 },
+            { item: "burner", change: -2 },
+            { item: "patch", change: -1 },
+          ],
+          levels: [],
+          rooms: [],
+          unlocks: [],
+          crew: [],
+          traced: [],
+          claimed: [1 as NodeId],
+          skills: [{ skill: "command", from: 9, to: 10 }],
+          vaults: ["pawn-shop"],
+          full: [],
+        },
+        mapOf(7),
+      ),
+    ).toEqual([
+      "Block 1 is yours",
+      "The Pawn shop cleared",
+      "Command level 9 to 10",
+      "Made 210 coin",
+      "Used 2 burners, 1 patch",
+    ]);
   });
 });

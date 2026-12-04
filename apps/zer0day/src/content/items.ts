@@ -22,6 +22,19 @@ const table = {
   "relay-kit": { name: "Relay kits", one: "Relay kit", tier: 1 },
   fiber: { name: "Fiber", tier: 2 },
   drives: { name: "Drives", one: "Drive", tier: 2 },
+  board: { name: "Boards", one: "Board", tier: 1 },
+  "ping-flood": { name: "Ping floods", one: "Ping flood", tier: 1 },
+  "syn-flood": { name: "SYN floods", one: "SYN flood", tier: 1 },
+  fuzzer: { name: "Fuzzers", one: "Fuzzer", tier: 1 },
+  "stack-smash": { name: "Stack smashes", one: "Stack smash", tier: 1 },
+  "spam-run": { name: "Spam runs", one: "Spam run", tier: 1 },
+  "spear-phish": { name: "Spear phishes", one: "Spear phish", tier: 1 },
+  "packet-filter": { name: "Packet filters", one: "Packet filter", tier: 1 },
+  lockdown: { name: "Lockdowns", one: "Lockdown", tier: 1 },
+  "proxy-chain": { name: "Proxy chains", one: "Proxy chain", tier: 1 },
+  patch: { name: "Patches", one: "Patch", tier: 1 },
+  "brokers-ledger": { name: "Broker's ledgers", one: "Broker's ledger", tier: 1 },
+  "toll-tag": { name: "Toll tags", one: "Toll tag", tier: 1 },
 } as const satisfies Record<string, Item>;
 
 export type ItemId = keyof typeof table;

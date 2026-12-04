@@ -3,6 +3,7 @@
 import type { CrewId } from "../content/crew.ts";
 import { DEPARTMENT_IDS, type DepartmentId } from "../content/departments.ts";
 import { ITEM_IDS, type ItemId } from "../content/items.ts";
+import { SKILL_IDS, type SkillId, type VaultId } from "../content/ops.ts";
 import { ROOM_IDS, type RoomId } from "../content/rooms.ts";
 import type { UnlockId } from "../content/unlocks.ts";
 import { LEVELS } from "./levels.ts";
@@ -25,6 +26,13 @@ export type Summary = {
   readonly crew: readonly CrewId[];
   readonly traced: readonly NodeId[];
   readonly claimed: readonly NodeId[];
+  /** Ops levels gained. */
+  readonly skills: readonly {
+    readonly skill: SkillId;
+    readonly from: number;
+    readonly to: number;
+  }[];
+  readonly vaults: readonly VaultId[];
   /** Items with no space left at the end: what stopped being made. */
   readonly full: readonly ItemId[];
 };
@@ -52,6 +60,12 @@ export function summarize(before: Snapshot, after: Snapshot, awayMs: number): Su
     crew: added(before.crew, after.crew),
     traced: added(before.revealed, after.revealed),
     claimed: added(ownedNodes(before), ownedNodes(after)),
+    skills: SKILL_IDS.map((skill) => ({
+      skill,
+      from: LEVELS.levelOf(before.ops[skill] ?? 0),
+      to: LEVELS.levelOf(after.ops[skill] ?? 0),
+    })).filter(({ from, to }) => to > from),
+    vaults: added(before.vaults, after.vaults),
     full: ITEM_IDS.filter((item) => space(after, item) === 0),
   };
 }
@@ -64,5 +78,7 @@ export const eventful = (s: Summary) =>
     s.unlocks.length +
     s.crew.length +
     s.traced.length +
-    s.claimed.length >
+    s.claimed.length +
+    s.skills.length +
+    s.vaults.length >
   0;

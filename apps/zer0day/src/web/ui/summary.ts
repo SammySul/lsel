@@ -2,6 +2,7 @@
 
 import { CREW } from "../../content/crew.ts";
 import { DEPARTMENTS } from "../../content/departments.ts";
+import { SKILLS, VAULTS } from "../../content/ops.ts";
 import { numeral, ROOMS } from "../../content/rooms.ts";
 import { UNLOCKS } from "../../content/unlocks.ts";
 import { type GameMap, nodeOf } from "../../sim/map.ts";
@@ -17,10 +18,12 @@ export function summaryLines(summary: Summary, map: GameMap): string[] {
     ...summary.unlocks.map((unlock) => `${UNLOCKS[unlock].name} ready`),
     ...summary.crew.map((crew) => `${CREW[crew].name} joined the crew`),
     ...summary.claimed.map((node) => `${nodeOf(map, node).name} is yours`),
+    ...summary.vaults.map((vault) => `${VAULTS[vault].name} cleared`),
     ...summary.traced.map((node) => `${nodeOf(map, node).name} traced`),
     ...summary.levels.map(
       ({ department, from, to }) => `${DEPARTMENTS[department].name} level ${from} to ${to}`,
     ),
+    ...summary.skills.map(({ skill, from, to }) => `${SKILLS[skill]} level ${from} to ${to}`),
     ...(gained.length > 0
       ? [`Made ${stacks(gained.map(({ item, change }) => ({ item, amount: change })))}`]
       : []),

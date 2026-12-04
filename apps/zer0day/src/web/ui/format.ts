@@ -28,3 +28,7 @@ export const stacks = (list: readonly Stack[]) =>
 /** Item names alone, as "e-waste, runoff". */
 export const names = (list: readonly Stack[]) =>
   [...new Set(list.map(({ item }) => ITEMS[item].name.toLowerCase()))].join(", ");
+
+/** A name inside a sentence: "Lookout" as "lookout", "The Broker" as "the Broker". */
+export const common = (name: string) =>
+  name.startsWith("The ") ? `the ${name.slice(4)}` : name.toLowerCase();

@@ -1,4 +1,4 @@
-// What is made once: the floor's rooms level by level, the kits Build-out makes, and the tools Dev writes.
+// What Build-out and Dev make: the floor's rooms level by level, kits, rigs, and the tools Dev writes.
 
 import { type Action, MINUTE, of, one } from "./action.ts";
 import type { Stack } from "./items.ts";
@@ -118,6 +118,22 @@ export const PROJECTS = {
     minutes: 30,
     inputs: of([30, "parts"], [40, "chips"]),
   }),
+  "uplink-1": build({
+    room: "uplink",
+    tier: 1,
+    name: "Uplink I",
+    level: 11,
+    minutes: 25,
+    inputs: of([30, "parts"], [40, "chips"]),
+  }),
+  "rack-room-1": build({
+    room: "rack-room",
+    tier: 1,
+    name: "Rack room I",
+    level: 13,
+    minutes: 30,
+    inputs: of([40, "parts"], [30, "chips"]),
+  }),
   implant: {
     name: "Implant",
     department: "buildout",
@@ -144,6 +160,16 @@ export const PROJECTS = {
     inputs: of([20, "parts"], [10, "chips"]),
     xp: 240,
     result: one("relay-kit"),
+  },
+  board: {
+    name: "Board",
+    department: "buildout",
+    level: 13,
+    room: "rack-room",
+    durationMs: 10 * MINUTE,
+    inputs: of([20, "parts"], [20, "chips"]),
+    xp: 300,
+    result: one("board"),
   },
   "closet-2": build({
     room: "closet",

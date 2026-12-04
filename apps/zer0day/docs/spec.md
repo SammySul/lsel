@@ -178,10 +178,10 @@ As built so far (tier 1), with what was decided on the way:
   not with Freight elevator II: level II needs tier 2 materials and office
   parks are tier 1.
 - **Recon** scans the block for data until the map exists (step 4).
-- **Only what has a use is built:** botnet gear and the burning of burners
-  arrive with botnets (step 5), tool tiers with tier 2, and Dev has the eight
-  tools that affect systems that exist. Lifting and burners are built, though
-  nothing burns them yet.
+- **Only what has a use is built:** tool tiers arrive with tier 2, and Dev has
+  the eight tools that affect systems that exist. Botnet gear is built at the
+  Workbench once there is an Uplink, and a botnet burns the burners that
+  Lifting and Cleaning make (section 7.7).
 - **Hydroponics:** a bed is planted for 2 water, grows greens in 5 minutes and
   empties when harvested; a meal is 2 greens and 1 water. Crops have no
   mastery yet.
@@ -327,6 +327,55 @@ Rewards are standing, coin and bounty tokens spent in that faction's shop.
 - Tripwires on the cell lower the chance and repel weak raids alone.
 - The floor itself is never raided.
 
+### 7.7 As built in step 5
+
+Tier 1, with what was decided on the way. Every number is a first tuning,
+checked by playing each setup 40 times (`src/sim/balance.test.ts`).
+
+- **Rooms:** Uplink I (Build-out 11) gives the first botnet and the Botnets
+  view; Rack room I (Build-out 13) lets Build-out make boards. Hardware makes
+  the gear once there is an Uplink.
+- **The board:** uptime 180, firewall 60, stealth 5%, one payload and one
+  defense. A firewall gets 2% of itself back each second.
+- **Payloads:** a rapid one (9 to 15 every 2 s, 85% accurate) and a heavy one
+  (21 to 33 every 4 s, 80%) of each type: ping flood and SYN flood, fuzzer and
+  stack smash, spam run and spear phish.
+- **Defenses:** packet filter (firewall +45), lockdown (hardening 4, taken off
+  every hit), proxy chain (stealth +20%). A bot leans on the type it carries,
+  so the table of section 7.2 works against your bots as it does for them.
+- **Hostiles:** lookout (stealth), tagger (firewall) and bruiser (hardening) on
+  tier 1; dealer, jammer and enforcer on tier 2. Deeper tiers have none yet,
+  so their nodes offer nothing to a botnet.
+- **Going out:** a burner for each link between home and the node, taken as
+  the botnet leaves, and 5 seconds a hop each way. The way back is free.
+- **Sweeps** run on any traced node no faction holds, your own included, so
+  the block never runs out of them. Each hostile beaten pays one roll of its
+  loot; a group pays Command XP, and the next arrives 3 seconds later.
+- **Garrisons** are three waves on a gang or rogue bot node. The last one
+  beaten makes the node yours, with a cell to set up.
+- **Vaults** sit on nodes the seed picks (a tier's vaults take its nodes in
+  the order of the nodes' own seeds), so they are never stored. Three waves,
+  the last with a boss. The Pawn shop's first clear pays 150 coin and the
+  Broker's ledger (a lure, 30 to 42 every 4 s, 90%); the Tollbooth's pays 250
+  coin and the toll tag (hardening 6, firewall +30). A cleared vault can be run
+  again for its loot.
+- **Patches** give back 40% of a bot's uptime, at most one every 30 seconds a
+  bot, under a threshold of never, 20, 40, 60 or 80%.
+- **Home:** every bot knocked offline ends the op. At home a bot is whole
+  again in 2 minutes, and a botnet goes out only with every bot whole. Gear
+  changes hands only at home.
+- **Ops levels** use the departments' curve. A point of damage dealt or taken
+  is 0.3 XP; a level of a payload type adds 1% to its damage, a Defense level
+  takes 0.5% off what is taken (to half at most), and Command adds bots.
+- **How hard:** a lone board without a defense sweeps 1 to 12 groups. One
+  board takes the block's garrison in under half its tries, two fitted for it
+  always do. The Pawn shop wants two boards with lures; the Tollbooth is won
+  about half the time by two fitted for it.
+- **Not built yet:** utilities, formation beyond the order of the bots, the
+  second and third botnets (Uplink III and V), rigs past the board, tier 2's
+  vaults, the repair bench, bounties and raids (step 6), and Dev's botnet
+  tools.
+
 ---
 
 ## 8. Map, nodes and cells
@@ -344,8 +393,9 @@ As built in step 4:
   `?seed=<n>` in the address fixes the seed, for tests and for sharing a map.
 - **Tracing** is a 2-minute Recon job, from level 2, that puts the
   lowest-numbered hidden node next to one of yours on the map.
-- **Tier 2 materials** are bought at the Commons' market until a tier 2 node
-  is taken (botnets, step 5). A faction's market opens once one of its nodes
+- **Tier 2 materials** are bought at the Commons' market. A botnet can take a
+  gang's tier 2 node, but its cell gives what a tier 1 cell does until tier 2's
+  resources are built (step 7). A faction's market opens once one of its nodes
   is traced.
 - **Fencing** runs earn coin only; standing and contracts come with factions
   (step 6). Each sale of a good lowers its price 3%, to at most 30%, and it
@@ -555,7 +605,8 @@ becomes a drawer.
 - Keyboard: `1` to `0` select departments, `j` and `k` move through the list,
   `Enter` assigns whoever is free and fastest, `x` stops, `p` raises mastery
   from the pool, `b` plants an empty bed, `m` opens the map (`j`, `k` and `Enter` move
-  and claim there), `0` is Fencing, `i` opens the inbox, `s` turns sound on or
+  and claim there), `n` opens Botnets (`Enter` sends the botnet to the selected
+  target, `x` calls it home), `0` is Fencing, `i` opens the inbox, `s` turns sound on or
   off, `Esc` backs out, `?` opens help: how the game works, the keys and the
   volumes. Every key is shown next to its action.
 - Nothing is left to guess: each department and the map open with one line on
@@ -587,11 +638,12 @@ Field": a planet, a starfield and a station of sprites) the game began with.
 
 | Piece      | How                                                                                                             |
 | ---------- | --------------------------------------------------------------------------------------------------------------- |
-| Floor plan | A cell per room, four to a row, each room in its fixed place: its name, its level, and what happens inside      |
+| Floor plan | A cell per room, five to a row, each room in its fixed place: its name, its level, and what happens inside      |
 | Crew list  | Under the plan where there are lines for it: each crew member's job and its bar, as a process list (`$ ps`)     |
 | Node map   | Each node by its holder's mark (`@` yours, `o` unclaimed, `x` gangs, `*` rogue bots, `+ # ^ &` the factions)    |
 | Links      | Wires that turn in the channel before the farther column and join where they meet; dashed into what is untraced |
-| Botnets    | Two lines of bots trading packets, with firewall and uptime bars mirrored from the text panel (step 5)          |
+| Botnets    | Bots on the left, hostiles on the right, each with a firewall and an uptime bar, and packets crossing between   |
+| Routes     | On the way out and back, the botnet is a packet on a wire from home to the node, hop by hop                     |
 
 ### 12.3 What moves on the floor
 
@@ -605,6 +657,12 @@ Every running job shows up, and only running jobs do:
   typing at the dev desk, steam in the grow room while someone cooks.
 - Each bed grows from `.` to `Y`, and turns red when it is ready.
 - Whoever has no job sleeps in the bunks.
+- The uplink shows the bots at home; a botnet out is a packet leaving it, and
+  coming back. The rack room shows a mark for every rig built.
+- The fifteenth cell of the plan is the stairwell, hatched: nothing is built
+  there.
+- A box too narrow for the plan with its levels gets smaller letters, and a
+  phone's strip shorter names (Lift, Gen, Bench).
 - The server closet's lights flicker and the generator hums. This is the one
   decorative motion, which `DESIGN.md` allows inside a game's scene; like all
   scene motion it stops under `prefers-reduced-motion` (section 11.3).
@@ -617,7 +675,9 @@ Every running job shows up, and only running jobs do:
   low-passed, with no echo (high, thin blips were tried and rejected on
   2026-11-18). A finished job is a muted knock; a milestone is two notes.
   Each is a list of ZzFX parameters, tuned by ear in ZzFX's designer. Every
-  step of the build order adds the sounds for what it adds.
+  step of the build order adds the sounds for what it adds. Step 5's three (a
+  group beaten, an op lost, a vault cleared) are built from the same shapes and
+  have not been tuned by ear yet.
 - **Ambience** is a deep, quiet rumble that drifts, and nothing else: no
   notes (rejected on 2026-11-18). It is generated, so it never loops audibly.
   It was made for a station; retuning it toward a server room's hum is open.
@@ -694,7 +754,8 @@ tools/       balance simulator.
 
 - One versioned document with a migration per version. The retheme started the
   format over at version 1 under the game's new name: saves of the station game
-  are not read.
+  are not read. Version 2 added botnets, which a version 1 save is read as
+  having none of.
 - Autosave to the browser every 30 seconds, after every command, on milestones
   (a room, an unlock, a recruit, a node, a level) and when the page is put
   away. Never during catch-up.
@@ -757,7 +818,8 @@ three-month target is checked without three months of play.
 ## 15. Build order
 
 Each step ends with something playable. Steps 0 to 4 were built as the station
-game and rethemed in place.
+game and rethemed in place. Step 5 was built on 2026-12-04 at tier 1 (section
+7.7).
 
 | Step | Contents                                                                                                                        |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,6 +1,7 @@
 // The help panel's lines, with numbers read from the rules.
 
 import { percent } from "@sammysul/lsel";
+import { BOT_LEVELS, STRONG, WEAK } from "../../content/ops.ts";
 import { LOCKER_SIZES } from "../../content/rooms.ts";
 import { MASTERY_STEPS, POOL_CHECKPOINTS, POOL_SHARE } from "../../sim/mastery.ts";
 
@@ -45,5 +46,19 @@ export const GUIDE: readonly (readonly [string, string])[] = [
   [
     "Cells",
     "Every node you claim gets one. It works with nobody assigned: pick what it does, and install kits from Build-out.",
+  ],
+  [
+    "Botnets",
+    "The Uplink runs one. Boards from Build-out become its bots, and Hardware makes their payloads, defenses and patches. Sent to a node it fights on its own, while you are away too, and each hop out burns a burner.",
+  ],
+  [
+    "Fights",
+    `Floods beat firewalls, exploits beat hardening and lures beat stealth, each hitting ${percent(STRONG - 1)} harder; against the next in that order each hits ${percent(1 - WEAK)} softer. A hit takes the firewall first, which comes back, then uptime, which only a patch or the trip home gives back.`,
+  ],
+  [
+    "Ops",
+    `A sweep pays loot group after group until you call it home. A garrison beaten makes a gang's node yours. A vault's first clear pays a piece found nowhere else. Command levels ${list(
+      BOT_LEVELS.map(String),
+    )} each add a bot.`,
   ],
 ];

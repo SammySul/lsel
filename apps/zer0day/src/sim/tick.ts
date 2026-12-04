@@ -1,15 +1,15 @@
-// One tick of the game: jobs progress, beds grow, prices recover.
+// One tick of the game: jobs progress, beds grow, cells trickle, botnets fight, prices recover.
 
 import { ACTION_IDS, ACTIONS, type Action, type ActionId, isOnce } from "../content/actions.ts";
 import { SPECS, TRICKLE_TICKS } from "../content/cells.ts";
 import { BUNKS_RECRUITS, type CrewId } from "../content/crew.ts";
 import { CROPS } from "../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../content/departments.ts";
-import type { Stack } from "../content/items.ts";
 import { type GameEvent, NO_EVENTS } from "./events.ts";
+import { advanceBotnets, fitBotnets } from "./fight.ts";
 import { LEVELS } from "./levels.ts";
 import { isMasteryStep, MASTERY, POOL_SHARE } from "./mastery.ts";
-import { nextRandom } from "./rng.ts";
+import { pick, random } from "./roll.ts";
 import {
   bonusChance,
   FED_TICKS,
@@ -26,31 +26,14 @@ import {
 } from "./rules.ts";
 import type { GameState } from "./state.ts";
 import { fitBeds, give, pay, store } from "./stock.ts";
+import { TICK_MS } from "./time.ts";
 
-export const TICK_MS = 200;
+export { TICK_MS } from "./time.ts";
 
 /** Each sale of a good lowers its price by this much, down to GLUT_MAX off; it recovers one step in 5 minutes. */
 export const GLUT_STEP = 0.03;
 export const GLUT_MAX = 0.3;
 const GLUT_RECOVERY = GLUT_STEP / 1500;
-
-/** The next roll of the game's generator, 0 to under 1. */
-function random(state: GameState): number {
-  const { value, rng } = nextRandom(state.rng);
-  state.rng = rng;
-  return value;
-}
-
-/** One stack from a loot table, by weight. */
-function pick(state: GameState, table: readonly (Stack & { readonly weight: number })[]): Stack {
-  const total = table.reduce((sum, entry) => sum + entry.weight, 0);
-  let at = random(state) * total;
-  for (const entry of table) {
-    at -= entry.weight;
-    if (at < 0) return entry;
-  }
-  return table[table.length - 1] ?? { item: "e-waste", amount: 0 };
-}
 
 function gainXp(state: GameState, department: DepartmentId, xp: number, events: GameEvent[]): void {
   const before = state.xp[department] ?? 0;
@@ -111,6 +94,7 @@ function finish(state: GameState, crew: CrewId, id: ActionId, events: GameEvent[
       state.rooms[result.room] = result.level;
       events.push({ kind: "room-built", room: result.room, level: result.level });
       fitBeds(state);
+      fitBotnets(state);
       const recruit = result.room === "bunks" ? BUNKS_RECRUITS[result.level - 1] : undefined;
       if (recruit !== undefined && !state.crew.includes(recruit)) {
         state.crew.push(recruit);
@@ -221,6 +205,7 @@ export function tick(state: GameState): readonly GameEvent[] {
   }
   grow(state, events);
   trickle(state);
+  advanceBotnets(state, events);
   recoverPrices(state);
   return events.length > 0 ? events : NO_EVENTS;
 }

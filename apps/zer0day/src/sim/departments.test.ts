@@ -82,7 +82,7 @@ describe("lifting and recon", () => {
     ]);
   });
 
-  test("a scan of the home ring is 1 data in 6 s", () => {
+  test("a scan of the block is 1 data in 6 s", () => {
     const state = squat({ antenna: 1 }, {}, "scan-block");
     expect([run(state, 29), state.items]).toEqual([[], {}]);
     run(state, 1);

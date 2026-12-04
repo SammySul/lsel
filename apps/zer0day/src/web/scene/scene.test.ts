@@ -6,6 +6,7 @@ import { tick } from "../../sim/tick.ts";
 import { drawFloor } from "./floor.ts";
 import { activityOf, describeScene } from "./frame.ts";
 import { drawMap } from "./netmap.ts";
+import { describeOps, drawOps } from "./ops.ts";
 import { screen } from "./screen.ts";
 
 function floor(state: GameState, cols: number, rows: number, timeMs: number | null = null) {
@@ -27,6 +28,33 @@ function map(state: GameState, selected: number, timeMs: number | null = null) {
     timeMs: timeMs ?? 0,
     still: timeMs === null,
   });
+  return text.text();
+}
+
+const GRID_2 = 6 as NodeId;
+
+/** A floor with an Uplink and a Rack room, two fitted boards at home and one in the lockers; Grid 2 is the gangs', two hops out. */
+function net(): GameState {
+  const state = newGame(7);
+  state.rooms = { ...state.rooms, uplink: 1, "rack-room": 1 };
+  state.revealed = [0, 1, 2, 3, 4, 6] as NodeId[];
+  state.items = { board: 1, burner: 6, patch: 3 };
+  state.ops = { command: 816 };
+  const bot = (payload: "spam-run" | "fuzzer", defense: "lockdown" | "proxy-chain") => ({
+    rig: "board" as const,
+    payloads: [{ id: payload, cooldownMs: 0 }],
+    defenses: [defense],
+    uptime: 180,
+    firewall: 60,
+    patchMs: 0,
+  });
+  state.botnets = [{ bots: [bot("spam-run", "lockdown"), bot("fuzzer", "proxy-chain")], op: null }];
+  return state;
+}
+
+function ops(state: GameState, cols: number, rows: number, timeMs: number | null = null) {
+  const text = screen(cols, rows);
+  drawOps(text, { state, botnet: 0, timeMs: timeMs ?? 0, still: timeMs === null });
   return text.text();
 }
 
@@ -77,6 +105,8 @@ describe("what the scene shows", () => {
         running: [],
         beds: [],
         building: [],
+        botnets: [],
+        rigs: 0,
       },
       "The floor plan.",
     ]);
@@ -156,44 +186,59 @@ describe("what the scene shows", () => {
 
 describe("the floor plan", () => {
   test("a new floor on a phone: every room has its place, and only the server closet is lit", () => {
-    expect(floor(newGame(7), 41, 10)).toEqual([
-      "┌─────────┬─────────┬─────────┬─────────┐",
-      "│Elevator │Closet   │Generator│Lockers  │",
-      "│         │..:.:...:│         │         │",
-      "├─────────┼─────────┼─────────┼─────────┤",
-      "│Cleanroom│Workbench│Dev desk │Antenna  │",
-      "│         │         │         │         │",
-      "├─────────┼─────────┼─────────┼─────────┤",
-      "│Bunks    │Grow room│Cage     │Dead drop│",
-      "│         │         │         │         │",
-      "└─────────┴─────────┴─────────┴─────────┘",
+    expect(floor(newGame(7), 51, 10)).toEqual([
+      "┌─────────┬─────────┬─────────┬─────────┬─────────┐",
+      "│Elevator │Closet   │Generator│Lockers  │Uplink   │",
+      "│         │..:.:...:│         │         │         │",
+      "├─────────┼─────────┼─────────┼─────────┼─────────┤",
+      "│Cleanroom│Workbench│Dev desk │Antenna  │Rack room│",
+      "│         │         │         │         │         │",
+      "├─────────┼─────────┼─────────┼─────────┼─────────┤",
+      "│Bunks    │Grow room│Cage     │Dead drop│/////////│",
+      "│         │         │         │         │/////////│",
+      "└─────────┴─────────┴─────────┴─────────┴─────────┘",
+    ]);
+  });
+
+  test("a phone narrower than nine characters a room shortens the names to fit seven", () => {
+    expect(floor(newGame(7), 44, 10)).toEqual([
+      " ┌───────┬───────┬───────┬───────┬───────┐",
+      " │Lift   │Closet │Gen    │Lockers│Uplink │",
+      " │       │..:.:..│       │       │       │",
+      " ├───────┼───────┼───────┼───────┼───────┤",
+      " │Clean  │Bench  │Desk   │Antenna│Racks  │",
+      " │       │       │       │       │       │",
+      " ├───────┼───────┼───────┼───────┼───────┤",
+      " │Bunks  │Grow   │Cage   │Drop   │///////│",
+      " │       │       │       │       │///////│",
+      " └───────┴───────┴───────┴───────┴───────┘",
     ]);
   });
 
   test("a screen too small for the plan stays empty", () => {
-    expect(floor(newGame(7), 36, 10).join("")).toBe("");
+    expect(floor(newGame(7), 40, 10).join("")).toBe("");
   });
 
   test("held still, every job shows in its room: runners at the doors, the bed, the antenna, the desk", () => {
-    expect(floor(busy(), 57, 21)).toEqual([
+    expect(floor(busy(), 71, 21)).toEqual([
       "",
       "",
-      "┌─────────────┬─────────────┬─────────────┬─────────────┐",
-      "│Elevator I   │Closet I     │Generator    │Lockers      │",
-      "│            >│..:.:...:::.:│             │             │",
-      "│             │             │             │             │",
-      "│             │             │             │             │",
-      "├─────────────┼─────────────┼─────────────┼─────────────┤",
-      "│Cleanroom I  │Workbench I  │Dev desk I   │Antenna I    │",
-      "│             │             │> _          │)   )   )   )│",
-      "│             │             │             │             │",
-      "│             │             │             │             │",
-      "├─────────────┼─────────────┼─────────────┼─────────────┤",
-      "│Bunks III    │Grow room I  │Cage I       │Dead drop    │",
-      "│             │i _          │            >│             │",
-      "│             │             │             │             │",
-      "│             │             │             │             │",
-      "└─────────────┴─────────────┴─────────────┴─────────────┘",
+      "┌─────────────┬─────────────┬─────────────┬─────────────┬─────────────┐",
+      "│Elevator I   │Closet I     │Generator    │Lockers      │Uplink       │",
+      "│            >│..:.:...:::.:│             │             │             │",
+      "│             │             │             │             │             │",
+      "│             │             │             │             │             │",
+      "├─────────────┼─────────────┼─────────────┼─────────────┼─────────────┤",
+      "│Cleanroom I  │Workbench I  │Dev desk I   │Antenna I    │Rack room    │",
+      "│             │             │> _          │)   )   )   )│             │",
+      "│             │             │             │             │             │",
+      "│             │             │             │             │             │",
+      "├─────────────┼─────────────┼─────────────┼─────────────┼─────────────┤",
+      "│Bunks III    │Grow room I  │Cage I       │Dead drop    │/////////////│",
+      "│             │i _          │            >│             │/////////////│",
+      "│             │             │             │             │/////////////│",
+      "│             │             │             │             │/////////////│",
+      "└─────────────┴─────────────┴─────────────┴─────────────┴─────────────┘",
       "",
       "",
       "",
@@ -201,11 +246,11 @@ describe("the floor plan", () => {
   });
 
   test("in motion a runner who is away leaves a dot at the door, and the desk types", () => {
-    const lines = floor(busy(), 57, 21, 1000);
+    const lines = floor(busy(), 71, 21, 1000);
     expect([lines[4], lines[9], lines[14]]).toEqual([
-      "│            ·│::.:.:::.:..:│             │             │",
-      "│             │             │> make_      │)   )   )   )│",
-      "│             │i _          │            ·│             │",
+      "│            ·│::.:.:::.:..:│             │             │             │",
+      "│             │             │> make_      │)   )   )   )│             │",
+      "│             │i _          │            ·│             │/////////////│",
     ]);
   });
 
@@ -218,21 +263,21 @@ describe("the floor plan", () => {
     apply(state, { kind: "assign", crew: "ines-duarte", action: "generator-1" });
     // half of the 15 minutes
     for (let i = 0; i < 2250; i++) tick(state);
-    expect(floor(state, 41, 10).slice(1, 9)).toEqual([
-      "│Elevator │Closet   │Generator│Lockers  │",
-      "│         │..:.:...:│[####...]│         │",
-      "├─────────┼─────────┼─────────┼─────────┤",
-      "│Cleanroom│Workbench│Dev desk │Antenna  │",
-      "│         │         │         │         │",
-      "├─────────┼─────────┼─────────┼─────────┤",
-      "│Bunks    │Grow room│Cage     │Dead drop│",
-      "│z        │         │         │         │",
+    expect(floor(state, 51, 10).slice(1, 9)).toEqual([
+      "│Elevator │Closet   │Generator│Lockers  │Uplink   │",
+      "│         │..:.:...:│[####...]│         │         │",
+      "├─────────┼─────────┼─────────┼─────────┼─────────┤",
+      "│Cleanroom│Workbench│Dev desk │Antenna  │Rack room│",
+      "│         │         │         │         │         │",
+      "├─────────┼─────────┼─────────┼─────────┼─────────┤",
+      "│Bunks    │Grow room│Cage     │Dead drop│/////////│",
+      "│z        │         │         │         │/////////│",
     ]);
   });
 
   test("with lines to spare the crew's jobs are listed under the plan, as bars unless held still", () => {
-    expect(floor(busy(), 57, 24)[19]).toBe("ana     Office park          working");
-    expect(floor(busy(), 57, 24, 0).slice(17)).toEqual([
+    expect(floor(busy(), 71, 24)[19]).toBe("ana     Office park          working");
+    expect(floor(busy(), 71, 24, 0).slice(17)).toEqual([
       "",
       "$ ps",
       "ana     Office park          [###.....]",
@@ -240,6 +285,87 @@ describe("the floor plan", () => {
       "tomas   Scan the block       [###.....]",
       "carla   dump-m4p.kml         [........]",
       "",
+    ]);
+  });
+});
+
+describe("the uplink and the rack room", () => {
+  test("show the bots at home and the rigs built, then the botnet as a packet on its way out", () => {
+    const state = net();
+    expect(floor(state, 51, 10).filter((_, row) => row === 2 || row === 5)).toEqual([
+      "│         │..:.:...:│         │         │oo       │",
+      "│         │         │         │         │###      │",
+    ]);
+    apply(state, { kind: "launch", botnet: 0, op: "garrison", node: GRID_2 });
+    expect([floor(state, 51, 10)[2], describeScene(state)]).toEqual([
+      "│         │..:.:...:│         │         │    >    │",
+      "The floor plan. A botnet is on its way to Grid 2.",
+    ]);
+  });
+});
+
+describe("the botnet scene", () => {
+  test("at home it lists the bots, each with its firewall and uptime, and what is held for them", () => {
+    const state = net();
+    expect([ops(state, 60, 8), describeOps(state, 0)]).toEqual([
+      [
+        "$ botnet 1 --status",
+        "home, ready",
+        "",
+        "board    (====) [######]",
+        "board    (====) [######]",
+        "",
+        "patch under 40%  3 patches, 6 burners",
+        "",
+      ],
+      "Botnet 1: home, ready. Bot 1, a board: 100% uptime. Bot 2, a board: 100% uptime.",
+    ]);
+  });
+
+  test("on the way it is a packet on the route, hop by hop, with the time left", () => {
+    const state = net();
+    apply(state, { kind: "launch", botnet: 0, op: "garrison", node: GRID_2 });
+    for (let i = 0; i < 20; i++) tick(state);
+    expect(ops(state, 60, 8).slice(1, 5)).toEqual([
+      "out to Grid 2, 6.0 s",
+      "",
+      "@────────────>──x───────────────x",
+      "Home            Block 1         Grid 2",
+    ]);
+  });
+
+  test("in a fight both lines face each other, and a hostile without a firewall has no bar for one", () => {
+    const state = net();
+    apply(state, { kind: "launch", botnet: 0, op: "garrison", node: GRID_2 });
+    for (let i = 0; i < 80; i++) tick(state);
+    expect([ops(state, 60, 5), ops(state, 44, 5).slice(3), describeOps(state, 0)]).toEqual([
+      [
+        "$ botnet 1 --status",
+        "at Grid 2's garrison, wave 1 of 3",
+        "",
+        "board    (=...) [######]            [####..]        dealer",
+        "board    (====) [######]            [######]        dealer",
+      ],
+      ["board    [######]          [####..] dealer", "board    [######]          [######] dealer"],
+      "Botnet 1: at Grid 2's garrison, wave 1 of 3. Bot 1, a board: 100% uptime. Bot 2, a board: 100% uptime. Against dealer, dealer.",
+    ]);
+  });
+
+  test("in motion each side's packets cross the lane, and a bot knocked offline is said to be", () => {
+    const state = net();
+    apply(state, { kind: "launch", botnet: 0, op: "garrison", node: GRID_2 });
+    for (let i = 0; i < 80; i++) tick(state);
+    expect(ops(state, 60, 5, 1000).slice(3)).toEqual([
+      "board    (=...) [######]  <      >  [####..]        dealer",
+      "board    (====) [######]  >    <    [######]        dealer",
+    ]);
+    for (let i = 0; i < 400; i++) tick(state);
+    expect([ops(state, 60, 5).slice(3), describeOps(state, 0)]).toEqual([
+      [
+        "board    (....) [......]            [#.....] (=...) jammer",
+        "board    (=...) [####..]            [######]        enforcer",
+      ],
+      "Botnet 1: at Grid 2's garrison, wave 2 of 3. Bot 1, a board: offline. Bot 2, a board: 70% uptime. Against jammer, enforcer.",
     ]);
   });
 });
