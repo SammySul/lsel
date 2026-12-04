@@ -2,7 +2,6 @@
 
 import {
   type DefenseId,
-  HOP_MS,
   PATCH_LEVELS,
   PAYLOADS,
   type PayloadId,
@@ -13,7 +12,7 @@ import { botSlots, launchBlock, route } from "./botnets.ts";
 import { type GameEvent, NO_EVENTS } from "./events.ts";
 import { startWar } from "./factions.ts";
 import type { NodeId } from "./map.ts";
-import { isFaction, ownerOf } from "./rules.ts";
+import { hopMs, isFaction, ownerOf } from "./rules.ts";
 import type { Botnet, GameState, OpKind } from "./state.ts";
 import { give, pay } from "./stock.ts";
 
@@ -116,7 +115,7 @@ function launch(state: GameState, index: number, kind: OpKind, node: NodeId): re
   for (const bot of botnet.bots) {
     for (const payload of bot.payloads) payload.cooldownMs = PAYLOADS[payload.id].everyMs;
   }
-  botnet.op = { kind, node, phase: "out", hops, waitMs: hops * HOP_MS, wave: 0, foes: [] };
+  botnet.op = { kind, node, phase: "out", hops, waitMs: hops * hopMs(state), wave: 0, foes: [] };
   const events: GameEvent[] = [{ kind: "botnet-launched", botnet: index, node }];
   const owner = ownerOf(state, node);
   if (kind === "garrison" && isFaction(owner)) startWar(state, owner, events);
@@ -127,7 +126,8 @@ function launch(state: GameState, index: number, kind: OpKind, node: NodeId): re
 function recall(state: GameState, index: number): readonly GameEvent[] {
   const op = state.botnets[index]?.op;
   if (op === undefined || op === null || op.phase === "back") return NO_EVENTS;
-  op.waitMs = op.phase === "out" ? op.hops * HOP_MS - op.waitMs : op.hops * HOP_MS;
+  const way = op.hops * hopMs(state);
+  op.waitMs = op.phase === "out" ? Math.max(way - op.waitMs, 0) : way;
   op.phase = "back";
   op.foes = [];
   return [{ kind: "botnet-recalled", botnet: index }];

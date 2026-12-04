@@ -6,10 +6,8 @@ import {
   DEFENSE_PER_LEVEL,
   edge,
   FIREWALL_REGEN,
-  HOP_MS,
   HOSTILES,
   PATCH_EVERY_MS,
-  PATCH_SHARE,
   PAYLOADS,
   REBUILD_MS,
   REST_MS,
@@ -24,12 +22,13 @@ import { capstone, countBounty, endConquered } from "./factions.ts";
 import { LEVELS } from "./levels.ts";
 import { mapOf, nodeOf } from "./map.ts";
 import { pick, random } from "./roll.ts";
-import { cellAt, specTotal } from "./rules.ts";
+import { cellAt, damageBonus, firewallRegen, hopMs, patchShare, rebuildSpeed } from "./rules.ts";
 import type { Bot, Botnet, Foe, GameState, Op } from "./state.ts";
 import { give, store } from "./stock.ts";
 import { TICK_MS } from "./time.ts";
 
-const REGEN_PER_TICK = (FIREWALL_REGEN * TICK_MS) / 1000;
+const perTick = (regen: number) => (regen * TICK_MS) / 1000;
+const HOSTILE_REGEN = perTick(FIREWALL_REGEN);
 
 function gainSkill(state: GameState, skill: SkillId, xp: number, events: GameEvent[]): void {
   const before = state.ops[skill] ?? 0;
@@ -75,10 +74,10 @@ function spawn(state: GameState, op: Op): Foe[] {
   }));
 }
 
-function comeHome(op: Op): void {
+function comeHome(state: GameState, op: Op): void {
   op.phase = "back";
   op.foes = [];
-  op.waitMs = op.hops * HOP_MS;
+  op.waitMs = op.hops * hopMs(state);
 }
 
 /** A beaten group pays its loot and Command XP; the last wave of a garrison or a vault pays what it was for. */
@@ -114,7 +113,7 @@ function won(state: GameState, index: number, op: Op, events: GameEvent[]): void
     for (const { item, amount } of VAULTS[vault].reward) give(state, item, amount);
     events.push({ kind: "vault-cleared", vault });
   }
-  comeHome(op);
+  comeHome(state, op);
 }
 
 /** A bot under the threshold takes a patch, if one is there and its last is long enough ago. */
@@ -122,7 +121,7 @@ function patch(state: GameState, bot: Bot, stats: BotStats): void {
   if (bot.patchMs > 0 || bot.uptime >= stats.uptime * state.patchAt) return;
   if ((state.items.patch ?? 0) < 1) return;
   give(state, "patch", -1);
-  bot.uptime = Math.min(bot.uptime + stats.uptime * PATCH_SHARE, stats.uptime);
+  bot.uptime = Math.min(bot.uptime + stats.uptime * patchShare(state), stats.uptime);
   bot.patchMs = PATCH_EVERY_MS;
 }
 
@@ -137,7 +136,8 @@ function fight(state: GameState, botnet: Botnet, index: number, op: Op, events: 
       if (foe === undefined) break;
       const attack = PAYLOADS[payload.id];
       payload.cooldownMs += attack.everyMs;
-      const scale = 1 + DAMAGE_PER_LEVEL * (skillLevel(state, attack.type) - 1);
+      const level = skillLevel(state, attack.type);
+      const scale = 1 + DAMAGE_PER_LEVEL * (level - 1) + damageBonus(state, attack.type);
       const dealt = strike(state, attack, scale, foe, HOSTILES[foe.kind]);
       if (dealt > 0) gainSkill(state, attack.type, dealt * XP_PER_DAMAGE, events);
     }
@@ -148,7 +148,7 @@ function fight(state: GameState, botnet: Botnet, index: number, op: Op, events: 
   for (const foe of op.foes) {
     if (foe.uptime <= 0) continue;
     const hostile = HOSTILES[foe.kind];
-    foe.firewall = Math.min(foe.firewall + hostile.firewall * REGEN_PER_TICK, hostile.firewall);
+    foe.firewall = Math.min(foe.firewall + hostile.firewall * HOSTILE_REGEN, hostile.firewall);
     foe.cooldownMs -= TICK_MS;
     if (foe.cooldownMs > 0) continue;
     const at = botnet.bots.findIndex((b) => b.uptime > 0);
@@ -162,24 +162,25 @@ function fight(state: GameState, botnet: Botnet, index: number, op: Op, events: 
   if (op.foes.every((foe) => foe.uptime <= 0)) won(state, index, op, events);
   else if (botnet.bots.every((bot) => bot.uptime <= 0)) {
     events.push({ kind: "op-lost", botnet: index, node: op.node });
-    comeHome(op);
+    comeHome(state, op);
   }
 }
 
 /** Every botnet's tick: at home its bots are rebuilt, out it travels or fights. */
 export function advanceBotnets(state: GameState, events: GameEvent[]): void {
-  const rebuildSpeed = 1 + specTotal(state, "rebuild");
+  const speed = rebuildSpeed(state);
+  const regen = perTick(firewallRegen(state));
   state.botnets.forEach((botnet, index) => {
     const { op } = botnet;
     for (const bot of botnet.bots) {
       const stats = botStats(bot);
       if (op === null) {
-        const step = (stats.uptime * TICK_MS * rebuildSpeed) / REBUILD_MS;
+        const step = (stats.uptime * TICK_MS * speed) / REBUILD_MS;
         bot.uptime = Math.min(bot.uptime + step, stats.uptime);
         bot.firewall = stats.firewall;
         bot.patchMs = 0;
       } else if (bot.uptime > 0) {
-        bot.firewall = Math.min(bot.firewall + stats.firewall * REGEN_PER_TICK, stats.firewall);
+        bot.firewall = Math.min(bot.firewall + stats.firewall * regen, stats.firewall);
         bot.patchMs = Math.max(bot.patchMs - TICK_MS, 0);
         // on the way home it is rebuilt for nothing
         if (op.phase === "fight") patch(state, bot, stats);
@@ -201,7 +202,7 @@ export function advanceBotnets(state: GameState, events: GameEvent[]): void {
     op.waitMs = 0;
     op.foes = spawn(state, op);
     // a raid repelled by another botnet leaves nothing to fight
-    if (op.foes.length === 0) comeHome(op);
+    if (op.foes.length === 0) comeHome(state, op);
   });
 }
 

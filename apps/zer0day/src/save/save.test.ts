@@ -146,7 +146,7 @@ describe("a save", () => {
       {
         ok: false,
         reason:
-          'state.items.gold: Invalid type: Expected ("coin" | "e-waste" | "runoff" | "handsets" | "greens" | "chips" | "water" | "burner" | "parts" | "meal" | "data" | "implant" | "stash-kit" | "relay-kit" | "tripwire-kit" | "cable-ends" | "dead-disks" | "fiber" | "drives" | "board" | "circuits" | "laptop" | "ping-flood" | "syn-flood" | "fuzzer" | "stack-smash" | "spam-run" | "spear-phish" | "packet-filter" | "lockdown" | "proxy-chain" | "patch" | "brokers-ledger" | "toll-tag" | "line-surge" | "token-box") but received "gold"',
+          'state.items.gold: Invalid type: Expected ("coin" | "e-waste" | "runoff" | "handsets" | "greens" | "chips" | "water" | "burner" | "parts" | "meal" | "data" | "implant" | "stash-kit" | "relay-kit" | "tripwire-kit" | "cable-ends" | "dead-disks" | "fiber" | "drives" | "board" | "circuits" | "laptop" | "ping-flood" | "syn-flood" | "fuzzer" | "stack-smash" | "spam-run" | "spear-phish" | "packet-filter" | "lockdown" | "proxy-chain" | "patch" | "brokers-ledger" | "toll-tag" | "line-surge" | "token-box" | "commons-tokens" | "conglomerate-tokens" | "bureau-tokens" | "archivists-tokens") but received "gold"',
       },
       { ok: false, reason: "state.items.e-waste: Invalid value: Expected >=0 but received -1" },
       { ok: false, reason: "state: a job belongs to someone not on the roster" },

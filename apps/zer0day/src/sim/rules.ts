@@ -1,7 +1,7 @@
 // Everything here is read off a game: none of it is stored, so none of it can go stale.
 
 import { ACTION_IDS, ACTIONS, type Action, type ActionId, isOnce } from "../content/actions.ts";
-import { CELL_ADDONS, SCRAP, SPECS, type SpecId } from "../content/cells.ts";
+import { CELL_ADDONS, CELL_SLOTS, SCRAP, SPECS, type SpecId } from "../content/cells.ts";
 import { CREW, type CrewId } from "../content/crew.ts";
 import { BEDS_PER_LEVEL } from "../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../content/departments.ts";
@@ -14,6 +14,7 @@ import {
   type RankId,
 } from "../content/factions.ts";
 import type { ItemId, Stack } from "../content/items.ts";
+import { FIREWALL_REGEN, HOP_MS, PATCH_SHARE, type PayloadType } from "../content/ops.ts";
 import { LOCKER_SIZES, type RoomId } from "../content/rooms.ts";
 import { type Effect, UNLOCKS, type UnlockId } from "../content/unlocks.ts";
 import { LEVELS } from "./levels.ts";
@@ -327,6 +328,26 @@ export function speedOf(state: Snapshot, crew: CrewId, id: ActionId): number {
 export const growthSpeed = (state: Snapshot) => 1 + sum(effects(state, "growth"));
 
 export const replants = (state: Snapshot) => effects(state, "auto-replant").length > 0;
+
+/** What Dev's tools add to a payload type's damage multiplier. */
+export const damageBonus = (state: Snapshot, type: PayloadType) =>
+  sum(effects(state, "damage").filter((e) => e.type === type));
+
+/** The share of a bot's uptime a patch gives back. */
+export const patchShare = (state: Snapshot) => PATCH_SHARE + sum(effects(state, "patch"));
+
+/** How long a hop takes, each way. */
+export const hopMs = (state: Snapshot) => Math.round(HOP_MS * (1 - sum(effects(state, "hop"))));
+
+/** How fast bots at home are rebuilt: 1 is whole in `REBUILD_MS`. */
+export const rebuildSpeed = (state: Snapshot) =>
+  1 + specTotal(state, "rebuild") + sum(effects(state, "rebuild"));
+
+/** The share of a bot's full firewall that comes back each second. */
+export const firewallRegen = (state: Snapshot) => FIREWALL_REGEN + sum(effects(state, "firewall"));
+
+/** Add-on slots in every cell. */
+export const cellSlots = (state: Snapshot) => CELL_SLOTS + effects(state, "cell-slot").length;
 
 /** The chance that a finished bar pays its department's mastery bonus. */
 export function bonusChance(state: Snapshot, id: ActionId): number {

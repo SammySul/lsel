@@ -1,6 +1,7 @@
 // Unlocks: tools built or written once and kept, and what each changes.
 
 import type { DepartmentId } from "./departments.ts";
+import type { PayloadType } from "./ops.ts";
 import { idsOf } from "./table.ts";
 
 /** What owning an unlock changes. */
@@ -8,7 +9,18 @@ export type Effect =
   | { readonly kind: "open"; readonly department: DepartmentId }
   | { readonly kind: "speed"; readonly department: DepartmentId; readonly bonus: number }
   | { readonly kind: "growth"; readonly bonus: number }
-  | { readonly kind: "auto-replant" };
+  | { readonly kind: "auto-replant" }
+  /** Added to a payload type's damage multiplier. */
+  | { readonly kind: "damage"; readonly type: PayloadType; readonly bonus: number }
+  /** Added to the share of uptime a patch gives back. */
+  | { readonly kind: "patch"; readonly bonus: number }
+  /** The share taken off every hop's time. */
+  | { readonly kind: "hop"; readonly bonus: number }
+  /** Added to how fast bots at home are rebuilt. */
+  | { readonly kind: "rebuild"; readonly bonus: number }
+  /** Added to the share of a bot's firewall that comes back each second. */
+  | { readonly kind: "firewall"; readonly bonus: number }
+  | { readonly kind: "cell-slot" };
 
 /** Something built or written once and kept for good. What Dev writes is named as the file it is. */
 export type Unlock = {
@@ -62,6 +74,46 @@ const table = {
     name: "repl4nt.cron",
     gives: "Beds replant themselves",
     effects: [{ kind: "auto-replant" }],
+  },
+  hotfix: {
+    name: "h0tf1x.diff",
+    gives: "Patches give back 50% of uptime",
+    effects: [{ kind: "patch", bonus: 0.1 }],
+  },
+  "route-table": {
+    name: "r0ute-t4ble.conf",
+    gives: "Hops take 20% less time",
+    effects: [{ kind: "hop", bonus: 0.2 }],
+  },
+  "flood-gate": {
+    name: "fl00d-g4te.c",
+    gives: "Floods hit 10% harder",
+    effects: [{ kind: "damage", type: "flood", bonus: 0.1 }],
+  },
+  shellcode: {
+    name: "sh3llc0de.asm",
+    gives: "Exploits hit 10% harder",
+    effects: [{ kind: "damage", type: "exploit", bonus: 0.1 }],
+  },
+  "bait-kit": {
+    name: "b41t-k1t.html",
+    gives: "Lures hit 10% harder",
+    effects: [{ kind: "damage", type: "lure", bonus: 0.1 }],
+  },
+  reimage: {
+    name: "r3image.iso",
+    gives: "Bots at home rebuilt 50% faster",
+    effects: [{ kind: "rebuild", bonus: 0.5 }],
+  },
+  iptables: {
+    name: "iptabl3s.rules",
+    gives: "Firewalls come back 3% a second",
+    effects: [{ kind: "firewall", bonus: 0.01 }],
+  },
+  modular: {
+    name: "m0dul4r.yaml",
+    gives: "A fourth add-on slot in every cell",
+    effects: [{ kind: "cell-slot" }],
   },
 } as const satisfies Record<string, Unlock>;
 

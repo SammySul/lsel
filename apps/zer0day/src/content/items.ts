@@ -42,6 +42,10 @@ const table = {
   "toll-tag": { name: "Toll tags", one: "Toll tag", tier: 1 },
   "line-surge": { name: "Line surges", one: "Line surge", tier: 2 },
   "token-box": { name: "Token boxes", one: "Token box", tier: 2 },
+  "commons-tokens": { name: "Commons tokens", one: "Commons token", tier: 1 },
+  "conglomerate-tokens": { name: "Conglomerate tokens", one: "Conglomerate token", tier: 1 },
+  "bureau-tokens": { name: "Bureau tokens", one: "Bureau token", tier: 1 },
+  "archivists-tokens": { name: "Archivist tokens", one: "Archivist token", tier: 1 },
 } as const satisfies Record<string, Item>;
 
 export type ItemId = keyof typeof table;

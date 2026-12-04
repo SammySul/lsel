@@ -64,6 +64,19 @@ describe("fencing", () => {
     expect(state.items).toEqual({ coin: 0, fiber: 5 });
   });
 
+  test("a bounty's tokens buy at their faction's market, at one price whatever the rank", () => {
+    const at = (commons: number) => {
+      const state = market({ items: { "commons-tokens": 1 }, standing: { commons } });
+      assign(state, "token-meals");
+      run(state, 146);
+      return state.items;
+    };
+    expect([at(-20), at(80)]).toEqual([
+      { "commons-tokens": 0, meal: 10 },
+      { "commons-tokens": 0, meal: 10 },
+    ]);
+  });
+
   test("mastery doubles a sale's coin, and never a purchase: buys cannot be mastered", () => {
     const top = 141_370;
     const selling = market({ items: { chips: 100 }, mastery: { "sell-chips": top } });

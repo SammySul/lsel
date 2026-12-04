@@ -1,9 +1,9 @@
 // Draws a botnet: its bots at home, a packet along the route on the way, and in a fight both lines trading packets.
 
-import { HOP_MS, HOSTILES, REBUILD_MS, RIGS, VAULTS } from "../../content/ops.ts";
+import { HOSTILES, REBUILD_MS, RIGS, VAULTS } from "../../content/ops.ts";
 import { botStats, rebuilt, route, vaultAt, wavesOf } from "../../sim/botnets.ts";
 import { HOME, mapOf, nodeOf } from "../../sim/map.ts";
-import { ownerOf } from "../../sim/rules.ts";
+import { hopMs, ownerOf, rebuildSpeed } from "../../sim/rules.ts";
 import type { Snapshot } from "../../sim/state.ts";
 import { common, span, stacks } from "../ui/format.ts";
 import { OWNER_MARKS } from "./netmap.ts";
@@ -40,7 +40,8 @@ export function opStatus(state: Snapshot, index: number): string {
     if (bots.length === 0) return "home, no bots yet";
     if (rebuilt(botnet)) return "home, ready";
     const left = Math.max(...bots.map((bot) => 1 - bot.uptime / botStats(bot).uptime));
-    return `home, rebuilding ${span(Math.ceil((left * REBUILD_MS) / 1000) * 1000)}`;
+    const ms = (left * REBUILD_MS) / rebuildSpeed(state);
+    return `home, rebuilding ${span(Math.ceil(ms / 1000) * 1000)}`;
   }
   const { name } = nodeOf(mapOf(state.seed), op.node);
   const left = span(Math.ceil(op.waitMs / 1000) * 1000);
@@ -95,7 +96,7 @@ export function drawOps(screen: Screen, { state, botnet: index, timeMs, still }:
     // the route, home to the node, and the botnet as a packet on it
     const path = [HOME, ...(route(state, op.node) ?? [op.node])];
     const gap = Math.max(Math.min(Math.floor((screen.cols - NAME) / op.hops), 16), 4);
-    const total = op.hops * HOP_MS;
+    const total = op.hops * hopMs(state);
     const gone = op.phase === "out" ? 1 - op.waitMs / total : op.waitMs / total;
     screen.put(0, top, "─".repeat(op.hops * gap), "dim");
     path.forEach((node, hop) => {

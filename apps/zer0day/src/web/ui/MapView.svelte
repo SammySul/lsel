@@ -1,19 +1,12 @@
 <!-- The map panel: the nodes traced so far and the selected one. -->
 <script lang="ts">
 import { List } from "@sammysul/lsel";
-import {
-  CELL_ADDON_IDS,
-  CELL_ADDONS,
-  CELL_SLOTS,
-  RESPEC_COST,
-  SPEC_IDS,
-  SPECS,
-} from "../../content/cells.ts";
+import { CELL_ADDON_IDS, CELL_ADDONS, RESPEC_COST, SPEC_IDS, SPECS } from "../../content/cells.ts";
 import { OWNER_NAMES, REGIONS } from "../../content/factions.ts";
 import { VAULTS } from "../../content/ops.ts";
 import { vaultAt } from "../../sim/botnets.ts";
 import { HOME, mapOf, type NetNode, type NodeId } from "../../sim/map.ts";
-import { cellAt, claimable, ownerOf } from "../../sim/rules.ts";
+import { cellAt, cellSlots, claimable, ownerOf } from "../../sim/rules.ts";
 import type { Game } from "../game.svelte.ts";
 import { stacks } from "./format.ts";
 
@@ -23,6 +16,7 @@ const snapshot = $derived(game.snapshot);
 const map = $derived(mapOf(snapshot.seed));
 const shown = $derived(map.nodes.filter((node) => snapshot.revealed.includes(node.id)));
 const implants = $derived(snapshot.items["implant"] ?? 0);
+const slots = $derived(cellSlots(snapshot));
 
 // List names rows by string, the game by NodeId
 const select = (id: string | undefined) => {
@@ -102,7 +96,7 @@ const actions = [
               {@const kits = snapshot.items[CELL_ADDONS[addon].kit] ?? 0}
               <button
                 type="button"
-                disabled={kits === 0 || cell.addons.length >= CELL_SLOTS}
+                disabled={kits === 0 || cell.addons.length >= slots}
                 onclick={() => game.send({ kind: "install", node: node.id, addon })}
               >
                 Install a {CELL_ADDONS[addon].name.toLowerCase()} ({kits})
@@ -114,7 +108,7 @@ const actions = [
             Kits come from Build-out.
           </p>
           <p class="dim">
-            {cell.addons.length} of {CELL_SLOTS} add-ons{cell.addons.length > 0
+            {cell.addons.length} of {slots} add-ons{cell.addons.length > 0
               ? `: ${cell.addons.map((m) => CELL_ADDONS[m].name.toLowerCase()).join(", ")}`
               : ""}
           </p>

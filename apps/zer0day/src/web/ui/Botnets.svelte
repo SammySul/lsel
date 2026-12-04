@@ -12,7 +12,6 @@ import {
   type DefenseId,
   PATCH_EVERY_MS,
   PATCH_LEVELS,
-  PATCH_SHARE,
   PAYLOAD_IDS,
   PAYLOAD_TYPES,
   PAYLOADS,
@@ -25,6 +24,7 @@ import {
 import { botSlots, botStats, skillLevel } from "../../sim/botnets.ts";
 import { LEVELS } from "../../sim/levels.ts";
 import { mapOf, nodeOf } from "../../sim/map.ts";
+import { patchShare } from "../../sim/rules.ts";
 import type { Game } from "../game.svelte.ts";
 import { opStatus } from "../scene/ops.ts";
 import { seconds } from "./format.ts";
@@ -223,7 +223,7 @@ const defenseLine = (id: DefenseId) => {
       </span>
     </div>
     <p class="dim">
-      A patch gives back {percent(PATCH_SHARE)} of a bot's uptime, and a bot takes one every
+      A patch gives back {percent(patchShare(snapshot))} of a bot's uptime, and a bot takes one every
       {PATCH_EVERY_MS / 1000} seconds at most. Hardware makes them; there are
       {count(snapshot.items.patch ?? 0)}.
     </p>
