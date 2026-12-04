@@ -94,6 +94,32 @@ const vaults = {
       { item: "mirror-rack", amount: 1 },
     ],
   },
+  "quiet-stacks": {
+    name: "Quiet Stacks",
+    tier: 5,
+    waves: [
+      ["crawler", "crawler"],
+      ["crawler", "daemon", "spammer"],
+      ["librarian", "crawler"],
+    ],
+    reward: [
+      { item: "coin", amount: 4000 },
+      { item: "bookworm", amount: 1 },
+    ],
+  },
+  mirror: {
+    name: "The Mirror",
+    tier: 5,
+    waves: [
+      ["daemon", "daemon"],
+      ["daemon", "spammer", "crawler"],
+      ["twin", "daemon"],
+    ],
+    reward: [
+      { item: "coin", amount: 5000 },
+      { item: "reflector", amount: 1 },
+    ],
+  },
 } as const satisfies Record<string, Vault>;
 
 export type VaultId = keyof typeof vaults;
