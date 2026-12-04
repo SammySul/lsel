@@ -54,6 +54,8 @@ export function noticeFor(event: GameEvent, map: GameMap): string | null {
       return `In the inbox: ${STORIES[event.story].title}`;
     case "raid-started":
       return `Raid on ${nodeOf(map, event.node).name}`;
+    case "raid-coming":
+      return `Chatter on the post: a raid within 2 minutes, at ${event.nodes.map((node) => nodeOf(map, node).name).join(" or ")}`;
     case "raid-repelled":
       return event.alone
         ? `A tripwire turned a raid away from ${nodeOf(map, event.node).name}`

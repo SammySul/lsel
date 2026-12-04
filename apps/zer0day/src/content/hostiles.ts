@@ -1,5 +1,6 @@
 // Who a botnet fights: the hostiles of each tier, their bosses, and what each drops.
 
+import { FORCES } from "./forces.ts";
 import type { Stack } from "./items.ts";
 import type { Attack, DefenseType } from "./ops.ts";
 import { idsOf } from "./table.ts";
@@ -167,6 +168,9 @@ const hostiles = {
   },
 } as const satisfies Record<string, Hostile>;
 
-export type HostileId = keyof typeof hostiles;
-export const HOSTILES: Readonly<Record<HostileId, Hostile>> = hostiles;
-export const HOSTILE_IDS = idsOf(hostiles);
+// the factions' forces live in their own table
+const all = { ...hostiles, ...FORCES };
+
+export type HostileId = keyof typeof all;
+export const HOSTILES: Readonly<Record<HostileId, Hostile>> = all;
+export const HOSTILE_IDS = idsOf(all);

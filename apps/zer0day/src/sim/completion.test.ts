@@ -18,14 +18,14 @@ describe("the completion log", () => {
       [
         "Items found 1/39",
         "Masteries at 99 0/37",
-        "Hostiles beaten 2/10",
+        "Hostiles beaten 2/22",
         "Nodes held 1/35",
         "Vaults cleared 1/4",
         "Events seen 1/40",
         "Crew 1/14",
       ],
-      // (1/39 + 0 + 2/10 + 1/35 + 1/4 + 1/40 + 1/14) / 7
-      0.0858,
+      // (1/39 + 0 + 2/22 + 1/35 + 1/4 + 1/40 + 1/14) / 7
+      0.0702,
     ]);
   });
 

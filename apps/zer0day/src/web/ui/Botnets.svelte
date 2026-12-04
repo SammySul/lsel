@@ -25,6 +25,7 @@ import {
 import { botSlots, botStats, skillLevel } from "../../sim/botnets.ts";
 import { LEVELS } from "../../sim/levels.ts";
 import { mapOf, nodeOf } from "../../sim/map.ts";
+import { raidWarning } from "../../sim/raids.ts";
 import type { Game } from "../game.svelte.ts";
 import { opStatus } from "../scene/ops.ts";
 import { seconds } from "./format.ts";
@@ -47,6 +48,8 @@ const rigs = $derived(
   })),
 );
 const anyRig = $derived(rigs.some((rig) => rig.count > 0));
+/** The cells a Listening post hears a raid coming for. */
+const warned = $derived(raidWarning(snapshot));
 const nextBot = $derived(BOT_LEVELS.find((level) => level > skillLevel(snapshot, "command")));
 
 const recall = () => game.send({ kind: "recall", botnet: INDEX });
@@ -105,6 +108,12 @@ const defenseLine = (id: DefenseId) => {
       <p class="note">
         Raid on {nodeOf(mapOf(snapshot.seed), snapshot.raid.node).name}: the cell gives half until a
         botnet repels it.
+      </p>
+    {:else if warned.length > 0}
+      <p class="note">
+        Chatter on the post: a raid within 2 minutes, at {warned
+          .map((node) => nodeOf(mapOf(snapshot.seed), node).name)
+          .join(" or ")}.
       </p>
     {/if}
 

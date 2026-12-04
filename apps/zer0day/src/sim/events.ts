@@ -49,6 +49,8 @@ export type GameEvent =
   | { readonly kind: "story-arrived"; readonly story: StoryId }
   | { readonly kind: "story-done"; readonly story: StoryId }
   | { readonly kind: "raid-started"; readonly node: NodeId }
+  /** A Listening post heard the next raid roll 2 minutes out; `nodes` are the cells it could hit. */
+  | { readonly kind: "raid-coming"; readonly nodes: readonly NodeId[] }
   /** `alone`: a tripwire repelled it with no botnet. */
   | { readonly kind: "raid-repelled"; readonly node: NodeId; readonly alone: boolean };
 

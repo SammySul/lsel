@@ -366,8 +366,8 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   every hit), proxy chain (stealth +20%). A bot leans on the type it carries,
   so the table of section 7.2 works against your bots as it does for them.
 - **Hostiles:** lookout (stealth), tagger (firewall) and bruiser (hardening) on
-  tier 1; dealer, jammer and enforcer on tier 2. Deeper tiers have none yet,
-  so their nodes offer nothing to a botnet.
+  tier 1; dealer, jammer and enforcer on tier 2. Deeper tiers have no gangs
+  yet, so only their factions' nodes offer a botnet anything (section 9.7).
 - **Going out:** a burner for each link between home and the node, taken as
   the botnet leaves, and 5 seconds a hop each way. The way back is free.
 - **Sweeps** run on any traced node no faction holds, your own included, so
@@ -475,8 +475,8 @@ fastest source.
 As built in step 4: Scrappers (1 e-waste and 1 runoff every 20 s), Stall (a
 coin every 20 s and a run) and Grow op (two beds). Added in 0.11.0: Repair
 bench (bots at home rebuilt half again as fast, per bench; no second queue)
-and Listening post (a data every 20 s and Recon 10% faster, per post; no raid
-warning yet). A stash adds half again, a relay a
+and Listening post (a data every 20 s and Recon 10% faster, per post; and a
+raid warning, section 9.7). A stash adds half again, a relay a
 quarter to each neighboring cell; kits are Build-out jobs. The first set-up is
 free, a change costs 200 coin.
 
@@ -594,8 +594,8 @@ tuning.
   (200 for the second, and so on) and 400 coin a step. The fifth makes it a
   protectorate: standing fixed, 5 coin every 20 seconds, its nodes can no
   longer be attacked.
-- **War:** sending a botnet at a faction's node (a garrison op, its tier's
-  waves until faction forces are built) costs 60 standing and starts a war:
+- **War:** sending a botnet at a faction's node (a garrison op against its
+  own forces) costs 60 standing and starts a war:
   its market and offers close, and its traced nodes raid yours. Peace costs
   300 coin per tier of its nodes and leaves standing at −40 at best. Taking
   every node it held ends it for good.
@@ -609,8 +609,22 @@ tuning.
   met and a crew member it offers has not joined; unseen ones come first. A
   choice that costs what you don't have can't be taken. The inbox is a view
   in the middle column like the others, not a dialog.
-- **Not built yet:** faction forces, bounty tokens, raid warnings from a
-  listening post, the eighth crew slot as such (Open hiring adds a job slot),
+- **Faction forces** hold each faction's nodes and raid for it at war, three
+  hostiles each, one per defense, tuned to its nodes' tier: the Commons' mesh
+  militia (mesh runner, repeater crew, block warden; tier 2), the
+  Conglomerate's corporate security (auditor, gatekeeper, security contractor;
+  3), the Bureau's state units (field agent, wiretap unit, response team; 4)
+  and the Archivists' sysops (indexer, sysop, custodian; 5). A garrison is
+  three waves, a raid two. A faction's node offers its garrison even on a tier
+  with no gangs. A raid comes from the cell's strongest raiding neighbor, an
+  at-war faction's before a gang's of the same tier, so the raid state stays
+  a node and a tier. A Commons node is harder than a gang's: three boards
+  take it 25 times in 40, two laptops 33, three laptops every time.
+- **Raid warnings:** with a Listening post anywhere, the Botnets view names
+  the cells a raid could hit once the next roll is under 2 minutes away, and a
+  notice sounds as it crosses that mark in open play. Derived from the roll's
+  timer, never stored; tripwires can still turn the raid away.
+- **Not built yet:** bounty tokens, the eighth crew slot as such (Open hiring adds a job slot),
   and scan and build requests that need Recon or Build-out work beyond a
   hand-over.
 

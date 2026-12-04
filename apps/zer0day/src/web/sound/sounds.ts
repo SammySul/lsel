@@ -209,6 +209,8 @@ export function cueFor(event: GameEvent): SoundName | null {
       return "levelUp";
     case "story-arrived":
       return "ready";
+    case "raid-coming":
+      return "waiting";
     case "war-started":
     case "raid-started":
       return "lost";
