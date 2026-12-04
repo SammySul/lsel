@@ -367,8 +367,9 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   every hit), proxy chain (stealth +20%). A bot leans on the type it carries,
   so the table of section 7.2 works against your bots as it does for them.
 - **Hostiles:** lookout (stealth), tagger (firewall) and bruiser (hardening) on
-  tier 1; dealer, jammer and enforcer on tier 2. Deeper tiers have no gangs
-  yet, so only their factions' nodes offer a botnet anything (section 9.7).
+  tier 1; dealer, jammer and enforcer on tier 2; fixer, spoofer and heavy on
+  tier 3. Deeper tiers have no gangs yet, so only their factions' nodes offer a
+  botnet anything (section 9.7).
 - **Going out:** a burner for each link between home and the node, taken as
   the botnet leaves, and 5 seconds a hop each way. The way back is free.
 - **Sweeps** run on any traced node no faction holds, your own included, so
@@ -413,9 +414,24 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
   stacking with Repair benches), `iptabl3s.rules` (a bot's firewall gets 3% a
   second back; hostiles' stay at 2%) and `m0dul4r.yaml` (a fourth add-on slot
   in every cell).
-- **Not built yet:** utilities, formation beyond the order of the bots, the
-  second and third botnets (Uplink III can be built from tier 3; V waits for
-  Server closet V), rigs past the laptop, and the fifth cell slot.
+- **Tier 3's fights:** the Corporate net's gangs are the fixer (stealth 40%),
+  the spoofer (firewall 170) and the heavy (hardening 12, exploits of 42 to
+  66). The Paywall ends with the Auditor (a hardening boss; 1,500 coin and the
+  zero-click, an exploit of 54 to 72 every 4 s, 90%); Dead Exchange with the
+  Founder (a firewall boss; 2,000 coin and the mirror rack, a firewall defense
+  with firewall +90 and stealth +10%). Two towers fitted for either win about
+  half their tries (18 and 19 in 40), two laptops never, three laptops less
+  often than two towers. A tier 3 gang garrison: one tower never, two 17 times
+  in 40, three always.
+- **Towers:** tier 3's rig, built at Build-out 30 with Rack room III from 10
+  controllers and 30 parts. Uptime 300, firewall 90, stealth 5%, two payloads
+  and two defenses, each slot with its own select.
+- **More than one botnet:** the panel shows one at a time, picked with a
+  button per botnet or `v` for the next; its targets, recall and the scene
+  follow the pick. With one botnet there is no picker.
+- **Not built yet:** utilities, formation beyond the order of the bots, Uplink
+  V and the third botnet (waiting for Server closet V), rigs past the tower,
+  and the fifth cell slot.
 
 ---
 

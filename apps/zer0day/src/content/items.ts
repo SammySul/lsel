@@ -32,6 +32,7 @@ const table = {
   "server-boards": { name: "Server boards", one: "Server board", tier: 3 },
   coolant: { name: "Coolant", tier: 3 },
   controllers: { name: "Controllers", one: "Controller", tier: 3 },
+  tower: { name: "Towers", one: "Tower", tier: 3 },
   "ping-flood": { name: "Ping floods", one: "Ping flood", tier: 1 },
   "syn-flood": { name: "SYN floods", one: "SYN flood", tier: 1 },
   fuzzer: { name: "Fuzzers", one: "Fuzzer", tier: 1 },
@@ -50,6 +51,8 @@ const table = {
   "conglomerate-tokens": { name: "Conglomerate tokens", one: "Conglomerate token", tier: 1 },
   "bureau-tokens": { name: "Bureau tokens", one: "Bureau token", tier: 1 },
   "archivists-tokens": { name: "Archivist tokens", one: "Archivist token", tier: 1 },
+  "zero-click": { name: "Zero-clicks", one: "Zero-click", tier: 3 },
+  "mirror-rack": { name: "Mirror racks", one: "Mirror rack", tier: 3 },
 } as const satisfies Record<string, Item>;
 
 export type ItemId = keyof typeof table;

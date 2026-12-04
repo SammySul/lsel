@@ -131,6 +131,7 @@ const view: View = $derived(
   [...others, ...DEPARTMENT_IDS].find((id) => route.path === `/${id}`) ?? "scavenging",
 );
 let node = $state(HOME);
+let botnet = $state(0);
 let guideOpen = $state(false);
 let savesOpen = $state(false);
 
@@ -239,7 +240,7 @@ keys(() => [
       {#if view === "map"}
         <MapView {game} bind:selected={node} />
       {:else if view === "botnets"}
-        <Botnets {game} />
+        <Botnets {game} bind:picked={botnet} />
       {:else if view === "factions"}
         <Factions {game} />
       {:else if view === "inbox"}
@@ -257,6 +258,7 @@ keys(() => [
       {game}
       view={view === "botnets" ? view : view === "map" || view === "factions" ? "map" : "floor"}
       selected={node}
+      {botnet}
     />
 
     <div class="notices" aria-live="polite">

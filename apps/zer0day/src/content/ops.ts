@@ -1,8 +1,8 @@
-// Botnet gear and what it fights: rigs, payloads, defenses, hostiles, garrisons and vaults.
+// Botnet gear and what it fights: rigs, payloads, defenses, sweeps, garrisons and raids.
 
-import type { HostileId } from "./hostiles.ts";
-import type { ItemId, Stack } from "./items.ts";
+import type { ItemId } from "./items.ts";
 import { idsOf } from "./table.ts";
+import type { Group } from "./vaults.ts";
 
 export type PayloadType = "flood" | "exploit" | "lure";
 export type DefenseType = "firewall" | "hardening" | "stealth";
@@ -94,6 +94,16 @@ const rigs = {
     payloads: 2,
     defenses: 1,
   },
+  tower: {
+    name: "Tower",
+    tier: 3,
+    uptime: 300,
+    firewall: 90,
+    hardening: 0,
+    stealth: 0.05,
+    payloads: 2,
+    defenses: 2,
+  },
 } as const satisfies Partial<Record<ItemId, Rig>>;
 
 export type RigId = keyof typeof rigs;
@@ -134,6 +144,7 @@ const payloads = {
   "spear-phish": heavy("lure"),
   "brokers-ledger": { type: "lure", everyMs: 4000, min: 30, max: 42, accuracy: 0.9 },
   "line-surge": { type: "flood", everyMs: 4000, min: 39, max: 54, accuracy: 0.85 },
+  "zero-click": { type: "exploit", everyMs: 4000, min: 54, max: 72, accuracy: 0.9 },
 } as const satisfies Partial<Record<ItemId, Attack>>;
 
 export type PayloadId = keyof typeof payloads;
@@ -154,6 +165,7 @@ const defenses = {
   "proxy-chain": { type: "stealth", firewall: 0, hardening: 0, stealth: 0.2 },
   "toll-tag": { type: "hardening", firewall: 30, hardening: 6, stealth: 0 },
   "token-box": { type: "stealth", firewall: 30, hardening: 0, stealth: 0.3 },
+  "mirror-rack": { type: "firewall", firewall: 90, hardening: 0, stealth: 0.1 },
 } as const satisfies Partial<Record<ItemId, Defense>>;
 
 export type DefenseId = keyof typeof defenses;
@@ -169,12 +181,11 @@ export const PATCH_DEFAULT = 0.4;
 
 export { HOSTILE_IDS, HOSTILES, type Hostile, type HostileId } from "./hostiles.ts";
 
-type Group = readonly HostileId[];
-
 /** The groups a sweep meets on a node of each tier, one at random each time; a tier without any cannot be fought yet. */
 export const SWEEPS: Readonly<Record<number, readonly Group[]>> = {
   1: [["lookout"], ["tagger"], ["bruiser"], ["lookout", "tagger"], ["tagger", "bruiser"]],
   2: [["dealer"], ["jammer"], ["enforcer"], ["dealer", "jammer"], ["jammer", "enforcer"]],
+  3: [["fixer"], ["spoofer"], ["heavy"], ["fixer", "spoofer"], ["spoofer", "heavy"]],
 };
 
 /** The waves that hold a gang or rogue bot node of each tier. */
@@ -189,75 +200,14 @@ export const GARRISONS: Readonly<Record<number, readonly Group[]>> = {
     ["jammer", "enforcer"],
     ["enforcer", "dealer", "jammer"],
   ],
+  3: [
+    ["fixer", "fixer"],
+    ["spoofer", "heavy"],
+    ["heavy", "fixer", "spoofer"],
+  ],
 };
 
-/** A fixed run of waves ending in a boss. The first clear pays `reward`, a unique piece among it. */
-export type Vault = {
-  readonly name: string;
-  readonly tier: number;
-  readonly waves: readonly Group[];
-  readonly reward: readonly Stack[];
-};
-
-// two a tier, in the order they are placed on their tier's nodes
-const vaults = {
-  "pawn-shop": {
-    name: "The Pawn shop",
-    tier: 1,
-    waves: [
-      ["lookout", "lookout", "tagger"],
-      ["lookout", "lookout", "bruiser", "tagger"],
-      ["broker", "lookout", "lookout"],
-    ],
-    reward: [
-      { item: "coin", amount: 150 },
-      { item: "brokers-ledger", amount: 1 },
-    ],
-  },
-  tollbooth: {
-    name: "The Tollbooth",
-    tier: 1,
-    waves: [
-      ["bruiser", "tagger", "tagger"],
-      ["bruiser", "bruiser", "tagger", "lookout"],
-      ["collector", "bruiser", "bruiser"],
-    ],
-    reward: [
-      { item: "coin", amount: 250 },
-      { item: "toll-tag", amount: 1 },
-    ],
-  },
-  "substation-9": {
-    name: "Substation 9",
-    tier: 2,
-    waves: [
-      ["jammer", "jammer"],
-      ["jammer", "enforcer", "dealer"],
-      ["lineman", "jammer"],
-    ],
-    reward: [
-      { item: "coin", amount: 600 },
-      { item: "line-surge", amount: 1 },
-    ],
-  },
-  arcade: {
-    name: "The Arcade",
-    tier: 2,
-    waves: [
-      ["dealer", "dealer"],
-      ["dealer", "enforcer", "jammer"],
-      ["owner", "dealer"],
-    ],
-    reward: [
-      { item: "coin", amount: 800 },
-      { item: "token-box", amount: 1 },
-    ],
-  },
-} as const satisfies Record<string, Vault>;
-
-export type VaultId = keyof typeof vaults;
-export const VAULTS: Readonly<Record<VaultId, Vault>> = vaults;
-export const VAULT_IDS = idsOf(vaults);
+export { VAULT_IDS, VAULTS, type Vault, type VaultId } from "./vaults.ts";
 
 /** A hop takes this long, out and back, and burns a burner on the way out. */
 export const HOP_MS = 5000;
@@ -277,6 +227,10 @@ export const RAIDS: Readonly<Record<number, readonly Group[]>> = {
   2: [
     ["dealer", "jammer"],
     ["jammer", "enforcer"],
+  ],
+  3: [
+    ["fixer", "spoofer"],
+    ["spoofer", "heavy"],
   ],
 };
 /** A raid may start this often in open play; a raided cell gives this share of its output. */

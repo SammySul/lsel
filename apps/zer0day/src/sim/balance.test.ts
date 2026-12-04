@@ -8,39 +8,50 @@ import { tick } from "./tick.ts";
 
 // seed 7: Block 1 is the gangs', with the Pawn shop; Block 2 is unclaimed; Block 4 has the Tollbooth; Grid 2 has Substation 9, Grid 3 is the Commons' and Grid 5 has the Arcade
 const [BLOCK_1, BLOCK_2, BLOCK_4] = [1, 2, 4] as [NodeId, NodeId, NodeId];
-const [GRID_2, GRID_3, GRID_5] = [6, 7, 9] as [NodeId, NodeId, NodeId];
+const [GRID_2, GRID_3, GRID_4, GRID_5] = [6, 7, 8, 9] as [NodeId, NodeId, NodeId, NodeId];
+// Corp 2 has the Paywall, Corp 4 is the gangs', Corp 5 has Dead Exchange: three hops each
+const [CORP_2, CORP_4, CORP_5] = [12, 14, 15] as [NodeId, NodeId, NodeId];
 const RUNS = 40;
 
-/** A payload, a defense, and a laptop's second payload. */
-type Fit = readonly [PayloadId, DefenseId | null, PayloadId?];
+/** A payload, a defense, a second payload (laptop and tower), and a second defense (tower). */
+type Fit = readonly [PayloadId, DefenseId | null, PayloadId?, DefenseId?];
+type Rig = "board" | "laptop" | "tower";
 
 /** A botnet of boards fitted like this, at home, with patches and the Command level its size needs. */
 function fitted(
   rolls: number,
   fits: readonly Fit[],
   patches: number,
-  rig: "board" | "laptop" = "board",
+  rig: Rig = "board",
 ): GameState {
   const state = squat(
     { uplink: 1 },
     {
       rng: rolls,
       botnets: [{ bots: [], op: null }],
-      revealed: [HOME, BLOCK_1, BLOCK_2, 3 as NodeId, BLOCK_4, GRID_2, GRID_3, GRID_5],
-      items: { [rig]: fits.length, burner: 2, patch: patches },
+      revealed: [
+        HOME,
+        BLOCK_1,
+        BLOCK_2,
+        3 as NodeId,
+        BLOCK_4,
+        GRID_2,
+        GRID_3,
+        GRID_4,
+        GRID_5,
+      ].concat([CORP_2, CORP_4, CORP_5]),
+      items: { [rig]: fits.length, burner: 3, patch: patches },
       // Command 10 for a second bot, 25 for a third
       ops: { command: fits.length > 2 ? 5311 : fits.length > 1 ? 816 : 0 },
     },
   );
-  fits.forEach(([payload, defense, second], bot) => {
+  fits.forEach(([payload, defense, second, other], bot) => {
     apply(state, { kind: "add-bot", botnet: 0, rig });
-    for (const item of second === undefined ? [payload] : [payload, second]) {
+    for (const item of [payload, second, defense, other]) {
+      if (item === undefined || item === null) continue;
       state.items[item] = (state.items[item] ?? 0) + 1;
       apply(state, { kind: "fit", botnet: 0, bot, item });
     }
-    if (defense === null) return;
-    state.items[defense] = (state.items[defense] ?? 0) + 1;
-    apply(state, { kind: "fit", botnet: 0, bot, item: defense });
   });
   return state;
 }
@@ -65,7 +76,7 @@ const wins = (
   patches: number,
   op: OpKind,
   node: NodeId,
-  rig: "board" | "laptop" = "board",
+  rig: Rig = "board",
 ) =>
   Array.from({ length: RUNS }, (_, run) =>
     play(fitted(1000 + run * 7919, fits, patches, rig), op, node),
@@ -185,5 +196,51 @@ describe("the second tier's fights", () => {
         "laptop",
       ),
     ]).toEqual([0, 25, 33, 40]);
+  });
+});
+
+describe("the third tier's fights", () => {
+  // tier 2's unique pieces and the first tier's best, two of each a tower; a laptop carries the first defense only
+  const paywall: Fit[] = [
+    ["stack-smash", "packet-filter", "stack-smash", "toll-tag"],
+    ["stack-smash", "packet-filter", "line-surge", "lockdown"],
+  ];
+  const exchange: Fit[] = [
+    ["line-surge", "proxy-chain", "syn-flood", "toll-tag"],
+    ["syn-flood", "token-box", "ping-flood", "lockdown"],
+  ];
+  const garrison: Fit[] = [
+    ["line-surge", "toll-tag", "brokers-ledger", "packet-filter"],
+    ["syn-flood", "lockdown", "spear-phish", "packet-filter"],
+    ["stack-smash", "token-box", "spear-phish", "lockdown"],
+  ];
+  const laptops = (fits: Fit[]) =>
+    fits.map(
+      ([payload, defense, second]): Fit =>
+        second === undefined ? [payload, defense] : [payload, defense, second],
+    );
+
+  test("a gang's tier 3 garrison wants two or three towers: one never takes it, two take it in under half their tries, three always", () => {
+    expect([
+      wins(garrison.slice(0, 1), 15, "garrison", CORP_4, "tower"),
+      wins(garrison.slice(0, 2), 15, "garrison", CORP_4, "tower"),
+      wins(garrison, 15, "garrison", CORP_4, "tower"),
+    ]).toEqual([0, 17, 40]);
+  });
+
+  test("the Paywall and Dead Exchange: two towers fitted for them win about half their tries, two laptops never", () => {
+    expect([
+      wins(paywall, 15, "vault", CORP_2, "tower"),
+      wins(laptops(paywall), 15, "vault", CORP_2, "laptop"),
+      wins(exchange, 15, "vault", CORP_5, "tower"),
+      wins(laptops(exchange), 15, "vault", CORP_5, "laptop"),
+    ]).toEqual([18, 0, 19, 0]);
+  });
+
+  test("three laptops, the Command a third bot needs, still win less often than two towers", () => {
+    expect([
+      wins(laptops([...paywall, garrison[2] as Fit]), 15, "vault", CORP_2, "laptop"),
+      wins(laptops([...exchange, garrison[0] as Fit]), 15, "vault", CORP_5, "laptop"),
+    ]).toEqual([15, 15]);
   });
 });

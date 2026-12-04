@@ -1,0 +1,101 @@
+// The vaults: fixed runs of waves ending in a boss, two a tier, each with a unique piece among its first-clear reward.
+
+import type { HostileId } from "./hostiles.ts";
+import type { Stack } from "./items.ts";
+import { idsOf } from "./table.ts";
+
+export type Group = readonly HostileId[];
+
+/** A fixed run of waves ending in a boss. The first clear pays `reward`, a unique piece among it. */
+export type Vault = {
+  readonly name: string;
+  readonly tier: number;
+  readonly waves: readonly Group[];
+  readonly reward: readonly Stack[];
+};
+
+// two a tier, in the order they are placed on their tier's nodes
+const vaults = {
+  "pawn-shop": {
+    name: "The Pawn shop",
+    tier: 1,
+    waves: [
+      ["lookout", "lookout", "tagger"],
+      ["lookout", "lookout", "bruiser", "tagger"],
+      ["broker", "lookout", "lookout"],
+    ],
+    reward: [
+      { item: "coin", amount: 150 },
+      { item: "brokers-ledger", amount: 1 },
+    ],
+  },
+  tollbooth: {
+    name: "The Tollbooth",
+    tier: 1,
+    waves: [
+      ["bruiser", "tagger", "tagger"],
+      ["bruiser", "bruiser", "tagger", "lookout"],
+      ["collector", "bruiser", "bruiser"],
+    ],
+    reward: [
+      { item: "coin", amount: 250 },
+      { item: "toll-tag", amount: 1 },
+    ],
+  },
+  "substation-9": {
+    name: "Substation 9",
+    tier: 2,
+    waves: [
+      ["jammer", "jammer"],
+      ["jammer", "enforcer", "dealer"],
+      ["lineman", "jammer"],
+    ],
+    reward: [
+      { item: "coin", amount: 600 },
+      { item: "line-surge", amount: 1 },
+    ],
+  },
+  arcade: {
+    name: "The Arcade",
+    tier: 2,
+    waves: [
+      ["dealer", "dealer"],
+      ["dealer", "enforcer", "jammer"],
+      ["owner", "dealer"],
+    ],
+    reward: [
+      { item: "coin", amount: 800 },
+      { item: "token-box", amount: 1 },
+    ],
+  },
+  paywall: {
+    name: "The Paywall",
+    tier: 3,
+    waves: [
+      ["heavy", "heavy"],
+      ["heavy", "fixer", "spoofer"],
+      ["auditor", "heavy"],
+    ],
+    reward: [
+      { item: "coin", amount: 1500 },
+      { item: "zero-click", amount: 1 },
+    ],
+  },
+  "dead-exchange": {
+    name: "Dead Exchange",
+    tier: 3,
+    waves: [
+      ["spoofer", "spoofer"],
+      ["spoofer", "heavy", "fixer"],
+      ["founder", "spoofer"],
+    ],
+    reward: [
+      { item: "coin", amount: 2000 },
+      { item: "mirror-rack", amount: 1 },
+    ],
+  },
+} as const satisfies Record<string, Vault>;
+
+export type VaultId = keyof typeof vaults;
+export const VAULTS: Readonly<Record<VaultId, Vault>> = vaults;
+export const VAULT_IDS = idsOf(vaults);

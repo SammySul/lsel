@@ -68,6 +68,12 @@ function fit(
     }
     bot.payloads.push({ id: item, cooldownMs: PAYLOADS[item].everyMs });
   } else {
+    const there = slot === undefined ? undefined : bot.defenses[slot];
+    if (slot !== undefined && there !== undefined) {
+      give(state, there, 1);
+      bot.defenses[slot] = item;
+      return changed(index);
+    }
     if (bot.defenses.length >= RIGS[bot.rig].defenses) {
       const out = bot.defenses.pop();
       if (out !== undefined) give(state, out, 1);
