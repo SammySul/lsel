@@ -36,6 +36,7 @@ describe("notices", () => {
       noticeFor({ kind: "node-claimed", node: 2 as NodeId }),
       noticeFor({ kind: "skill-up", skill: "flood", level: 3 }),
       noticeFor({ kind: "vault-cleared", vault: "tollbooth" }),
+      noticeFor({ kind: "vault-cleared", vault: "root" }),
       noticeFor({ kind: "op-lost", botnet: 0, node: 1 as NodeId }),
       noticeFor({ kind: "botnet-home", botnet: 0 }),
     ]).toEqual([
@@ -48,6 +49,7 @@ describe("notices", () => {
       "Block 2 is yours",
       "Floods level 3",
       "The Tollbooth cleared",
+      "Root process offline. The net is yours",
       "Knocked offline at Block 1",
       "The botnet is home",
     ]);

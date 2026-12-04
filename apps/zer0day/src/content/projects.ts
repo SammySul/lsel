@@ -322,6 +322,17 @@ export const PROJECTS = {
     minutes: 150,
     inputs: of([100, "server-boards"], [50, "coolant"], [20, "controllers"]),
   }),
+  mainframe: {
+    name: "Mainframe",
+    department: "buildout",
+    level: 75,
+    room: "rack-room",
+    roomLevel: 5,
+    durationMs: 60 * MINUTE,
+    inputs: of([10, "core-arrays"], [100, "parts"]),
+    xp: 4000,
+    result: one("mainframe"),
+  },
   "dump-map": tool({
     unlock: "dump-map",
     name: "dump-m4p.kml",

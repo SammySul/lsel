@@ -398,8 +398,8 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
 - **Hostiles:** lookout (stealth), tagger (firewall) and bruiser (hardening) on
   tier 1; dealer, jammer and enforcer on tier 2; fixer, spoofer and heavy on
   tier 3; courier, jammer crew and bruiser crew on tier 4; the rogue bots
-  crawler, spammer and daemon on tier 5. Tier 6 has none yet, so only its
-  factions' nodes offer a botnet anything (section 9.7).
+  crawler, spammer and daemon on tier 5. The Dead net's rogue bots are
+  listed below; a faction's node is held by its forces (section 9.7).
 - **Going out:** a burner for each link between home and the node, taken as
   the botnet leaves, and 5 seconds a hop each way. The way back is free.
 - **Sweeps** run on any traced node no faction holds, your own included, so
@@ -481,6 +481,23 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
 - **Clusters:** tier 5's rig, built at Build-out 60 with Rack room V from 10
   processors and 50 parts. Uptime 675, firewall 200, stealth 5%, three
   payloads and three defenses.
+- **Tier 6's fights:** the Dead net is held by rogue bots, the strongest
+  regular hostiles: the swarm node (stealth 45%, lures of 60 to 90), the
+  watchdog (firewall 500) and the hardened process (hardening 18, exploits of
+  100 to 150). A garrison is three waves of two, a raid two. The Swarm ends
+  with the swarm core (a stealth boss; 10,000 coin and the swarm call, a flood
+  of 72 to 96 every 4 s, 90%). Root, the final fight, is four waves ending in
+  Root process (uptime 4,500, firewall 600, hardening 20, exploits of 165 to
+  245); its first clear pays 25,000 coin and the root key (a hardening defense
+  with firewall +150, hardening 16 and stealth +10%), and its notice says the
+  net is yours. Root always sits on the Root node; the Swarm takes the Dead
+  net's first node by seed. Fitted with tier 1's gear and the unique pieces of
+  tiers 1 to 3: a garrison is taken by one mainframe never, two 19 times in
+  40, three always; two mainframes win the Swarm 19 times in 40; Root is won
+  by three 12 times in 40 and by two twice (`src/sim/tier6-balance.test.ts`).
+- **Mainframes:** tier 6's rig, built at Build-out 75 with Rack room V from 10
+  core arrays and 100 parts. Uptime 1,350, firewall 400, stealth 5%, three
+  payloads and three defenses: about two clusters.
 - **More than one botnet:** the panel shows one at a time, picked with a
   button per botnet or `v` for the next; its targets, recall and the scene
   follow the pick. With one botnet there is no picker.
@@ -489,6 +506,8 @@ checked by playing each setup 40 times (`src/sim/balance.test.ts`).
 - **Not built yet:** utilities, formation beyond the order of the bots, Uplink
   V and the third botnet (waiting for Server closet V), the rack and the
   mainframe, and the fifth cell slot.
+  V and the third botnet (waiting for Server closet V), Rack room V (so the
+  mainframe can't be built yet), and the fifth cell slot.
 
 ---
 

@@ -12,6 +12,8 @@ export type Vault = {
   readonly tier: number;
   readonly waves: readonly Group[];
   readonly reward: readonly Stack[];
+  /** It sits on the map's Root node, not on one the seed picks; its first clear ends the game. */
+  readonly root?: true;
 };
 
 // two a tier, in the order they are placed on their tier's nodes
@@ -145,6 +147,34 @@ const vaults = {
       { item: "coin", amount: 5000 },
       { item: "reflector", amount: 1 },
     ],
+  },
+  "the-swarm": {
+    name: "The Swarm",
+    tier: 6,
+    waves: [
+      ["swarm-node", "swarm-node"],
+      ["swarm-node", "watchdog", "hardened-process"],
+      ["swarm-core", "swarm-node"],
+    ],
+    reward: [
+      { item: "coin", amount: 10_000 },
+      { item: "swarm-call", amount: 1 },
+    ],
+  },
+  root: {
+    name: "Root",
+    tier: 6,
+    waves: [
+      ["watchdog", "watchdog"],
+      ["hardened-process", "swarm-node", "watchdog"],
+      ["swarm-node", "swarm-node", "hardened-process"],
+      ["root-process", "hardened-process"],
+    ],
+    reward: [
+      { item: "coin", amount: 25_000 },
+      { item: "root-key", amount: 1 },
+    ],
+    root: true,
   },
 } as const satisfies Record<string, Vault>;
 

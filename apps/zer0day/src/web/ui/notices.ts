@@ -35,7 +35,9 @@ export function noticeFor(event: GameEvent, map: GameMap): string | null {
     case "op-lost":
       return `Knocked offline at ${nodeOf(map, event.node).name}`;
     case "vault-cleared":
-      return `${VAULTS[event.vault].name} cleared`;
+      return VAULTS[event.vault].root
+        ? "Root process offline. The net is yours"
+        : `${VAULTS[event.vault].name} cleared`;
     case "skill-up":
       return `${SKILLS[event.skill]} level ${event.level}`;
     case "rank-changed":

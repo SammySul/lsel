@@ -3,6 +3,7 @@
 import { FORCES } from "./forces.ts";
 import type { Stack } from "./items.ts";
 import type { Attack, DefenseType } from "./ops.ts";
+import { ROGUE_BOTS } from "./rogue-bots.ts";
 import { idsOf } from "./table.ts";
 
 export type Hostile = {
@@ -384,10 +385,11 @@ const hostiles = {
   },
 } as const satisfies Record<string, Hostile>;
 
-// the factions' forces live in their own table
-const all = { ...hostiles, ...FORCES };
-// a force named as a hostile would replace it in the spread above: this fails to compile if one is
-const noClash: [keyof typeof hostiles & keyof typeof FORCES] extends [never] ? true : never = true;
+// the factions' forces and the Dead net's rogue bots live in their own tables
+const all = { ...hostiles, ...FORCES, ...ROGUE_BOTS };
+// a force or rogue bot named as a hostile would replace it in the spread above: this fails to compile if one is
+type Clash = keyof typeof hostiles & (keyof typeof FORCES | keyof typeof ROGUE_BOTS);
+const noClash: [Clash] extends [never] ? true : never = true;
 void noClash;
 
 export type HostileId = keyof typeof all;

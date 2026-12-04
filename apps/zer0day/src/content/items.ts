@@ -47,6 +47,7 @@ const table = {
   "bot-alloy": { name: "Bot alloy", tier: 6 },
   "wiped-cores": { name: "Wiped cores", one: "Wiped core", tier: 6 },
   "core-arrays": { name: "Core arrays", one: "Core array", tier: 6 },
+  mainframe: { name: "Mainframes", one: "Mainframe", tier: 6 },
   "ping-flood": { name: "Ping floods", one: "Ping flood", tier: 1 },
   "syn-flood": { name: "SYN floods", one: "SYN flood", tier: 1 },
   fuzzer: { name: "Fuzzers", one: "Fuzzer", tier: 1 },
@@ -71,6 +72,8 @@ const table = {
   scrambler: { name: "Scramblers", one: "Scrambler", tier: 4 },
   bookworm: { name: "Bookworms", one: "Bookworm", tier: 5 },
   reflector: { name: "Reflectors", one: "Reflector", tier: 5 },
+  "swarm-call": { name: "Swarm calls", one: "Swarm call", tier: 6 },
+  "root-key": { name: "Root keys", one: "Root key", tier: 6 },
 } as const satisfies Record<string, Item>;
 
 export type ItemId = keyof typeof table;

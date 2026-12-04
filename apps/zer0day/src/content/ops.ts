@@ -124,6 +124,17 @@ const rigs = {
     payloads: 3,
     defenses: 3,
   },
+  // about two clusters, each about 2.25 towers
+  mainframe: {
+    name: "Mainframe",
+    tier: 6,
+    uptime: 1350,
+    firewall: 400,
+    hardening: 0,
+    stealth: 0.05,
+    payloads: 3,
+    defenses: 3,
+  },
 } as const satisfies Partial<Record<ItemId, Rig>>;
 
 export type RigId = keyof typeof rigs;
@@ -167,6 +178,7 @@ const payloads = {
   "zero-click": { type: "exploit", everyMs: 4000, min: 54, max: 72, accuracy: 0.9 },
   "forged-pass": { type: "lure", everyMs: 4000, min: 66, max: 90, accuracy: 0.9 },
   bookworm: { type: "lure", everyMs: 4000, min: 84, max: 108, accuracy: 0.9 },
+  "swarm-call": { type: "flood", everyMs: 4000, min: 72, max: 96, accuracy: 0.9 },
 } as const satisfies Partial<Record<ItemId, Attack>>;
 
 export type PayloadId = keyof typeof payloads;
@@ -190,6 +202,7 @@ const defenses = {
   "mirror-rack": { type: "firewall", firewall: 90, hardening: 0, stealth: 0.1 },
   scrambler: { type: "stealth", firewall: 60, hardening: 0, stealth: 0.35 },
   reflector: { type: "hardening", firewall: 120, hardening: 14, stealth: 0 },
+  "root-key": { type: "hardening", firewall: 150, hardening: 16, stealth: 0.1 },
 } as const satisfies Partial<Record<ItemId, Defense>>;
 
 export type DefenseId = keyof typeof defenses;
@@ -218,6 +231,13 @@ export const SWEEPS: Readonly<Record<number, readonly Group[]>> = {
     ["jammer-crew", "bruiser-crew"],
   ],
   5: [["crawler"], ["spammer"], ["daemon"], ["crawler", "spammer"], ["spammer", "daemon"]],
+  6: [
+    ["swarm-node"],
+    ["watchdog"],
+    ["hardened-process"],
+    ["swarm-node", "watchdog"],
+    ["watchdog", "hardened-process"],
+  ],
 };
 
 /** The waves that hold a gang or rogue bot node of each tier. */
@@ -246,6 +266,11 @@ export const GARRISONS: Readonly<Record<number, readonly Group[]>> = {
     ["crawler", "crawler"],
     ["spammer", "daemon"],
     ["daemon", "crawler", "spammer"],
+  ],
+  6: [
+    ["swarm-node", "swarm-node"],
+    ["watchdog", "hardened-process"],
+    ["hardened-process", "watchdog"],
   ],
 };
 
@@ -281,6 +306,10 @@ export const RAIDS: Readonly<Record<number, readonly Group[]>> = {
   5: [
     ["crawler", "spammer"],
     ["spammer", "daemon"],
+  ],
+  6: [
+    ["swarm-node", "watchdog"],
+    ["watchdog", "hardened-process"],
   ],
 };
 /** A raid may start this often in open play; a raided cell gives this share of its output. */

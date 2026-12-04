@@ -139,7 +139,7 @@ eachBrowser((browser) => {
       const problems = await open(page);
       expect(await texts(page, ".stock li")).toEqual(MINING_STOCK);
       const before = await placed(page);
-      expect(before.length).toBe(14);
+      expect(before.length).toBe(15);
 
       await page.keyboard.press("Enter");
       await page.clock.fastForward(3000);
@@ -203,7 +203,7 @@ eachBrowser((browser) => {
         "Fencing · Lv 99",
         "Map · 1 yours",
         "Botnets · Command 99",
-        "Log · 7% complete",
+        "Log · 6% complete",
       ]);
       expect(await frames(late)).toEqual(panel);
       await pick(late).selectOption("map");
@@ -281,6 +281,7 @@ eachBrowser((browser) => {
           "Towers 24,000",
           "Racks 24,000",
           "Clusters 24,000",
+          "Mainframes 24,000",
           "Patches 24,000",
         ],
         game,

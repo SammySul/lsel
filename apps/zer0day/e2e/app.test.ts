@@ -237,7 +237,7 @@ eachBrowser((browser) => {
       const page = await browser().newPage({ viewport: { width: 390, height: 844 } });
       const problems = await open(page);
       const first = await topBar(page);
-      expect(first.length).toBe(13);
+      expect(first.length).toBe(14);
       await page.keyboard.press("Enter");
       await seconds(page, 3);
       expect(await texts(page, ".stock li")).toEqual([
@@ -330,10 +330,12 @@ eachBrowser((browser) => {
         "Clean terminals 0",
         "Processors 0",
         "Clusters 0",
+        "Core arrays 0",
+        "Mainframes 0",
       ];
       expect(await texts(page, ".stock li")).toEqual(["Coin 5", "Chips 15", "Water 10", ...rest]);
       const first = await topBar(page);
-      expect(first.length).toBe(31);
+      expect(first.length).toBe(33);
 
       await lockers.getByRole("button", { name: /Assign/ }).click();
       await seconds(page, 10 * 60);
@@ -497,7 +499,7 @@ eachBrowser((browser) => {
         "5 Cleaning 14",
         "7 Build-out 4",
         "m Map 1",
-        "l Log 3%",
+        "l Log 2%",
       ]);
 
       await work("7", "Workbench I", 305);
@@ -505,7 +507,7 @@ eachBrowser((browser) => {
         "6 Hardware 1",
         "7 Build-out 6",
         "m Map 1",
-        "l Log 3%",
+        "l Log 2%",
       ]);
 
       // parts, then the tug, which is made once and stays
@@ -731,6 +733,7 @@ eachBrowser((browser) => {
           "Towers 0",
           "Racks 0",
           "Clusters 0",
+          "Mainframes 0",
           "Patches 0",
         ],
         ["Botnet 1: home, no bots yet"],
@@ -761,6 +764,7 @@ eachBrowser((browser) => {
           "Towers 0",
           "Racks 0",
           "Clusters 0",
+          "Mainframes 0",
           "Patches 0",
         ],
         "spam-run",

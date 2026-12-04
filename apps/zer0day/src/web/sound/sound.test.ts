@@ -136,6 +136,7 @@ describe("the game's sounds", () => {
       cueFor({ kind: "bot-offline", botnet: 0, bot: 0 }),
       cueFor({ kind: "op-lost", botnet: 0, node }),
       cueFor({ kind: "vault-cleared", vault: "pawn-shop" }),
+      cueFor({ kind: "vault-cleared", vault: "root" }),
       cueFor({ kind: "skill-up", skill: "command", level: 2 }),
       cueFor({ kind: "botnet-home", botnet: 0 }),
     ]).toEqual([
@@ -146,6 +147,7 @@ describe("the game's sounds", () => {
       "waiting",
       "lost",
       "cleared",
+      "claimed",
       "levelUp",
       null,
     ]);
