@@ -6,9 +6,9 @@ import { raidWarning } from "./raids.ts";
 import type { GameState } from "./state.ts";
 import { tick } from "./tick.ts";
 
-// seed 7: Block 2 borders the gangs' Grid 2 and the Commons' Grid 3; Corp 2 is the Conglomerate's, State 1 the Bureau's and State 2 a gang's
+// seed 7: Block 2 borders the gangs' Grid 2 and the Commons' Grid 3; Corp 2 is the Conglomerate's, State 1 the Bureau's, Deep 1 the rogue bots' and Deep 2 the Archivists'
 const [BLOCK_2, GRID_2, GRID_3] = [2, 6, 7] as [NodeId, NodeId, NodeId];
-const [CORP_2, STATE_1, STATE_2] = [12, 17, 18] as [NodeId, NodeId, NodeId];
+const [CORP_2, STATE_1, DEEP_1, DEEP_2] = [12, 17, 23, 24] as [NodeId, NodeId, NodeId, NodeId];
 
 /** A cell on Block 2, with Grid 2 and Grid 3 traced past it. */
 const cell = (setup: Partial<GameState> = {}) =>
@@ -22,12 +22,12 @@ const cell = (setup: Partial<GameState> = {}) =>
   );
 
 describe("faction forces", () => {
-  test("hold a faction's nodes, even on a tier with no gangs yet", () => {
-    const state = squat({}, { revealed: [HOME, GRID_3, CORP_2, STATE_1, STATE_2] });
+  test("hold a faction's nodes, even on a tier with no rogue bots yet", () => {
+    const state = squat({}, { revealed: [HOME, GRID_3, CORP_2, STATE_1, DEEP_1, DEEP_2] });
     const garrison = (node: NodeId) => hostilesAt(state, "garrison", node);
     expect([
-      opsAt(state, STATE_1),
-      opsAt(state, STATE_2),
+      opsAt(state, DEEP_2),
+      opsAt(state, DEEP_1),
       garrison(GRID_3),
       garrison(CORP_2),
       garrison(STATE_1),

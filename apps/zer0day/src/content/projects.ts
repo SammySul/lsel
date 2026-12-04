@@ -212,6 +212,17 @@ export const PROJECTS = {
     xp: 650,
     result: one("tower"),
   },
+  rack: {
+    name: "Rack",
+    department: "buildout",
+    level: 45,
+    room: "rack-room",
+    roomLevel: 4,
+    durationMs: 25 * MINUTE,
+    inputs: of([10, "power-supplies"], [40, "parts"]),
+    xp: 850,
+    result: one("rack"),
+  },
   "closet-2": build({
     room: "closet",
     tier: 2,

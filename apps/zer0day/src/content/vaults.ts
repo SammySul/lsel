@@ -94,6 +94,32 @@ const vaults = {
       { item: "mirror-rack", amount: 1 },
     ],
   },
+  checkpoint: {
+    name: "Checkpoint",
+    tier: 4,
+    waves: [
+      ["bruiser-crew", "bruiser-crew"],
+      ["bruiser-crew", "jammer-crew"],
+      ["sergeant", "bruiser-crew"],
+    ],
+    reward: [
+      { item: "coin", amount: 4000 },
+      { item: "forged-pass", amount: 1 },
+    ],
+  },
+  "wire-room": {
+    name: "The Wire room",
+    tier: 4,
+    waves: [
+      ["courier", "courier"],
+      ["courier", "jammer-crew"],
+      ["handler", "courier"],
+    ],
+    reward: [
+      { item: "coin", amount: 5000 },
+      { item: "scrambler", amount: 1 },
+    ],
+  },
 } as const satisfies Record<string, Vault>;
 
 export type VaultId = keyof typeof vaults;

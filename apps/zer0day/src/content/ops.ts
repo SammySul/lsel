@@ -104,6 +104,16 @@ const rigs = {
     payloads: 2,
     defenses: 2,
   },
+  rack: {
+    name: "Rack",
+    tier: 4,
+    uptime: 450,
+    firewall: 135,
+    hardening: 0,
+    stealth: 0.05,
+    payloads: 3,
+    defenses: 2,
+  },
 } as const satisfies Partial<Record<ItemId, Rig>>;
 
 export type RigId = keyof typeof rigs;
@@ -145,6 +155,7 @@ const payloads = {
   "brokers-ledger": { type: "lure", everyMs: 4000, min: 30, max: 42, accuracy: 0.9 },
   "line-surge": { type: "flood", everyMs: 4000, min: 39, max: 54, accuracy: 0.85 },
   "zero-click": { type: "exploit", everyMs: 4000, min: 54, max: 72, accuracy: 0.9 },
+  "forged-pass": { type: "lure", everyMs: 4000, min: 66, max: 90, accuracy: 0.9 },
 } as const satisfies Partial<Record<ItemId, Attack>>;
 
 export type PayloadId = keyof typeof payloads;
@@ -166,6 +177,7 @@ const defenses = {
   "toll-tag": { type: "hardening", firewall: 30, hardening: 6, stealth: 0 },
   "token-box": { type: "stealth", firewall: 30, hardening: 0, stealth: 0.3 },
   "mirror-rack": { type: "firewall", firewall: 90, hardening: 0, stealth: 0.1 },
+  scrambler: { type: "stealth", firewall: 60, hardening: 0, stealth: 0.35 },
 } as const satisfies Partial<Record<ItemId, Defense>>;
 
 export type DefenseId = keyof typeof defenses;
@@ -186,6 +198,13 @@ export const SWEEPS: Readonly<Record<number, readonly Group[]>> = {
   1: [["lookout"], ["tagger"], ["bruiser"], ["lookout", "tagger"], ["tagger", "bruiser"]],
   2: [["dealer"], ["jammer"], ["enforcer"], ["dealer", "jammer"], ["jammer", "enforcer"]],
   3: [["fixer"], ["spoofer"], ["heavy"], ["fixer", "spoofer"], ["spoofer", "heavy"]],
+  4: [
+    ["courier"],
+    ["jammer-crew"],
+    ["bruiser-crew"],
+    ["courier", "jammer-crew"],
+    ["jammer-crew", "bruiser-crew"],
+  ],
 };
 
 /** The waves that hold a gang or rogue bot node of each tier. */
@@ -204,6 +223,11 @@ export const GARRISONS: Readonly<Record<number, readonly Group[]>> = {
     ["fixer", "fixer"],
     ["spoofer", "heavy"],
     ["heavy", "fixer", "spoofer"],
+  ],
+  4: [
+    ["courier", "courier"],
+    ["jammer-crew", "bruiser-crew", "courier"],
+    ["bruiser-crew", "courier", "jammer-crew"],
   ],
 };
 
@@ -231,6 +255,10 @@ export const RAIDS: Readonly<Record<number, readonly Group[]>> = {
   3: [
     ["fixer", "spoofer"],
     ["spoofer", "heavy"],
+  ],
+  4: [
+    ["courier", "jammer-crew"],
+    ["jammer-crew", "bruiser-crew"],
   ],
 };
 /** A raid may start this often in open play; a raided cell gives this share of its output. */

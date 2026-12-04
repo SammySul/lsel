@@ -11,11 +11,13 @@ const [BLOCK_1, BLOCK_2, BLOCK_4] = [1, 2, 4] as [NodeId, NodeId, NodeId];
 const [GRID_2, GRID_3, GRID_4, GRID_5] = [6, 7, 8, 9] as [NodeId, NodeId, NodeId, NodeId];
 // Corp 2 has the Paywall, Corp 4 is the gangs', Corp 5 has Dead Exchange: three hops each
 const [CORP_2, CORP_4, CORP_5] = [12, 14, 15] as [NodeId, NodeId, NodeId];
+// State 2 has the Wire room and State 4 Checkpoint, both the gangs': four hops each
+const [STATE_2, STATE_4] = [18, 20] as [NodeId, NodeId];
 const RUNS = 40;
 
-/** A payload, a defense, a second payload (laptop and tower), and a second defense (tower). */
-type Fit = readonly [PayloadId, DefenseId | null, PayloadId?, DefenseId?];
-type Rig = "board" | "laptop" | "tower";
+/** A payload, a defense, a second payload (laptop and up), a second defense (tower and up), and a third payload (rack). */
+type Fit = readonly [PayloadId, DefenseId | null, PayloadId?, DefenseId?, PayloadId?];
+type Rig = "board" | "laptop" | "tower" | "rack";
 
 /** A botnet of boards fitted like this, at home, with patches and the Command level its size needs. */
 function fitted(
@@ -39,15 +41,15 @@ function fitted(
         GRID_3,
         GRID_4,
         GRID_5,
-      ].concat([CORP_2, CORP_4, CORP_5]),
-      items: { [rig]: fits.length, burner: 3, patch: patches },
+      ].concat([CORP_2, CORP_4, CORP_5, STATE_2, STATE_4]),
+      items: { [rig]: fits.length, burner: 4, patch: patches },
       // Command 10 for a second bot, 25 for a third
       ops: { command: fits.length > 2 ? 5311 : fits.length > 1 ? 816 : 0 },
     },
   );
-  fits.forEach(([payload, defense, second, other], bot) => {
+  fits.forEach(([payload, defense, second, other, third], bot) => {
     apply(state, { kind: "add-bot", botnet: 0, rig });
-    for (const item of [payload, second, defense, other]) {
+    for (const item of [payload, second, third, defense, other]) {
       if (item === undefined || item === null) continue;
       state.items[item] = (state.items[item] ?? 0) + 1;
       apply(state, { kind: "fit", botnet: 0, bot, item });
@@ -242,5 +244,52 @@ describe("the third tier's fights", () => {
       wins(laptops([...paywall, garrison[2] as Fit]), 15, "vault", CORP_2, "laptop"),
       wins(laptops([...exchange, garrison[0] as Fit]), 15, "vault", CORP_5, "laptop"),
     ]).toEqual([15, 15]);
+  });
+});
+
+describe("the fourth tier's fights", () => {
+  // tier 3's unique pieces and the earlier tiers' best, three payloads a rack; a tower carries the first two
+  const checkpoint: Fit[] = [
+    ["zero-click", "mirror-rack", "stack-smash", "packet-filter", "line-surge"],
+    ["stack-smash", "packet-filter", "stack-smash", "toll-tag", "brokers-ledger"],
+  ];
+  const wireRoom: Fit[] = [
+    ["brokers-ledger", "toll-tag", "spear-phish", "lockdown", "line-surge"],
+    ["spear-phish", "lockdown", "spear-phish", "packet-filter", "zero-click"],
+  ];
+  const garrison: Fit[] = [
+    ["line-surge", "mirror-rack", "brokers-ledger", "packet-filter", "zero-click"],
+    ["syn-flood", "toll-tag", "spear-phish", "lockdown", "stack-smash"],
+    ["stack-smash", "token-box", "spear-phish", "lockdown", "syn-flood"],
+  ];
+  const towers = (fits: Fit[]) =>
+    fits.map(([payload, defense, second, other]): Fit => {
+      if (second === undefined) return [payload, defense];
+      return other === undefined ? [payload, defense, second] : [payload, defense, second, other];
+    });
+
+  test("a gang's tier 4 garrison wants two or three racks: one never takes it, two in under half their tries, three always; two towers never", () => {
+    expect([
+      wins(garrison.slice(0, 1), 20, "garrison", STATE_4, "rack"),
+      wins(garrison.slice(0, 2), 20, "garrison", STATE_4, "rack"),
+      wins(garrison, 20, "garrison", STATE_4, "rack"),
+      wins(towers(garrison.slice(0, 2)), 20, "garrison", STATE_4, "tower"),
+    ]).toEqual([0, 17, 40, 0]);
+  });
+
+  test("Checkpoint and the Wire room: two racks fitted for them win about half their tries, two towers never", () => {
+    expect([
+      wins(checkpoint, 20, "vault", STATE_4, "rack"),
+      wins(towers(checkpoint), 20, "vault", STATE_4, "tower"),
+      wins(wireRoom, 20, "vault", STATE_2, "rack"),
+      wins(towers(wireRoom), 20, "vault", STATE_2, "tower"),
+    ]).toEqual([20, 0, 22, 0]);
+  });
+
+  test("three towers, the Command a third bot needs, win a vault of tier 4 rarely", () => {
+    expect([
+      wins(towers([...checkpoint, garrison[2] as Fit]), 20, "vault", STATE_4, "tower"),
+      wins(towers([...wireRoom, garrison[0] as Fit]), 20, "vault", STATE_2, "tower"),
+    ]).toEqual([0, 5]);
   });
 });
