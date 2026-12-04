@@ -894,6 +894,28 @@ A headless tool that plays the game with a simple policy for a given number of
 days and reports when each milestone in section 10 is reached. This is how the
 three-month target is checked without three months of play.
 
+As built (`src/sim/simulator.ts`, `bun run balance [days] [seed]`): every 10
+seconds of game time the policy picks the cheapest room or tool it can start
+and whose inputs the crew can make, puts the crew on the jobs that make what
+it lacks (a few steps back), traces, claims and sets up nodes as Scrappers,
+and keeps one botnet of boards sweeping the nearest node. It plays without a
+break, as a game left open would. Its first run, on seed 7, against the
+targets of section 10:
+
+| Milestone          | Target     | Simulated |
+| ------------------ | ---------- | --------- |
+| First room         | 10 minutes | 0:16      |
+| Second department  | 10 minutes | 0:43      |
+| Second crew slot   | 1 hour     | 0:16      |
+| First node claimed | Days 1-3   | 2:24      |
+| First board, sweep | 1 hour     | 4:41      |
+| Tier 2 open        | Days 1-3   | 10:48     |
+
+So the first minutes and the first board are slower than the target; the
+policy never runs a vault, fits a defense, or deals with factions beyond
+Fencing, and stops finding goals once tier 2's rooms are built.
+`simulator.test.ts` pins these minutes, so a change to the numbers shows.
+
 ---
 
 ## 15. Build order

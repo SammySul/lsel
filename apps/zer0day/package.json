@@ -8,7 +8,8 @@
     "build": "bun --bun vite build",
     "check": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --output human && lsel-check",
     "test": "bun --conditions=browser test ./src",
-    "test:e2e": "bun test ./e2e"
+    "test:e2e": "bun test ./e2e",
+    "balance": "bun scripts/balance.ts"
   },
   "dependencies": {
     "@sammysul/lsel": "workspace:*",
