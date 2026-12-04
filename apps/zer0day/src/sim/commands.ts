@@ -11,7 +11,15 @@ import { dropBounty, fulfill, gift, hire, makePeace, reroll } from "./factions.t
 import type { NodeId } from "./map.ts";
 import { isMasteryStep, MASTERY } from "./mastery.ts";
 import { type Order, order } from "./orders.ts";
-import { canAssign, cellSlots, claimable, inputsOf, masterable, poolCost } from "./rules.ts";
+import {
+  canAssign,
+  cellSlots,
+  claimable,
+  cropOpen,
+  inputsOf,
+  masterable,
+  poolCost,
+} from "./rules.ts";
 import type { GameState } from "./state.ts";
 import { fitBeds, give, pay } from "./stock.ts";
 import { choose } from "./stories.ts";
@@ -99,7 +107,9 @@ function install(state: GameState, node: NodeId, addon: CellAddonId): readonly G
 }
 
 function plant(state: GameState, bed: number, crop: CropId): readonly GameEvent[] {
-  if (state.beds[bed] !== null || !pay(state, CROPS[crop].cost)) return NO_EVENTS;
+  if (state.beds[bed] !== null || !cropOpen(state, crop) || !pay(state, CROPS[crop].cost)) {
+    return NO_EVENTS;
+  }
   state.beds[bed] = { crop, progressMs: 0 };
   return [{ kind: "planted", bed, crop }];
 }

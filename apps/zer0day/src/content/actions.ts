@@ -8,10 +8,19 @@ import { JOBS } from "./jobs.ts";
 import { PROJECTS } from "./projects.ts";
 import { ROOM_LEVELS } from "./room-levels.ts";
 import { idsOf } from "./table.ts";
+import { TIER_GOODS } from "./tier-goods.ts";
 
 export { type Action, isOnce } from "./action.ts";
 
-const table = { ...JOBS, ...PROJECTS, ...ROOM_LEVELS, ...DEEP_NET, ...DEAD_NET, ...BOTNET_TOOLS };
+const table = {
+  ...JOBS,
+  ...PROJECTS,
+  ...ROOM_LEVELS,
+  ...DEEP_NET,
+  ...DEAD_NET,
+  ...BOTNET_TOOLS,
+  ...TIER_GOODS,
+};
 
 export type ActionId = keyof typeof table;
 export const ACTIONS: Readonly<Record<ActionId, Action>> = table;

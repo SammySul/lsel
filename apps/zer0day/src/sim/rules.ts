@@ -3,7 +3,7 @@
 import { ACTION_IDS, ACTIONS, type Action, type ActionId, isOnce } from "../content/actions.ts";
 import { CELL_ADDONS, CELL_SLOTS, SCRAP, SPECS, type SpecId } from "../content/cells.ts";
 import { CREW, type CrewId } from "../content/crew.ts";
-import { BEDS_PER_LEVEL } from "../content/crops.ts";
+import { BEDS_PER_LEVEL, CROPS, type CropId } from "../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../content/departments.ts";
 import {
   CHARTERS,
@@ -25,7 +25,7 @@ import type { Snapshot } from "./state.ts";
 /** A fed crew member works this much faster. */
 export const FED_BONUS = 0.1;
 
-/** Ticks of work one meal lasts: an hour. */
+/** Ticks in an hour of work: a plain meal keeps someone fed that long, better ones longer (`MEALS`). */
 export const FED_TICKS = 18_000;
 
 /** Each Generator level makes every job this much faster. */
@@ -191,6 +191,10 @@ export function access(state: Snapshot, tier: number): boolean {
     return protectorate(state, holder) || rank === "trusted" || rank === "allied";
   });
 }
+
+/** Whether a crop can be planted: Hydroponics is at its level and the crew can work its tier. */
+export const cropOpen = (state: Snapshot, crop: CropId) =>
+  departmentLevel(state, "hydroponics") >= CROPS[crop].level && access(state, CROPS[crop].tier);
 
 /** What a cell yields every trickle: Scrappers give the scrap of their node's tier. */
 export function yieldsOf(state: Snapshot, node: NodeId, spec: SpecId): readonly ItemId[] {
