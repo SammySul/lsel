@@ -59,7 +59,7 @@
     },
     "apps/sammysul": {
       "name": "sammysul",
-      "version": "0.2.10",
+      "version": "0.2.11",
       "dependencies": {
         "@sammysul/lsel": "workspace:*",
         "svelte": "catalog:",
