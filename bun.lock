@@ -153,7 +153,7 @@
     },
     "apps/zer0day": {
       "name": "zer0day",
-      "version": "0.18.0",
+      "version": "0.19.0",
       "dependencies": {
         "@sammysul/lsel": "workspace:*",
         "svelte": "catalog:",
