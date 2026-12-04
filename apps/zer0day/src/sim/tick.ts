@@ -1,7 +1,7 @@
 // One tick of the game: jobs progress, beds grow, cells trickle, botnets fight, prices recover.
 
 import { ACTION_IDS, ACTIONS, type Action, type ActionId, isOnce } from "../content/actions.ts";
-import { SPECS, TRICKLE_TICKS } from "../content/cells.ts";
+import { TRICKLE_TICKS } from "../content/cells.ts";
 import { BUNKS_RECRUITS, type CrewId } from "../content/crew.ts";
 import { CROPS } from "../content/crops.ts";
 import { DEPARTMENTS, type DepartmentId } from "../content/departments.ts";

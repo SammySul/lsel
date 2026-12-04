@@ -93,7 +93,7 @@ describe("the rooms of level V", () => {
     const state = squat(
       { closet: 5, uplink: 4 },
       {
-        xp: { buildout: LEVELS.toReachNext(61) ?? 0 },
+        xp: { buildout: LEVELS.toReachNext(92) ?? 0 },
         items: { tape: 250, "clean-terminals": 125, processors: 30 },
       },
       "uplink-5",

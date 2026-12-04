@@ -40,7 +40,7 @@ export const ROOM_LEVELS = {
     room: "rack-room",
     tier: 4,
     name: "Rack room IV",
-    level: 50,
+    level: 89,
     minutes: 180,
     inputs: of([150, "shielding"], [75, "filters"], [30, "power-supplies"]),
   }),
