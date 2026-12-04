@@ -151,8 +151,15 @@ Break-ins' branch offices (30: server boards, coolant, data or coin), and
 Hardware's controllers (30, from 2 server boards and 1 coolant). Access is as
 for tier 2, through a corporate node: the Conglomerate, or a gang node taken.
 Scrappers on a corporate node give server scrap. The Conglomerate's market
-buys 5 controllers for 300 coin. The other names are working names until
-their content is built (step 7).
+buys 5 controllers for 300 coin.
+
+Of tier 4: Scavenging's shielded scrap (level 45), Cleaning's shielding (45,
+from 2 shielded scrap) and filters (47, from 2 shielded scrap and 1 water),
+Break-ins' depots (45: shielding, filters, data or coin), and Hardware's power
+supplies (45, from 2 shielding and 1 filter). Access is through a state node:
+the Bureau, or a gang node taken. Scrappers on a state node give shielded
+scrap. The Bureau's market buys 5 power supplies for 650 coin. The other names
+are working names until their content is built (step 7).
 
 | Tier | Network       | Scavenged              | Lifted    | Break-ins      | Crop      | Cleaned                | Component      | Rig class |
 | ---- | ------------- | ---------------------- | --------- | -------------- | --------- | ---------------------- | -------------- | --------- |
@@ -245,7 +252,10 @@ closet (Build-out 15, 2 hours), Bunks, Generator and Lockers (15), Rack room
 and Uplink (20; Uplink II adds 10 circuits). Level III, from server boards
 and coolant: Server closet (Build-out 30, 4 hours), Bunks, Generator and
 Lockers (30, 1.5 to 3 hours), Uplink (33) and Rack room (35), the last two
-with 20 controllers each. Uplink III gives the second botnet.
+with 20 controllers each. Uplink III gives the second botnet. Level IV, from
+shielding and filters: Server closet (Build-out 45, 6 hours), Bunks, Generator
+and Lockers (45, 2.25 to 4.5 hours), Uplink (48) and Rack room (50), the last
+two with 30 power supplies each.
 
 ---
 

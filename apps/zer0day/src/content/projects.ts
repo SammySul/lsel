@@ -5,7 +5,7 @@ import type { Stack } from "./items.ts";
 import type { RoomId } from "./rooms.ts";
 import type { UnlockId } from "./unlocks.ts";
 
-function build(opts: {
+export function build(opts: {
   room: RoomId;
   tier: number;
   name: string;
