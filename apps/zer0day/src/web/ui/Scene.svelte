@@ -16,8 +16,12 @@ const FRAME_MS = 1000 / 8;
 // the probe is this many characters, so one character's width is read to a fraction of a pixel
 const PROBE = 40;
 
-let { game, view, selected }: { game: Game; view: "floor" | "map" | "botnets"; selected: NodeId } =
-  $props();
+let {
+  game,
+  view,
+  selected,
+  botnet,
+}: { game: Game; view: "floor" | "map" | "botnets"; selected: NodeId; botnet: number } = $props();
 
 let box: HTMLDivElement | undefined = $state();
 let pre: HTMLPreElement | undefined = $state();
@@ -28,7 +32,7 @@ let size = $state.raw({ cols: 0, rows: 0 });
 const still = $derived(reducedMotion());
 const label = $derived.by(() => {
   if (view === "floor") return describeScene(game.snapshot);
-  if (view === "botnets") return describeOps(game.snapshot, 0);
+  if (view === "botnets") return describeOps(game.snapshot, botnet);
   const node = nodeOf(mapOf(game.snapshot.seed), selected);
   const owner = OWNER_NAMES[ownerOf(game.snapshot, selected)].toLowerCase();
   const traced = game.snapshot.revealed.length;
@@ -60,12 +64,13 @@ $effect(() => {
   pre.replaceChildren(...lines);
   const drawn: string[] = [];
   const shown = view;
+  const picked = botnet;
   const draw = (timeMs: number) => {
     const text = screen(cols, rows);
     const { state, sinceTickMs } = game.frame();
     // `selected` is read when a frame is drawn, so moving the selection needs no new screen
     if (shown === "map") drawMap(text, { state, selected, timeMs, still });
-    else if (shown === "botnets") drawOps(text, { state, botnet: 0, timeMs, still });
+    else if (shown === "botnets") drawOps(text, { state, botnet: picked, timeMs, still });
     else drawFloor(text, { state, activity: activityOf(state, sinceTickMs), timeMs, still });
     text.runs().forEach((runs, y) => {
       // a line is rewritten only when it changed

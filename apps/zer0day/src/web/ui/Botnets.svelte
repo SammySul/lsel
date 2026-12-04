@@ -30,13 +30,13 @@ import { opStatus } from "../scene/ops.ts";
 import { seconds } from "./format.ts";
 import Targets from "./Targets.svelte";
 
-let { game }: { game: Game } = $props();
-
-// one botnet until the Uplink reaches level III
-const INDEX = 0;
+// the botnet shown, which the scene shows too; one until the Uplink reaches level III
+let { game, picked = $bindable(0) }: { game: Game; picked?: number } = $props();
 
 const snapshot = $derived(game.snapshot);
-const botnet = $derived(snapshot.botnets[INDEX]);
+const many = $derived(snapshot.botnets.length);
+const index = $derived(picked < many ? picked : 0);
+const botnet = $derived(snapshot.botnets[index]);
 const home = $derived(botnet?.op === null);
 const slots = $derived(botSlots(snapshot));
 /** The rigs to add: the board always, the others once there is one. */
@@ -49,9 +49,13 @@ const rigs = $derived(
 const anyRig = $derived(rigs.some((rig) => rig.count > 0));
 const nextBot = $derived(BOT_LEVELS.find((level) => level > skillLevel(snapshot, "command")));
 
-const recall = () => game.send({ kind: "recall", botnet: INDEX });
+const recall = () => game.send({ kind: "recall", botnet: index });
+const next = () => (picked = (index + 1) % many);
 
-keys(() => [{ key: "x", label: "Call the botnet home", run: recall }]);
+keys(() => [
+  { key: "x", label: "Call the botnet home", run: recall },
+  ...(many > 1 ? [{ key: "v", label: "Show the next botnet", run: next }] : []),
+]);
 
 /** The pieces a slot can take now: what it carries, and what the lockers hold. */
 const choices = <T extends PayloadId | DefenseId>(ids: readonly T[], fitted: T | undefined) =>
@@ -65,8 +69,8 @@ function refit(
 ): void {
   const item = [...PAYLOAD_IDS, ...DEFENSE_IDS].find((id) => id === value);
   if (item !== undefined) {
-    game.send({ kind: "fit", botnet: INDEX, bot, item, ...(slot === undefined ? {} : { slot }) });
-  } else if (fitted !== undefined) game.send({ kind: "unfit", botnet: INDEX, bot, item: fitted });
+    game.send({ kind: "fit", botnet: index, bot, item, ...(slot === undefined ? {} : { slot }) });
+  } else if (fitted !== undefined) game.send({ kind: "unfit", botnet: index, bot, item: fitted });
 }
 
 const payloadLine = (id: PayloadId) => {
@@ -95,8 +99,20 @@ const defenseLine = (id: DefenseId) => {
     node, and it fights on its own, while you are away too. Each hop out burns a burner.
   </p>
   {#if botnet !== undefined}
+    {#if many > 1}
+      <div class="picker">
+        <span class="choices" role="group" aria-label="Botnet shown">
+          {#each snapshot.botnets as _, i (i)}
+            <button type="button" aria-pressed={i === index} onclick={() => (picked = i)}>
+              Botnet {i + 1}
+            </button>
+          {/each}
+        </span>
+        <span class="dim">next <kbd>v</kbd></span>
+      </div>
+    {/if}
     <div class="line">
-      <span>Botnet {INDEX + 1}: {opStatus(snapshot, INDEX)}</span>
+      <span>Botnet {index + 1}: {opStatus(snapshot, index)}</span>
       {#if botnet.op !== null && botnet.op.phase !== "back"}
         <button type="button" onclick={recall}>Call it home <kbd>x</kbd></button>
       {/if}
@@ -108,14 +124,14 @@ const defenseLine = (id: DefenseId) => {
       </p>
     {/if}
 
-    <Targets {game} botnet={INDEX} />
+    <Targets {game} botnet={index} />
 
     <h3>Bots</h3>
     <ul class="bots" aria-label="Bots">
       {#each botnet.bots as bot, i (i)}
         {@const stats = botStats(bot)}
         {@const slots = RIGS[bot.rig].payloads}
-        {@const defense = bot.defenses[0]}
+        {@const guards = RIGS[bot.rig].defenses}
         <li>
           <div class="line">
             <span>Bot {i + 1}, {RIGS[bot.rig].name.toLowerCase()}</span>
@@ -150,17 +166,20 @@ const defenseLine = (id: DefenseId) => {
                 {/each}
               </select>
             {/each}
-            <label for="defense-{i}">Defense</label>
-            <select
-              id="defense-{i}"
-              disabled={!home}
-              onchange={(event) => refit(i, defense, event.currentTarget.value)}
-            >
-              <option value="" selected={defense === undefined}>None</option>
-              {#each choices(DEFENSE_IDS, defense) as id (id)}
-                <option value={id} selected={id === defense}>{defenseLine(id)}</option>
-              {/each}
-            </select>
+            {#each { length: guards }, slot (slot)}
+              {@const defense = bot.defenses[slot]}
+              <label for="defense-{i}-{slot}">Defense{guards > 1 ? ` ${slot + 1}` : ""}</label>
+              <select
+                id="defense-{i}-{slot}"
+                disabled={!home || slot > bot.defenses.length}
+                onchange={(event) => refit(i, defense, event.currentTarget.value, slot)}
+              >
+                <option value="" selected={defense === undefined}>None</option>
+                {#each choices(DEFENSE_IDS, defense) as id (id)}
+                  <option value={id} selected={id === defense}>{defenseLine(id)}</option>
+                {/each}
+              </select>
+            {/each}
           </div>
           <div class="line">
             <span class="dim">
@@ -171,7 +190,7 @@ const defenseLine = (id: DefenseId) => {
             {#if i > 0}
               <button
                 type="button"
-                onclick={() => game.send({ kind: "move-bot", botnet: INDEX, bot: i, by: -1 })}
+                onclick={() => game.send({ kind: "move-bot", botnet: index, bot: i, by: -1 })}
               >
                 Move up
               </button>
@@ -195,7 +214,7 @@ const defenseLine = (id: DefenseId) => {
           <button
             type="button"
             disabled={!home || rig.count === 0 || botnet.bots.length >= slots}
-            onclick={() => game.send({ kind: "add-bot", botnet: INDEX, rig: rig.id })}
+            onclick={() => game.send({ kind: "add-bot", botnet: index, rig: rig.id })}
           >
             Add a {RIGS[rig.id].name.toLowerCase()} ({rig.count})
           </button>
@@ -311,6 +330,12 @@ const defenseLine = (id: DefenseId) => {
   .fits select {
     min-width: 0;
     width: 100%;
+  }
+  .picker {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
   }
   .patch {
     display: flex;

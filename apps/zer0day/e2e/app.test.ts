@@ -115,6 +115,46 @@ function botnetReady(): string {
   return JSON.stringify(toDocument(state, 0));
 }
 
+/** A saved game with Uplink III's two botnets at home: a fitted board in the first, a fitted tower in the second. */
+function twoBotnets(): string {
+  const state = newGame(7);
+  state.rooms = { ...state.rooms, closet: 3, uplink: 3, "rack-room": 1 };
+  state.revealed = [0, 1, 2, 3, 4] as NodeId[];
+  state.items = { burner: 3 };
+  state.botnets = [
+    {
+      bots: [
+        {
+          rig: "board",
+          payloads: [{ id: "spam-run", cooldownMs: 0 }],
+          defenses: [],
+          uptime: 180,
+          firewall: 60,
+          patchMs: 0,
+        },
+      ],
+      op: null,
+    },
+    {
+      bots: [
+        {
+          rig: "tower",
+          payloads: [
+            { id: "spam-run", cooldownMs: 0 },
+            { id: "fuzzer", cooldownMs: 0 },
+          ],
+          defenses: ["proxy-chain", "lockdown"],
+          uptime: 300,
+          firewall: 90,
+          patchMs: 0,
+        },
+      ],
+      op: null,
+    },
+  ];
+  return JSON.stringify(toDocument(state, 0));
+}
+
 /** A saved game that has traced the Commons' Grid 3 and is Trusted there, with an event in the inbox. */
 function factionsReady(): string {
   const state = newGame(7);
@@ -257,10 +297,12 @@ eachBrowser((browser) => {
         "Boards 0",
         "Circuits 0",
         "Laptops 0",
+        "Controllers 0",
+        "Towers 0",
       ];
       expect(await texts(page, ".stock li")).toEqual(["Coin 5", "Chips 15", "Water 10", ...rest]);
       const first = await topBar(page);
-      expect(first.length).toBe(19);
+      expect(first.length).toBe(21);
 
       await lockers.getByRole("button", { name: /Assign/ }).click();
       await seconds(page, 10 * 60);
@@ -655,7 +697,15 @@ eachBrowser((browser) => {
         await label(),
       ]).toEqual([
         "#/botnets",
-        ["Botnets Command 1", "Coin 0", "Burners 3", "Boards 1", "Laptops 0", "Patches 0"],
+        [
+          "Botnets Command 1",
+          "Coin 0",
+          "Burners 3",
+          "Boards 1",
+          "Laptops 0",
+          "Towers 0",
+          "Patches 0",
+        ],
         ["Botnet 1: home, no bots yet"],
         [
           "Sweep Block 1 1 hop Meets lookout (stealth), tagger (firewalls), bruiser (hardening) Groups keep coming until you call it home or every bot is offline. Each one beaten pays loot and Command xp. Add a board first Send the botnet Enter",
@@ -681,6 +731,7 @@ eachBrowser((browser) => {
           "Burners 3",
           "Boards 0",
           "Laptops 0",
+          "Towers 0",
           "Patches 0",
         ],
         "spam-run",
@@ -713,6 +764,64 @@ eachBrowser((browser) => {
         [],
       ]);
       expect(await freshProblems()).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "with two botnets the panel picks which one it shows, and the targets, recall and scene follow it",
+    async () => {
+      const page = await browser().newPage();
+      await page.addInitScript((save) => localStorage.setItem("zer0day.save", save), twoBotnets());
+      const problems = await open(page);
+      const status = () => texts(page, "section > .line >> nth=0");
+      const label = () => page.locator(".scene").getAttribute("aria-label");
+      const pressed = () => texts(page, "[aria-label='Botnet shown'] [aria-pressed=true]");
+      await page.keyboard.press("n");
+      expect([await texts(page, "[aria-label='Botnet shown'] button"), await pressed()]).toEqual([
+        ["Botnet 1", "Botnet 2"],
+        ["Botnet 1"],
+      ]);
+      expect([await status(), await label()]).toEqual([
+        ["Botnet 1: home, ready"],
+        "Botnet 1: home, ready. Bot 1, a board: 100% uptime.",
+      ]);
+
+      // v shows the next one: a tower, with a select for each of its two payloads and two defenses
+      await page.keyboard.press("v");
+      expect([
+        await pressed(),
+        await status(),
+        await label(),
+        await texts(page, ".bots label"),
+        await page.getByLabel("Defense 2").inputValue(),
+        await lselLayout(page),
+      ]).toEqual([
+        ["Botnet 2"],
+        ["Botnet 2: home, ready"],
+        "Botnet 2: home, ready. Bot 1, a tower: 100% uptime.",
+        ["Payload 1", "Payload 2", "Defense 1", "Defense 2"],
+        "lockdown",
+        LSEL_LAYOUT,
+      ]);
+
+      // Enter sends the one shown; the first stays home
+      await page.keyboard.press("Enter");
+      expect(await status()).toEqual(["Botnet 2: out to Block 1, 5.0 s Call it home x"]);
+      await page.getByRole("button", { name: "Botnet 1" }).click();
+      expect([await status(), await label()]).toEqual([
+        ["Botnet 1: home, ready"],
+        "Botnet 1: home, ready. Bot 1, a board: 100% uptime.",
+      ]);
+      // recalled 2 seconds out, it has 2 seconds back
+      await seconds(page, 2);
+      await page.keyboard.press("v");
+      await page.keyboard.press("x");
+      expect([await status(), await label(), await problems()]).toEqual([
+        ["Botnet 2: back from Block 1, 2.0 s"],
+        "Botnet 2: back from Block 1, 2.0 s. Bot 1, a tower: 100% uptime.",
+        [],
+      ]);
     },
     TIMEOUT,
   );

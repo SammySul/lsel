@@ -188,7 +188,7 @@ eachBrowser((browser) => {
         "Fencing · Lv 99",
         "Map · 1 yours",
         "Botnets · Command 99",
-        "Log · 11% complete",
+        "Log · 8% complete",
       ]);
       expect(await frames(late)).toEqual(panel);
       await pick(late).selectOption("map");
@@ -254,7 +254,14 @@ eachBrowser((browser) => {
       ]);
       await page.keyboard.press("n");
       expect([await texts(page, ".stock li"), await frames(page), await lselLayout(page)]).toEqual([
-        ["Coin 999,999", "Burners 24,000", "Boards 24,000", "Laptops 24,000", "Patches 24,000"],
+        [
+          "Coin 999,999",
+          "Burners 24,000",
+          "Boards 24,000",
+          "Laptops 24,000",
+          "Towers 24,000",
+          "Patches 24,000",
+        ],
         game,
         LSEL_LAYOUT,
       ]);
