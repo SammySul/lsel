@@ -128,6 +128,7 @@ const MINING_STOCK = [
   "Server scrap 0",
   "Shielded scrap 0",
   "Tape reels 0",
+  "Bot shells 0",
 ];
 
 eachBrowser((browser) => {
@@ -152,6 +153,7 @@ eachBrowser((browser) => {
         "Server scrap 0",
         "Shielded scrap 0",
         "Tape reels 0",
+        "Bot shells 0",
       ]);
       expect(await placed(page)).toEqual(before);
       expect([await lselLayout(page), await problems()]).toEqual([LSEL_LAYOUT, []]);
@@ -247,6 +249,7 @@ eachBrowser((browser) => {
           "Server scrap 24,000",
           "Shielded scrap 24,000",
           "Tape reels 24,000",
+          "Bot shells 24,000",
         ],
         true,
         LSEL_LAYOUT,

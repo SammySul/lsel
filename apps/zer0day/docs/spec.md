@@ -168,6 +168,14 @@ deep node give tape reels. The Archivists' market buys 5 processors for 750
 coin. The other names are working names until their content is built (step
 7).
 
+Of tier 6: Scavenging's bot shells (level 75), Cleaning's bot alloy (75, from
+2 bot shells) and wiped cores (77, from 2 bot shells and 1 water), Break-ins'
+dead farms (75: bot alloy, wiped cores, data or coin), and Hardware's core
+arrays (75, from 2 bot alloy and 1 wiped core). Rogue bots hold every dead
+node, so access is only through one taken. Scrappers on a dead node give bot
+shells. No market buys core arrays, and no room level uses tier 6: rooms stop
+at V.
+
 | Tier | Network       | Scavenged              | Lifted    | Break-ins      | Crop      | Cleaned                | Component      | Rig class |
 | ---- | ------------- | ---------------------- | --------- | -------------- | --------- | ---------------------- | -------------- | --------- |
 | 1    | The block     | E-waste, runoff        | Handsets  | Office parks   | Greens    | Chips, water, burners  | Parts          | Board     |

@@ -118,6 +118,7 @@ eachBrowser((browser) => {
         "Server scrap 0",
         "Shielded scrap 0",
         "Tape reels 0",
+        "Bot shells 0",
       ]);
       expect((await texts(page, ".saved"))[0]).toMatch(/^Saved \d{1,2}:\d\d (AM|PM)$/);
       await page.reload();
@@ -133,6 +134,7 @@ eachBrowser((browser) => {
           "Server scrap 0",
           "Shielded scrap 0",
           "Tape reels 0",
+          "Bot shells 0",
         ],
         ["Ana Petrov everything +3% › Scavenging"],
       ]);
@@ -170,6 +172,7 @@ eachBrowser((browser) => {
         "Server scrap 0",
         "Shielded scrap 0",
         "Tape reels 0",
+        "Bot shells 0",
       ]);
       await again.keyboard.press("Escape");
       expect([await panel.count(), await problems()]).toEqual([0, []]);

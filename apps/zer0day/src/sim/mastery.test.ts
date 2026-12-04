@@ -55,20 +55,20 @@ describe("mastery", () => {
 describe("the mastery pool", () => {
   test("is full at half of its items' mastery to 99, and gives its bonuses as it fills", () => {
     const state = game();
-    expect([poolCap("scavenging"), poolCap("buildout")]).toEqual([494_795, 0]);
-    state.pool.scavenging = 123_698;
+    expect([poolCap("scavenging"), poolCap("buildout")]).toEqual([565_480, 0]);
+    state.pool.scavenging = 141_369;
     expect([poolShare(state, "scavenging"), bonusChance(state, "ewaste-dump")]).toEqual([
-      123_698 / 494_795,
+      141_369 / 565_480,
       0,
     ]);
-    state.pool.scavenging = 123_699;
+    state.pool.scavenging = 141_370;
     expect(bonusChance(state, "ewaste-dump")).toBe(0.05);
   });
 
   test("never holds more than its cap", () => {
-    const state = game({ pool: { scavenging: 494_794 } }, ana("ewaste-dump"));
+    const state = game({ pool: { scavenging: 565_479 } }, ana("ewaste-dump"));
     run(state, 15);
-    expect(state.pool).toEqual({ scavenging: 494_795 });
+    expect(state.pool).toEqual({ scavenging: 565_480 });
   });
 
   test("spending it raises an item by one mastery level, for the XP that level still needs", () => {

@@ -250,6 +250,7 @@ eachBrowser((browser) => {
         "Server scrap 0",
         "Shielded scrap 0",
         "Tape reels 0",
+        "Bot shells 0",
       ]);
       expect(await topBar(page)).toEqual(first);
 
@@ -264,6 +265,7 @@ eachBrowser((browser) => {
         "Server scrap 0",
         "Shielded scrap 0",
         "Tape reels 0",
+        "Bot shells 0",
       ]);
       expect(await topBar(page)).toEqual(first);
       // a gap this long is caught up on behind a progress bar, with no timer to wait on
@@ -279,6 +281,7 @@ eachBrowser((browser) => {
         "Server scrap 0",
         "Shielded scrap 0",
         "Tape reels 0",
+        "Bot shells 0",
       ]);
       expect(await topBar(page)).toEqual(first);
       expect(await problems()).toEqual([]);
@@ -532,6 +535,7 @@ eachBrowser((browser) => {
         "Branch office 10.0 s one of server boards, coolant, data, coin mastery 1 Break-ins level 30",
         "Depot 12.0 s one of shielding, filters, data, coin mastery 1 Break-ins level 45",
         "Old exchange 14.0 s one of tape, clean terminals, data, coin mastery 1 Break-ins level 60",
+        "Dead farm 16.0 s one of bot alloy, wiped cores, data, coin mastery 1 Break-ins level 75",
       ]);
 
       // a bed is planted with a key and harvested with nobody on it
@@ -620,7 +624,7 @@ eachBrowser((browser) => {
         await scene(),
       ]).toEqual([
         // grouped buttons are laid out by CSS, with no text between them
-        "Block 2 The block, yours ScrappersStallGrow opRepair benchListening post A trickle of the node's scrap: e-waste and runoff on the block, cable ends and dead disks on the grid, server scrap on the corporate net, shielded scrap on the state net, tape reels on the deep net. A change costs 200 coin. Install a stash (0)Install a relay (0)Install a tripwire (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Tripwire: turns half the raids on the cell away alone. Kits come from Build-out. 0 of 3 add-ons",
+        "Block 2 The block, yours ScrappersStallGrow opRepair benchListening post A trickle of the node's scrap: e-waste and runoff on the block, cable ends and dead disks on the grid, server scrap on the corporate net, shielded scrap on the state net, tape reels on the deep net, bot shells on the dead net. A change costs 200 coin. Install a stash (0)Install a relay (0)Install a tripwire (0) Stash: half again its output. Relay: a quarter more output for neighboring cells. Tripwire: turns half the raids on the cell away alone. Kits come from Build-out. 0 of 3 add-ons",
         ["Block 2 is yours"],
         "The node map: 5 nodes traced, 2 yours. Selected: Block 2, yours.",
       ]);
